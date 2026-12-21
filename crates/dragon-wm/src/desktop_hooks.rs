@@ -1,0 +1,348 @@
+//! `WestonDesktopApi` surface lifecycle wrappers (`surface_added`, `surface_removed`,
+//! `committed`, `resize`, `move_cb`, `maximized_requested`, `minimized_requested`).
+
+use crate::abi::{WestonCoordSurface, WestonDesktopApi, WestonGeometry, OFF_SHSURF_VIEW};
+use crate::drag::destroy_drag_curtain;
+use crate::state::{wm_mut, TrackedWindow, WmState};
+use crate::switcher::{cancel_window_switcher, publish_switcher_state};
+use crate::views::{
+    capture_normal_layer_from_view, compute_output_work_area, dsurf_geometry, dsurf_has_parent,
+    dsurf_title_str, focused_user_dsurf, is_auxiliary_chrome_window, is_tileable_window,
+    move_view_pos_dirty, read_view_pos_safe, resolve_window_output,
+};
+use crate::windows::{
+    fnv1a_hash_str, minimize_window, publish_taskbar_windows, restore_window_floating,
+    schedule_retile, should_publish_on_commit,
+};
+use dragon_common::window_layout::{
+    compute_anchor_rect, compute_clamped_window_pos, AnchorZone, WmRect,
+};
+use std::ffi::c_void;
+use std::ptr;
+
+pub(crate) fn install_desktop_api_hooks(st: &mut WmState, orig: WestonDesktopApi) {
+    st.real_desktop_api = Some(orig);
+    st.hooked_desktop_api = orig;
+    st.hooked_desktop_api.surface_added = Some(wrapped_surface_added);
+    st.hooked_desktop_api.surface_removed = Some(wrapped_surface_removed);
+    st.hooked_desktop_api.committed = Some(wrapped_committed);
+    st.hooked_desktop_api.move_cb = Some(wrapped_move_cb);
+    st.hooked_desktop_api.resize = Some(wrapped_resize_cb);
+    st.hooked_desktop_api.maximized_requested = Some(wrapped_maximized_requested);
+    st.hooked_desktop_api.minimized_requested = Some(wrapped_minimized_requested);
+}
+
+unsafe extern "C" fn wrapped_surface_added(dsurf: *mut c_void, user_data: *mut c_void) {
+    let st = wm_mut();
+    if let Some(real_added) = st.real_desktop_api.and_then(|a| a.surface_added) {
+        real_added(dsurf, user_data);
+    }
+    let shsurf = st
+        .api
+        .dsurf_get_user_data
+        .map(|f| f(dsurf))
+        .unwrap_or(ptr::null_mut()) as usize;
+    let view = if shsurf != 0 {
+        ptr::read_unaligned((shsurf as *const u8).add(OFF_SHSURF_VIEW) as *const usize)
+    } else {
+        0
+    };
+    let seq = st.next_seq;
+    st.next_seq += 1;
+    let key = dsurf as usize;
+    let parent_ws = st
+        .api
+        .dsurf_get_parent
+        .map(|f| f(dsurf) as usize)
+        .filter(|&p| p != 0)
+        .and_then(|p| st.windows.get(&p).map(|w| w.workspace))
+        .unwrap_or(st.current_workspace);
+    st.windows.insert(
+        key,
+        TrackedWindow {
+            dsurf: key,
+            shsurf,
+            view,
+            anchor: None,
+            tiled: false,
+            float_size: None,
+            target_rect: None,
+            target_work: None,
+            last_geom: WestonGeometry::default(),
+            last_title_hash: 0,
+            inferred_min_w: 0,
+            inferred_min_h: 0,
+            pending_commits_left: 0,
+            first_mapped: false,
+            created_seq: seq,
+            seq,
+            workspace: parent_ws,
+            minimized: false,
+            hidden_for_desktop: false,
+            hidden_for_workspace: false,
+        },
+    );
+    if shsurf != 0 {
+        st.shsurf_to_dsurf.insert(shsurf, key);
+    }
+    if !is_auxiliary_chrome_window(st, key) {
+        st.last_active_dsurf = key;
+        publish_taskbar_windows(st);
+    }
+}
+
+unsafe extern "C" fn wrapped_surface_removed(dsurf: *mut c_void, user_data: *mut c_void) {
+    let st = wm_mut();
+    let key = dsurf as usize;
+    let is_aux = is_auxiliary_chrome_window(st, key);
+    if st.drag.as_ref().is_some_and(|d| d.dsurf == key) {
+        destroy_drag_curtain(st);
+        st.drag = None;
+    }
+    if let Some(ref mut anim) = st.ws_slide {
+        anim.outgoing.retain(|item| item.dsurf != key);
+        anim.incoming.retain(|item| item.dsurf != key);
+        if anim.focus_dsurf == key {
+            anim.focus_dsurf = 0;
+        }
+    }
+    if let Some(old) = st.windows.remove(&key) {
+        if old.shsurf != 0 {
+            st.shsurf_to_dsurf.remove(&old.shsurf);
+        }
+    }
+    if st.switcher.active {
+        if let Some(pos) = st.switcher.ordered_dsurfs.iter().position(|&id| id == key) {
+            st.switcher.ordered_dsurfs.remove(pos);
+            if st.switcher.original_dsurf == key {
+                st.switcher.original_dsurf = 0;
+            }
+            if st.switcher.ordered_dsurfs.is_empty() {
+                cancel_window_switcher(st);
+            } else {
+                if st.switcher.selected_idx >= st.switcher.ordered_dsurfs.len() {
+                    st.switcher.selected_idx = st.switcher.ordered_dsurfs.len() - 1;
+                }
+                publish_switcher_state(st, true);
+            }
+        }
+    }
+    if st.last_active_dsurf == key {
+        st.last_active_dsurf = st
+            .windows
+            .values()
+            .filter(|w| {
+                !w.is_minimized_or_hidden()
+                    && !w.hidden_for_workspace
+                    && !is_auxiliary_chrome_window(st, w.dsurf)
+            })
+            .max_by_key(|w| w.seq)
+            .map(|w| w.dsurf)
+            .unwrap_or(0);
+    }
+    if let Some(real_removed) = st.real_desktop_api.and_then(|a| a.surface_removed) {
+        real_removed(dsurf, user_data);
+    }
+    if !is_aux {
+        schedule_retile(st);
+        publish_taskbar_windows(st);
+    }
+}
+
+unsafe extern "C" fn wrapped_committed(
+    dsurf: *mut c_void,
+    buf_offset: WestonCoordSurface,
+    user_data: *mut c_void,
+) {
+    let st = wm_mut();
+    if let Some(real_committed) = st.real_desktop_api.and_then(|a| a.committed) {
+        real_committed(dsurf, buf_offset, user_data);
+    }
+    let key = dsurf as usize;
+    let is_aux = is_auxiliary_chrome_window(st, key);
+    if is_aux {
+        return;
+    }
+    let is_top_level = !dsurf_has_parent(st, key);
+    let geom = dsurf_geometry(st, key);
+    let tileable_now = is_tileable_window(st, key);
+    let is_dragging = st.drag.as_ref().is_some_and(|d| d.dsurf == key);
+    let is_resizing = st
+        .api
+        .dsurf_get_resizing
+        .is_some_and(|f| f(dsurf) != 0);
+    let slide_active = st.ws_slide.is_some();
+    let has_buf_offset = buf_offset.x.abs() > 0.5 || buf_offset.y.abs() > 0.5;
+    let title_hash = dsurf_title_str(st, key).map(fnv1a_hash_str).unwrap_or(0);
+
+    let mut just_mapped = false;
+    let mut geom_changed_flag = false;
+    let mut title_changed_flag = false;
+    let mut need_retile = false;
+    let mut align_view: Option<(usize, WmRect, WmRect, Option<AnchorZone>)> = None;
+    let mut capture_layer_view: usize = 0;
+
+    if let Some(win) = st.windows.get_mut(&key) {
+        if win.view == 0 && win.shsurf != 0 {
+            win.view =
+                ptr::read_unaligned((win.shsurf as *const u8).add(OFF_SHSURF_VIEW) as *const usize);
+        }
+        if tileable_now
+            && win.view != 0
+            && !win.is_minimized_or_hidden()
+            && !win.hidden_for_workspace
+        {
+            capture_layer_view = win.view;
+        }
+        if !win.first_mapped && is_top_level && tileable_now && geom.width > 0 && geom.height > 0 {
+            win.first_mapped = true;
+            just_mapped = true;
+            win.float_size.get_or_insert((geom.width, geom.height));
+            if st.cfg.auto_tile {
+                need_retile = true;
+            }
+        }
+        let geom_changed = geom != win.last_geom;
+        geom_changed_flag = geom_changed;
+        if title_hash != win.last_title_hash {
+            win.last_title_hash = title_hash;
+            title_changed_flag = true;
+        }
+        let can_align = win.view != 0
+            && !win.is_minimized_or_hidden()
+            && !win.hidden_for_workspace
+            && !is_dragging
+            && !is_resizing
+            && !slide_active
+            && (win.anchor.is_some() || win.tiled);
+        if can_align {
+            if let (Some(rect), Some(work)) = (win.target_rect, win.target_work) {
+                let (exp_vis_x, exp_vis_y) =
+                    compute_clamped_window_pos(rect, work, win.anchor, geom.width, geom.height);
+                let exp_vx = (exp_vis_x - geom.x) as f64;
+                let exp_vy = (exp_vis_y - geom.y) as f64;
+                let pos_drifted = read_view_pos_safe(win.view).is_some_and(|(vx, vy)| {
+                    (vx - exp_vx).abs() > 1.0 || (vy - exp_vy).abs() > 1.0
+                });
+                let needs_align =
+                    win.pending_commits_left > 0 || geom_changed || has_buf_offset || pos_drifted;
+                if needs_align {
+                    align_view = Some((win.view, rect, work, win.anchor));
+                }
+                if win.pending_commits_left > 0 {
+                    win.pending_commits_left -= 1;
+                }
+            }
+        }
+        win.last_geom = geom;
+    }
+
+    if capture_layer_view != 0 && st.normal_layer_entry == 0 {
+        capture_normal_layer_from_view(st, capture_layer_view);
+    }
+
+    let did_align = align_view.is_some();
+    if let Some((view, saved_rect, saved_work, zone)) = align_view {
+        // Refresh live output work area for anchored windows so display scale/resolution
+        // changes keep right-anchored windows clamped flush to the current monitor edge.
+        let (eff_rect, eff_work) = if let Some(z) = zone {
+            let out = resolve_window_output(st, key);
+            if let Some((_, live_work)) = compute_output_work_area(st, out) {
+                let live_rect = compute_anchor_rect(z, live_work, 0);
+                if let Some(win) = st.windows.get_mut(&key) {
+                    win.target_rect = Some(live_rect);
+                    win.target_work = Some(live_work);
+                }
+                (live_rect, live_work)
+            } else {
+                (saved_rect, saved_work)
+            }
+        } else {
+            (saved_rect, saved_work)
+        };
+        let (vis_x, vis_y) =
+            compute_clamped_window_pos(eff_rect, eff_work, zone, geom.width, geom.height);
+        move_view_pos_dirty(st, view, (vis_x - geom.x) as f64, (vis_y - geom.y) as f64);
+    }
+    if need_retile {
+        schedule_retile(st);
+    }
+    let focus_changed = focused_user_dsurf(st, ptr::null_mut()) != st.last_published_focus_dsurf;
+    if should_publish_on_commit(
+        is_aux,
+        just_mapped,
+        geom_changed_flag,
+        did_align,
+        title_changed_flag,
+        focus_changed,
+    ) {
+        publish_taskbar_windows(st);
+    }
+}
+
+unsafe extern "C" fn wrapped_resize_cb(
+    dsurf: *mut c_void,
+    seat: *mut c_void,
+    serial: u32,
+    edges: u32,
+    user_data: *mut c_void,
+) {
+    let st = wm_mut();
+    // Manual interactive edge/corner resize exits anchored/tiled alignment so user sizing is never fought.
+    if let Some(entry) = st.windows.get_mut(&(dsurf as usize)) {
+        entry.clear_tiling();
+    }
+    if let Some(real_resize) = st.real_desktop_api.and_then(|a| a.resize) {
+        real_resize(dsurf, seat, serial, edges, user_data);
+    }
+}
+
+unsafe extern "C" fn wrapped_move_cb(
+    dsurf: *mut c_void,
+    seat: *mut c_void,
+    serial: u32,
+    user_data: *mut c_void,
+) {
+    let st = wm_mut();
+    let key = dsurf as usize;
+    // Allow dragging even if natively maximized via titlebar button by unmaximizing first.
+    if let (Some(get_max), Some(set_max)) = (st.api.dsurf_get_maximized, st.api.dsurf_set_maximized)
+    {
+        if get_max(dsurf) != 0 {
+            set_max(dsurf, 0);
+            restore_window_floating(st, key, false);
+        }
+    }
+    st.last_active_dsurf = key;
+    st.in_api_move_dsurf = key;
+    if let Some(real_move) = st.real_desktop_api.and_then(|a| a.move_cb) {
+        real_move(dsurf, seat, serial, user_data);
+    }
+    st.in_api_move_dsurf = 0;
+}
+
+unsafe extern "C" fn wrapped_maximized_requested(
+    dsurf: *mut c_void,
+    maximized: u8,
+    user_data: *mut c_void,
+) {
+    let st = wm_mut();
+    if let Some(entry) = st.windows.get_mut(&(dsurf as usize)) {
+        entry.clear_tiling();
+        if maximized != 0 {
+            entry.anchor = Some(AnchorZone::Maximize);
+        }
+    }
+    if let Some(real_max) = st.real_desktop_api.and_then(|a| a.maximized_requested) {
+        real_max(dsurf, maximized, user_data);
+    }
+    if maximized == 0 && st.cfg.auto_tile {
+        schedule_retile(st);
+    }
+    publish_taskbar_windows(st);
+}
+
+unsafe extern "C" fn wrapped_minimized_requested(dsurf: *mut c_void, _user_data: *mut c_void) {
+    let st = wm_mut();
+    minimize_window(st, dsurf as usize, ptr::null_mut());
+}

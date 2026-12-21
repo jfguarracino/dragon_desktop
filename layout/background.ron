@@ -1,0 +1,15 @@
+// ==============================================================================
+// BesOS Desktop Wallpaper Configuration
+// ==============================================================================
+// Sets the official 4K dark slate BesOS wallpaper as the default desktop background.
+// ==============================================================================
+
+(
+    same_on_all: true,
+    all: (
+        filter_by_theme: false,
+        filter_method: Lanczos,
+        scaling_mode: Zoom,
+        source: Path("/usr/share/backgrounds/besos/besos-wallpaper-dark.svg"),
+    ),
+)

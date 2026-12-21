@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%">
+  <!-- VLC Media Player stylized traffic cone -->
+  <ellipse cx="64" cy="108" rx="46" ry="11" fill="#C2410C" />
+  <rect x="22" y="96" width="84" height="12" rx="6" fill="#EA580C" />
+  <path d="M 54 16 C 58 10 70 10 74 16 L 94 100 L 34 100 Z" fill="#F97316" />
+  <polygon points="48,40 80,40 85,58 43,58" fill="#FFFFFF" opacity="0.95" />
+  <polygon points="39,72 89,72 93,88 35,88" fill="#FFFFFF" opacity="0.95" />
+</svg>

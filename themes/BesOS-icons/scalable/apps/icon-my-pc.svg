@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- 1. Solid Flat Squircle Container with Rounded Corners (#A3AABE background) -->
+  <rect x="48" y="48" width="416" height="416" rx="104" ry="104"
+        fill="#A3AABE" stroke="#014D4E" stroke-width="4" stroke-linejoin="round" />
+
+  <!-- 2. Flat Monitor Screen Frame with Rounded Corners (#363C44) -->
+  <rect x="96" y="122" width="320" height="200" rx="16" ry="16"
+        fill="#363C44" stroke="#525A65" stroke-width="2.5" stroke-linejoin="round" />
+
+  <!-- 3. Screen Inner Display Area with Rounded Corners -->
+  <rect x="108" y="134" width="296" height="176" rx="10" ry="10"
+        fill="#424952" />
+
+  <!-- Screen Content: Flat Miniature Bearded Dragon Emblem in Luminous Mint-Teal -->
+  <g transform="translate(196, 148) scale(0.24)" fill="#00A896" stroke="#00A896" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="none" d="
+      M 118,245 C 112,230 115,215 125,205 C 135,195 152,198 162,212 L 175,230
+      C 182,240 185,255 180,268 L 172,264 L 175,274 L 164,272 L 166,282 L 152,278 L 150,288 L 138,280
+      C 125,274 118,260 118,245 Z" />
+    <path stroke="none" d="
+      M 148,282 C 155,310 175,342 205,365 C 245,395 300,400 350,380
+      C 395,360 435,315 442,260 C 450,195 420,130 365,90 C 320,58 255,55 205,80
+      C 185,90 168,105 155,122 C 152,126 156,132 161,130 C 182,110 215,95 255,92
+      C 310,88 368,118 395,165 C 420,208 418,268 385,312 C 355,350 305,368 255,360
+      C 215,352 180,330 158,295 L 148,282 Z" />
+    <circle cx="140" cy="225" r="5" fill="#424952" />
+  </g>
+
+  <!-- 4. Monitor Stand Stem (SAME COLOR #363C44 AS MONITOR FRAME) -->
+  <rect x="238" y="322" width="36" height="50" rx="4" ry="4" fill="#363C44" />
+
+  <!-- 5. Monitor Base Foot (SAME COLOR #363C44 AS MONITOR FRAME) -->
+  <rect x="180" y="372" width="152" height="18" rx="9" ry="9" fill="#363C44" stroke="#525A65" stroke-width="1.5" />
+</svg>

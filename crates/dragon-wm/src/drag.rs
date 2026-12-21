@@ -1,0 +1,332 @@
+//! Drag-to-snap pointer grab wrapper and translucent snap-zone preview curtain.
+
+use crate::abi::{
+    WestonCurtainParams, WestonPointerGrab, WestonPointerGrabInterface, OFF_LAYER_VIEW_LIST,
+    OFF_MOVE_GRAB_DX, OFF_PTR_BUTTON_COUNT, OFF_PTR_POS_X, OFF_PTR_POS_Y,
+};
+use crate::state::{damage_compositor, wm_mut, write_c_label, DragState, WmState};
+use crate::tiling::{anchor_window_on_output, maybe_swap_tiled_slot_at_point};
+use crate::views::{compute_output_work_area, dsurf_geometry, pick_output_for_point};
+use crate::windows::{restore_window_floating, schedule_retile};
+use dragon_common::window_layout::{
+    compute_anchor_rect, detect_drag_snap_zone, AnchorZone,
+};
+use std::ffi::{c_char, c_int, c_uint, c_void};
+use std::ptr;
+
+pub(crate) unsafe fn destroy_drag_curtain(st: &mut WmState) {
+    if let Some(ref mut d) = st.drag {
+        if d.curtain != 0 {
+            if let Some(destroy) = st.api.curtain_destroy {
+                destroy(d.curtain as *mut c_void);
+            }
+            d.curtain = 0;
+            d.curtain_zone = None;
+            damage_compositor(st);
+        }
+    }
+}
+
+unsafe extern "C" fn snap_curtain_label(
+    _surface: *mut c_void,
+    buf: *mut c_char,
+    len: usize,
+) -> c_int {
+    write_c_label(buf, len, b"besos-snap-preview")
+}
+
+unsafe fn update_drag_curtain(st: &mut WmState, zone: Option<AnchorZone>, output: *mut c_void) {
+    let current_zone = st.drag.as_ref().and_then(|d| d.curtain_zone);
+    if current_zone == zone {
+        return;
+    }
+    destroy_drag_curtain(st);
+
+    let Some(z) = zone else {
+        return;
+    };
+    let Some((_, work)) = compute_output_work_area(st, output) else {
+        return;
+    };
+    let rect = compute_anchor_rect(z, work, 0);
+    let pad = 4;
+    let params = WestonCurtainParams {
+        get_label: Some(snap_curtain_label),
+        surface_committed: None,
+        surface_private: ptr::null_mut(),
+        r: 0.0,
+        g: 168.0 / 255.0,
+        b: 150.0 / 255.0,
+        a: 1.0,
+        x: (rect.x + pad) as f64,
+        y: (rect.y + pad) as f64,
+        width: (rect.width - pad * 2).max(32),
+        height: (rect.height - pad * 2).max(32),
+        capture_input: 0,
+        _pad: [0; 7],
+    };
+
+    let Some(create) = st.api.curtain_create else {
+        return;
+    };
+    let curtain = create(st.compositor as *mut c_void, &params);
+    if curtain.is_null() {
+        return;
+    }
+    let curtain_view = *(curtain as *const *mut c_void);
+    if !curtain_view.is_null() {
+        if let Some(set_alpha) = st.api.view_set_alpha {
+            set_alpha(curtain_view, 0.30);
+        }
+        if st.snap_layer_ready {
+            if let Some(move_layer) = st.api.view_move_to_layer {
+                let layer_entry = (st.snap_layer.as_mut_ptr() as *mut u8).add(OFF_LAYER_VIEW_LIST)
+                    as *mut c_void;
+                move_layer(curtain_view, layer_entry);
+            }
+        }
+    }
+    if let Some(ref mut d) = st.drag {
+        d.curtain = curtain as usize;
+        d.curtain_zone = Some(z);
+    }
+    damage_compositor(st);
+}
+
+unsafe extern "C" fn wrapped_move_focus(grab: *mut WestonPointerGrab) {
+    let st = wm_mut();
+    if let Some(f) = st.real_move_iface.and_then(|i| i.focus) {
+        f(grab);
+    }
+}
+
+unsafe extern "C" fn wrapped_move_motion(
+    grab: *mut WestonPointerGrab,
+    time: *const c_void,
+    event: *const c_void,
+) {
+    let st = wm_mut();
+    if let Some(f) = st.real_move_iface.and_then(|i| i.motion) {
+        f(grab, time, event);
+    }
+
+    let pointer = (*grab).pointer;
+    if pointer.is_null() {
+        return;
+    }
+    let px = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_X) as *const f64);
+    let py = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_Y) as *const f64);
+
+    let out = pick_output_for_point(st, px, py);
+    let zone = compute_output_work_area(st, out).and_then(|(out_r, work)| {
+        detect_drag_snap_zone(px, py, out_r.x, out_r.y, out_r.width, out_r.height, work)
+    });
+
+    // If user drags a docked/tiled window away from edges, restore its pre-snap floating size cleanly.
+    let restore_info = st.drag.as_ref().and_then(|d| {
+        if d.grab_ptr == grab as usize
+            && d.was_docked_on_start
+            && !d.restored_during_drag
+            && zone.is_none()
+            && (px - d.start_px).hypot(py - d.start_py) > 16.0
+        {
+            Some((d.dsurf, (*grab).shsurf))
+        } else {
+            None
+        }
+    });
+
+    if let Some((dsurf, shsurf)) = restore_info {
+        let old_w = dsurf_geometry(st, dsurf).width.max(1);
+        restore_window_floating(st, dsurf, false);
+        let new_w = st
+            .windows
+            .get(&dsurf)
+            .and_then(|w| w.float_size.map(|sz| sz.0))
+            .unwrap_or(860);
+        if !shsurf.is_null() && new_w > 0 && new_w != old_w {
+            let old_dx =
+                ptr::read_unaligned((grab as *const u8).add(OFF_MOVE_GRAB_DX) as *const f64);
+            let ratio = (-old_dx / (old_w as f64)).clamp(0.15, 0.85);
+            let new_dx = -(ratio * (new_w as f64));
+            ptr::write_unaligned((grab as *mut u8).add(OFF_MOVE_GRAB_DX) as *mut f64, new_dx);
+        }
+        if let Some(ref mut d) = st.drag {
+            d.restored_during_drag = true;
+        }
+    }
+
+    if let Some(ref mut d) = st.drag {
+        if d.grab_ptr == grab as usize {
+            d.hovered_zone = zone;
+            d.hovered_output = out as usize;
+        }
+    }
+    update_drag_curtain(st, zone, out);
+}
+
+unsafe extern "C" fn wrapped_move_button(
+    grab: *mut WestonPointerGrab,
+    time: *const c_void,
+    button: c_uint,
+    state: c_uint,
+) {
+    let st = wm_mut();
+    let pointer = (*grab).pointer;
+    let btn_count = if !pointer.is_null() {
+        ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_BUTTON_COUNT) as *const u32)
+    } else {
+        0
+    };
+    let ending = (btn_count | state) == 0;
+    let finish_snap = if ending && st.drag.as_ref().is_some_and(|d| d.grab_ptr == grab as usize) {
+        let d = st.drag.take().unwrap();
+        if d.curtain != 0 {
+            if let Some(destroy) = st.api.curtain_destroy {
+                destroy(d.curtain as *mut c_void);
+            }
+        }
+        let (moved, drop_pos) = if !pointer.is_null() {
+            let px = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_X) as *const f64);
+            let py = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_Y) as *const f64);
+            ((px - d.start_px).hypot(py - d.start_py) > 4.0, Some((px, py)))
+        } else {
+            (false, None)
+        };
+        Some((d.dsurf, d.hovered_zone, d.hovered_output, moved, drop_pos))
+    } else {
+        None
+    };
+
+    if let Some(f) = st.real_move_iface.and_then(|i| i.button) {
+        f(grab, time, button, state);
+    }
+
+    if let Some((dsurf, zone_opt, hovered_output, moved, drop_pos)) = finish_snap {
+        if let Some(zone) = zone_opt {
+            if st.windows.contains_key(&dsurf) {
+                anchor_window_on_output(st, dsurf, zone, hovered_output as *mut c_void);
+            }
+        } else if moved {
+            if st.cfg.auto_tile {
+                if let Some((px, py)) = drop_pos {
+                    maybe_swap_tiled_slot_at_point(st, dsurf, px, py);
+                }
+                schedule_retile(st);
+            } else if let Some(entry) = st.windows.get_mut(&dsurf) {
+                entry.clear_tiling();
+            }
+        }
+    }
+}
+
+unsafe extern "C" fn wrapped_move_cancel(grab: *mut WestonPointerGrab) {
+    let st = wm_mut();
+    if st.drag.as_ref().is_some_and(|d| d.grab_ptr == grab as usize) {
+        destroy_drag_curtain(st);
+        st.drag = None;
+    }
+    if let Some(f) = st.real_move_iface.and_then(|i| i.cancel) {
+        f(grab);
+    }
+}
+
+unsafe extern "C" fn wrapped_move_axis(
+    grab: *mut WestonPointerGrab,
+    time: *const c_void,
+    axis: *const c_void,
+) {
+    let st = wm_mut();
+    if let Some(f) = st.real_move_iface.and_then(|i| i.axis) {
+        f(grab, time, axis);
+    }
+}
+
+unsafe extern "C" fn wrapped_move_axis_source(grab: *mut WestonPointerGrab, source: c_uint) {
+    let st = wm_mut();
+    if let Some(f) = st.real_move_iface.and_then(|i| i.axis_source) {
+        f(grab, source);
+    }
+}
+
+unsafe extern "C" fn wrapped_move_frame(grab: *mut WestonPointerGrab) {
+    let st = wm_mut();
+    if let Some(f) = st.real_move_iface.and_then(|i| i.frame) {
+        f(grab);
+    }
+}
+
+static MOVE_GRAB_WRAPPER_IFACE: WestonPointerGrabInterface = WestonPointerGrabInterface {
+    focus: Some(wrapped_move_focus),
+    motion: Some(wrapped_move_motion),
+    button: Some(wrapped_move_button),
+    axis: Some(wrapped_move_axis),
+    axis_source: Some(wrapped_move_axis_source),
+    frame: Some(wrapped_move_frame),
+    cancel: Some(wrapped_move_cancel),
+};
+
+/// Inspects an incoming `weston_pointer_start_grab` call and wraps move grabs with
+/// drag-to-snap detection and preview curtains before forwarding to libweston.
+pub(crate) unsafe fn maybe_wrap_move_grab(
+    st: &mut WmState,
+    pointer: *mut c_void,
+    grab: *mut WestonPointerGrab,
+) {
+    if grab.is_null() || pointer.is_null() || (*grab).interface.is_null() {
+        return;
+    }
+    let iface_ptr = (*grab).interface as usize;
+    let iface = *(*grab).interface;
+    let shsurf = (*grab).shsurf as usize;
+    let Some(&dsurf) = st.shsurf_to_dsurf.get(&shsurf) else {
+        return;
+    };
+
+    let not_resizing = st
+        .api
+        .dsurf_get_resizing
+        .is_none_or(|f| f(dsurf as *mut c_void) == 0);
+    let btn_cnt =
+        ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_BUTTON_COUNT) as *const u32);
+    let from_move_api = st.in_api_move_dsurf == dsurf;
+    let is_known_move_iface = st.real_move_iface_ptr != 0 && iface_ptr == st.real_move_iface_ptr;
+    let looks_like_move = st.real_move_iface_ptr == 0
+        && not_resizing
+        && btn_cnt > 0
+        && iface.focus.is_some()
+        && iface.motion.is_some()
+        && iface.button.is_some()
+        && iface.cancel.is_some();
+
+    if from_move_api || is_known_move_iface || looks_like_move {
+        if from_move_api || st.real_move_iface.is_none() {
+            st.real_move_iface = Some(iface);
+        }
+        if from_move_api {
+            st.real_move_iface_ptr = iface_ptr;
+        }
+        (*grab).interface = &MOVE_GRAB_WRAPPER_IFACE;
+
+        let was_docked = st
+            .windows
+            .get(&dsurf)
+            .is_some_and(|w| w.anchor.is_some() || w.tiled);
+        destroy_drag_curtain(st);
+        let px = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_X) as *const f64);
+        let py = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_Y) as *const f64);
+        st.drag = Some(DragState {
+            grab_ptr: grab as usize,
+            dsurf,
+            start_px: px,
+            start_py: py,
+            was_docked_on_start: was_docked,
+            restored_during_drag: false,
+            hovered_zone: None,
+            hovered_output: 0,
+            curtain: 0,
+            curtain_zone: None,
+        });
+        st.last_active_dsurf = dsurf;
+    }
+}

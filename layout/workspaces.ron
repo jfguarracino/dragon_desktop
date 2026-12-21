@@ -1,0 +1,18 @@
+// ==============================================================================
+// BesOS Virtual Workspaces Configuration
+// ==============================================================================
+// Allocates four (4) dedicated virtual desktop workspaces by default.
+// Matches the intuitive multi-tasking workflow expected by desktop users.
+// ==============================================================================
+
+(
+    num_workspaces: 4,
+    workspace_names: [
+        "Desktop 1",
+        "Desktop 2",
+        "Desktop 3",
+        "Desktop 4",
+    ],
+    display_mode: OutputIndependent,
+    overview_on_empty: false,
+)

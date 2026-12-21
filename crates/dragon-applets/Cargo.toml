@@ -1,0 +1,54 @@
+[package]
+name = "dragon-applets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Optional lightweight GTK3 utility applets bundled with Dragon Desktop"
+autobins = false
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+dragon-common = { path = "../dragon-common" }
+dragon-ui = { path = "../dragon-ui" }
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[[bin]]
+name = "dragon-terminal"
+path = "src/bin/terminal.rs"
+
+[[bin]]
+name = "dragon-audio"
+path = "src/bin/audio.rs"
+
+[[bin]]
+name = "dragon-network"
+path = "src/bin/network.rs"
+
+[[bin]]
+name = "dragon-bluetooth"
+path = "src/bin/bluetooth.rs"
+
+[[bin]]
+name = "dragon-redshift"
+path = "src/bin/redshift.rs"
+
+[[bin]]
+name = "dragon-system-monitor"
+path = "src/bin/system_monitor.rs"
+
+[[bin]]
+name = "dragon-hardware"
+path = "src/bin/hardware.rs"
+
+[[bin]]
+name = "dragon-editor"
+path = "src/bin/editor.rs"
+
+[[bin]]
+name = "dragon-camera"
+path = "src/bin/camera.rs"

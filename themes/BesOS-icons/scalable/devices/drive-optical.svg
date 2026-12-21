@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="discGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8" />
+      <stop offset="50%" stop-color="#00A896" />
+      <stop offset="100%" stop-color="#334155" />
+    </linearGradient>
+  </defs>
+  <!-- Outer Optical Disc -->
+  <path fill="url(#discGrad)" fill-rule="evenodd"
+        d="M 256,60 A 196,196 0 1,0 256,452 A 196,196 0 1,0 256,60 Z
+           M 256,196 A 60,60 0 1,1 256,316 A 60,60 0 1,1 256,196 Z" />
+  <!-- Specular Sheen -->
+  <path d="M 134,142 A 164,164 0 0,1 256,92 L 256,176 A 80,80 0 0,0 198,200 Z"
+        fill="#FFFFFF" fill-opacity="0.38" />
+  <path d="M 378,370 A 164,164 0 0,1 256,420 L 256,336 A 80,80 0 0,0 314,312 Z"
+        fill="#FFFFFF" fill-opacity="0.28" />
+  <!-- Center Hub Ring -->
+  <circle cx="256" cy="256" r="72" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="12" />
+</svg>

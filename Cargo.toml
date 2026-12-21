@@ -1,0 +1,33 @@
+[workspace]
+members = [
+    "crates/dragon-common",
+    "crates/dragon-shell",
+    "crates/dragon-wm",
+    "crates/dragon-terminal-hook",
+    "crates/dragon-ui",
+    "crates/dragon-tools",
+    "crates/dragon-applets",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+authors = ["Dragon Desktop Contributors"]
+repository = "https://github.com/jfguarracino/dragon_desktop"
+
+[workspace.dependencies]
+anyhow = "1.0"
+chrono = "0.4"
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

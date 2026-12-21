@@ -1,0 +1,41 @@
+[package]
+name = "dragon-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Core Dragon Desktop settings, panel, tiling, power, lock, and launcher utilities"
+autobins = false
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+clap.workspace = true
+dragon-common = { path = "../dragon-common" }
+dragon-ui = { path = "../dragon-ui" }
+serde.workspace = true
+toml.workspace = true
+
+[[bin]]
+name = "dragon-appearance"
+path = "src/bin/theme_manager.rs"
+
+[[bin]]
+name = "dragon-panel"
+path = "src/bin/taskbar.rs"
+
+[[bin]]
+name = "dragon-tile"
+path = "src/bin/tile.rs"
+
+[[bin]]
+name = "dragon-power"
+path = "src/bin/power_menu.rs"
+
+[[bin]]
+name = "dragon-lock"
+path = "src/bin/session_lock.rs"
+
+[[bin]]
+name = "dragon-start-menu"
+path = "src/bin/start_menu.rs"

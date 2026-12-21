@@ -1,0 +1,62 @@
+// ==============================================================================
+// BesOS Taskbar (Windows-Style) Configuration (BesOS Panel)
+// Mode: Taskbar, Position: Bottom, Size: Small (1.0x) (48px / 40px icons), AutoHide: false
+// ==============================================================================
+
+(
+    // 1. Placement: Screen Border
+    position: Bottom,
+
+    // 2. Sizing: Height or Width in Pixels (Small (1.0x))
+    size: 48,
+    icon_size: 40,
+    status_panel: "End",
+
+    // 3. Spacing and Geometry
+    expand_to_edges: true,
+    opacity: 0.95,
+    corner_radius: 0,
+    border_size: 1,
+
+    // 4. Autohide Behavior
+    autohide: None,
+
+    // 5. Applets Organization
+    applets: [
+        // Start Menu (Rollout Window) & Workspaces
+        (
+            name: "com.system76.CosmicAppletWorkspaces",
+            anchor: Start,
+        ),
+        (
+            name: "com.system76.CosmicAppletApplications",
+            anchor: Start,
+        ),
+        // Active Running Windows & Pinned Applications
+        (
+            name: "com.system76.CosmicAppletAppList",
+            anchor: Start,
+        ),
+        // Battery, Network, Status Indicators & Tray Clock
+        (
+            name: "com.system76.CosmicAppletNetwork",
+            anchor: End,
+        ),
+        (
+            name: "com.system76.CosmicAppletBattery",
+            anchor: End,
+        ),
+        (
+            name: "com.system76.CosmicAppletStatusArea",
+            anchor: End,
+        ),
+        (
+            name: "com.system76.CosmicAppletTime",
+            anchor: End,
+        ),
+        (
+            name: "com.system76.CosmicAppletPower",
+            anchor: End,
+        ),
+    ],
+)

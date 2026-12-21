@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BesOS Redshift Display Daemon
+Exec=bes-redshift --apply
+Terminal=false
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

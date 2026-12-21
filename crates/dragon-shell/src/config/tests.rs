@@ -1,0 +1,114 @@
+use super::*;
+
+#[test]
+fn test_taskbar_and_dock_dimensions() {
+    let tb = BesTaskbarState::default_small_taskbar();
+    let d = compute_panel_dimensions(&tb, 1280, 800, false, false);
+    assert_eq!(d.pw, 1280);
+    assert_eq!(d.ph, 48);
+    assert_eq!(d.px, 0);
+
+    let mut dock = tb;
+    dock.mode = BES_MODE_DOCK;
+    dock.scale = 1.5;
+    dock.size_px = 72;
+    dock.icon_px = 60;
+    let dd = compute_panel_dimensions(&dock, 1280, 800, false, false);
+    assert_eq!(dd.pw, 1280);
+    assert_eq!(dd.ph, 96); // 72 + 12*2
+    assert!(dd.dw < 400);
+    assert_eq!(hit_test_panel_slot(&tb, 1280, 800, false, false, 1255, 775), -1);
+}
+
+#[test]
+fn test_panel_slot_hit_test_covers_launch_aronnax_terminal() {
+    let tb = BesTaskbarState::default_small_taskbar();
+    for idx in 0..3 {
+        let (rx, ry, rw, rh) = get_panel_slot_rect(&tb, 1280, 800, false, false, idx);
+        let hit = hit_test_panel_slot(
+            &tb,
+            1280,
+            800,
+            false,
+            false,
+            (rx + rw * 0.5) as i32,
+            (ry + rh * 0.5) as i32,
+        );
+        assert_eq!(hit, idx as i32);
+    }
+    assert!(is_in_panel_network_tray(&tb, 1280, 800, false, false, 1050, 24));
+    assert!(!is_in_panel_network_tray(&tb, 1280, 800, false, false, 100, 24));
+
+    let mut dock = tb;
+    dock.mode = BES_MODE_DOCK;
+    assert!(is_in_dock_transparent_panel_network_tray(&dock, 1280, 1020, 30));
+    assert!(!is_in_dock_transparent_panel_network_tray(&dock, 1280, 100, 30));
+    assert!(!is_in_dock_transparent_panel_network_tray(&tb, 1280, 1020, 30));
+
+    assert!(!is_in_panel_bluetooth_tray(&tb, 1280, 800, false, false, false, 965, 24));
+    assert!(is_in_panel_bluetooth_tray(&tb, 1280, 800, false, false, true, 965, 24));
+    assert!(!is_in_dock_transparent_panel_bluetooth_tray(&dock, 1280, false, 940, 30));
+    assert!(is_in_dock_transparent_panel_bluetooth_tray(&dock, 1280, true, 940, 30));
+
+    let rects = TrayHitRects {
+        bt: Some((900.0, 6.0, 930.0, 42.0)),
+        vol: Some((935.0, 6.0, 990.0, 42.0)),
+        net: Some((995.0, 6.0, 1070.0, 42.0)),
+    };
+    assert!(rects.hit_bt(915, 24));
+    assert!(!rects.hit_vol(915, 24));
+    assert!(rects.hit_vol(960, 24));
+    assert!(!rects.hit_net(960, 24));
+    assert!(rects.hit_net(1030, 24));
+    assert!(!rects.hit_bt(1030, 24));
+}
+
+#[test]
+fn test_shell_configs_default_light_theme_and_dark_background() {
+    let mut lt = None;
+    let mut lb = None;
+    let mut lk = None;
+    let tmp = std::env::temp_dir().join(format!("bes_hook_cfg_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).unwrap();
+    let prev_home = std::env::var_os("HOME");
+    std::env::set_var("HOME", &tmp);
+    std::env::set_var("BESOS_CONFIG_DIR", &tmp);
+
+    let (theme, bg, _) = load_shell_configs(true, &mut lt, &mut lb, &mut lk).unwrap();
+    assert_eq!(theme.id, "solid-light");
+    assert!(!theme.is_glass);
+    assert!(theme.window_bg.luma() > 140.0);
+    assert_eq!(
+        bg.wallpaper_path,
+        "/usr/share/backgrounds/besos/besos-wallpaper-dark.svg"
+    );
+    assert!(bg.color.luma() < 120.0);
+
+    std::fs::write(
+        tmp.join("active-theme.toml"),
+        "id = \"glass-dark\"\nsurface = \"glass\"\nglass = true\nwindow_color = \"#242B35\"\ntaskbar_color = \"#1E242D\"\n",
+    )
+    .unwrap();
+    let (glass_theme, _, _) = load_shell_configs(true, &mut lt, &mut lb, &mut lk).unwrap();
+    assert_eq!(glass_theme.id, "glass-dark");
+    assert!(glass_theme.is_glass);
+    assert!(glass_theme.window_bg.luma() < 120.0);
+
+    assert_eq!(
+        resolve_wallpaper_path("/usr/share/backgrounds/besos/besos-wallpaper-light.svg"),
+        "/usr/share/backgrounds/besos/besos-wallpaper-light.svg"
+    );
+    assert_eq!(
+        resolve_wallpaper_path("/usr/share/backgrounds/besos/besos-wallpaper-dark.png"),
+        "/usr/share/backgrounds/besos/besos-wallpaper-dark.svg"
+    );
+
+    std::env::remove_var("BESOS_CONFIG_DIR");
+    if let Some(h) = prev_home {
+        std::env::set_var("HOME", h);
+    } else {
+        std::env::remove_var("HOME");
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+}

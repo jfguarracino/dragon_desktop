@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# dragon-session
+# Non-invasive Wayland session launcher for Dragon Desktop (GDM/SDDM/LightDM/TTY).
+# Injects libdragon_wm.so into Weston and routes [shell] client through
+# dragon-desktop-shell without modifying /usr/bin/weston.
+#
+# Exit codes:
+#   69 (E_UNAVAILABLE) Required weston binary or Dragon hook library missing.
+
+set -euo pipefail
+
+readonly E_UNAVAILABLE=69
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+find_first_file() {
+    local candidate
+    for candidate in "$@"; do
+        if [[ -n "${candidate}" && -f "${candidate}" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+find_first_exec() {
+    local candidate
+    for candidate in "$@"; do
+        if [[ -n "${candidate}" && -x "${candidate}" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+find_first_dir() {
+    local candidate
+    for candidate in "$@"; do
+        if [[ -n "${candidate}" && -d "${candidate}" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+write_default_weston_ini() {
+    local cfg_path="$1"
+    local client_bin="$2"
+    local bg_path="$3"
+
+    mkdir -p "$(dirname "${cfg_path}")"
+    cat > "${cfg_path}" << EOF
+[core]
+shell=desktop-shell.so
+idle-time=0
+require-input=false
+
+[shell]
+client=${client_bin}
+background-color=0xff1a1f26
+background-image=${bg_path}
+background-type=scale-crop
+panel-position=bottom
+panel-color=0xf0f4f6f9
+clock-format=seconds
+cursor-theme=Adwaita
+cursor-size=24
+
+[libinput]
+enable-tap=true
+tap-and-drag=true
+disable-while-typing=true
+natural-scroll=true
+EOF
+}
+
+main() {
+    local weston_bin
+    weston_bin="$(command -v weston || true)"
+    if [[ -z "${weston_bin}" ]]; then
+        printf 'dragon-session: weston not found in PATH\n' >&2
+        exit "${E_UNAVAILABLE}"
+    fi
+
+    local wm_lib shell_lib shell_client data_dir
+    wm_lib="$(find_first_file \
+        "${DRAGON_WM_LIB:-}" \
+        "${SCRIPT_DIR}/../target/release/libdragon_wm.so" \
+        /usr/local/lib/dragon/libdragon_wm.so \
+        /usr/lib/dragon/libdragon_wm.so || true)"
+    shell_lib="$(find_first_file \
+        "${DRAGON_SHELL_LIB:-}" \
+        "${SCRIPT_DIR}/../target/release/libdragon_shell.so" \
+        /usr/local/lib/dragon/libdragon_shell.so \
+        /usr/lib/dragon/libdragon_shell.so || true)"
+    shell_client="$(find_first_exec \
+        "${DRAGON_DESKTOP_SHELL:-}" \
+        "${SCRIPT_DIR}/dragon-desktop-shell" \
+        /usr/local/libexec/dragon-desktop-shell \
+        /usr/libexec/dragon-desktop-shell || true)"
+    data_dir="$(find_first_dir \
+        "${DRAGON_DATA_DIR:-}" \
+        "${SCRIPT_DIR}/../assets" \
+        /usr/local/share/dragon \
+        /usr/share/dragon || true)"
+
+    if [[ -z "${wm_lib}" || -z "${shell_lib}" || -z "${shell_client}" ]]; then
+        printf 'dragon-session: missing Dragon hook libraries or dragon-desktop-shell\n' >&2
+        exit "${E_UNAVAILABLE}"
+    fi
+
+    export XDG_CURRENT_DESKTOP="Dragon"
+    export DESKTOP_SESSION="dragon"
+    export GDK_BACKEND="wayland,x11"
+    export DRAGON_SHELL_LIB="${shell_lib}"
+    if [[ -n "${data_dir}" ]]; then
+        export DRAGON_DATA_DIR="${data_dir}"
+    fi
+
+    local cfg_dir="${DRAGON_CONFIG_DIR:-${XDG_CONFIG_HOME:-${HOME}/.config}/dragon}"
+    export DRAGON_CONFIG_DIR="${cfg_dir}"
+    local weston_cfg="${cfg_dir}/weston.ini"
+
+    if [[ ! -f "${weston_cfg}" ]]; then
+        local default_bg="${data_dir}/backgrounds/besos-wallpaper-dark.svg"
+        write_default_weston_ini "${weston_cfg}" "${shell_client}" "${default_bg}"
+    fi
+
+    export LD_PRELOAD="${wm_lib}"
+    exec "${weston_bin}" --config="${weston_cfg}" "$@"
+}
+
+main "$@"

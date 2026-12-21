@@ -1,0 +1,14 @@
+// ==============================================================================
+// BesOS Taskbar Pinned Applications Configuration
+// ==============================================================================
+// Default pinned essentials:
+// 1. Bes Store (bes-store.desktop)
+// 2. Aronnax File Manager (aronnax.desktop)
+// 3. Command Terminal (bes-terminal.desktop)
+// ==============================================================================
+
+[
+    "bes-store.desktop",
+    "aronnax.desktop",
+    "bes-terminal.desktop",
+]

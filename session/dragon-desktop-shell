@@ -1,0 +1,60 @@
+#!/bin/sh
+# dragon-desktop-shell
+# Non-invasive Weston shell client wrapper for Dragon Desktop.
+# Locates the distribution's upstream weston-desktop-shell binary and injects
+# libdragon_shell.so via LD_PRELOAD without modifying system-owned binaries.
+#
+# Environment:
+#   DRAGON_SHELL_LIB  Optional explicit path to libdragon_shell.so.
+# Exit codes:
+#   72 (E_OSFILE)     Upstream weston-desktop-shell binary not found.
+
+set -eu
+
+E_OSFILE=72
+
+resolve_shell_lib() {
+    if [ -n "${DRAGON_SHELL_LIB:-}" ] && [ -f "${DRAGON_SHELL_LIB}" ]; then
+        printf '%s\n' "${DRAGON_SHELL_LIB}"
+        return 0
+    fi
+    for candidate in \
+        /usr/local/lib/dragon/libdragon_shell.so \
+        /usr/lib/dragon/libdragon_shell.so \
+        /usr/local/lib/libdragon_shell.so; do
+        if [ -f "${candidate}" ]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+resolve_upstream_client() {
+    for candidate in \
+        /usr/libexec/weston-desktop-shell.real \
+        /usr/libexec/weston-desktop-shell \
+        /usr/lib/weston/weston-desktop-shell \
+        /usr/lib/x86_64-linux-gnu/weston/weston-desktop-shell; do
+        if [ -x "${candidate}" ]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+upstream_bin="$(resolve_upstream_client || true)"
+if [ -z "${upstream_bin}" ]; then
+    printf 'dragon-desktop-shell: upstream weston-desktop-shell not found\n' >&2
+    exit "${E_OSFILE}"
+fi
+
+shell_lib="$(resolve_shell_lib || true)"
+if [ -n "${shell_lib}" ]; then
+    export LD_PRELOAD="${shell_lib}"
+else
+    unset LD_PRELOAD
+fi
+
+exec "${upstream_bin}" "$@"

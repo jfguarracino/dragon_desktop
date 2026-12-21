@@ -1,0 +1,15 @@
+[package]
+name = "dragon-wm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure-Rust Weston compositor hook for Dragon window tiling, workspaces, shortcuts, and display control"
+
+[lib]
+name = "dragon_wm"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+dragon-common = { path = "../dragon-common" }

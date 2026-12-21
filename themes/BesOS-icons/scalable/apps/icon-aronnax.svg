@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- ========================================================================= -->
+  <!-- 1. TRANSPARENT BACKGROUND & OUTLINE                                       -->
+  <!-- Fully transparent canvas with no outer container backdrop or border       -->
+  <!-- ========================================================================= -->
+
+  <!-- ========================================================================= -->
+  <!-- 2. ARONNAX FILE MANAGER FOLDER SILHOUETTE                                 -->
+  <!-- ========================================================================= -->
+  <!-- Back Plate with Folder Tab (#00A896, no outline) -->
+  <path d="M 56,130 C 56,106 72,90 97,90 L 194,90 C 210,90 224,98 232,111 L 253,141 C 259,149 270,155 280,155 L 415,155 C 440,155 456,171 456,195 L 456,374 C 456,398 440,414 415,414 L 97,414 C 72,414 56,398 56,374 Z"
+        fill="#00A896" />
+
+  <!-- Inner Document Sheet Hint (#FFFFFF) -->
+  <rect x="94" y="122" width="324" height="95" rx="11" ry="11" fill="#FFFFFF" fill-opacity="0.85" />
+
+  <!-- Front Folder Body (#014D4E, no outline) -->
+  <path d="M 56,192 C 56,168 72,152 97,152 L 415,152 C 440,152 456,168 456,192 L 456,382 C 456,406 440,422 415,422 L 97,422 C 72,422 56,406 56,382 Z"
+        fill="#014D4E" />
+
+  <!-- ========================================================================= -->
+  <!-- 3. ARONNAX MARINE NAVIGATOR NAUTICAL COMPASS EMBLEM                       -->
+  <!-- ========================================================================= -->
+  <g id="aronnax-compass" transform="translate(256, 287) scale(1.35)">
+    <!-- Outer Dashed Compass Dial Ring -->
+    <circle cx="0" cy="0" r="54" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="6 4" />
+    <circle cx="0" cy="0" r="42" fill="#014D4E" stroke="#2DD4BF" stroke-width="2.5" />
+
+    <!-- Major Axis Ticks -->
+    <line x1="0" y1="-60" x2="0" y2="-48" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+    <line x1="0" y1="48" x2="0" y2="60" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+    <line x1="-60" y1="0" x2="-48" y2="0" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+    <line x1="48" y1="0" x2="60" y2="0" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
+
+    <!-- 8-Point Navigational Compass Star -->
+    <!-- North Point (White & Silver) -->
+    <polygon points="0,-46 8,-12 0,-16" fill="#FFFFFF" />
+    <polygon points="0,-46 -8,-12 0,-16" fill="#94A3B8" />
+
+    <!-- South Point -->
+    <polygon points="0,46 8,12 0,16" fill="#94A3B8" />
+    <polygon points="0,46 -8,12 0,16" fill="#FFFFFF" />
+
+    <!-- East Point -->
+    <polygon points="46,0 12,8 16,0" fill="#94A3B8" />
+    <polygon points="46,0 12,-8 16,0" fill="#FFFFFF" />
+
+    <!-- West Point -->
+    <polygon points="-46,0 -12,-8 -16,0" fill="#94A3B8" />
+    <polygon points="-46,0 -12,8 -16,0" fill="#FFFFFF" />
+
+    <!-- Diagonal Ordinal Points (NE, NW, SE, SW) -->
+    <polygon points="26,-26 5,-10 9,-9" fill="#2DD4BF" />
+    <polygon points="-26,-26 -5,-10 -9,-9" fill="#00A896" />
+    <polygon points="26,26 5,10 9,9" fill="#00A896" />
+    <polygon points="-26,26 -5,10 -9,9" fill="#2DD4BF" />
+
+    <!-- Central Navigational Pivot -->
+    <circle cx="0" cy="0" r="7.5" fill="#FFFFFF" />
+    <circle cx="0" cy="0" r="3.5" fill="#014D4E" />
+  </g>
+</svg>

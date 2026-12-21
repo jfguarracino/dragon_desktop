@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- ========================================================================= -->
+  <!-- 1. SOLID FLAT SQUIRCLE CONTAINER (#A3AABE background, #014D4E outline)    -->
+  <!-- Exactly matches the background and outline geometry of icon-my-pc.svg     -->
+  <!-- ========================================================================= -->
+  <rect x="48" y="48" width="416" height="416" rx="104" ry="104"
+        fill="#A3AABE" stroke="#014D4E" stroke-width="4" stroke-linejoin="round" />
+
+  <!-- ========================================================================= -->
+  <!-- 2. UPPER PANEL: TASKBAR MODE (WINDOWS-STYLE FULL-WIDTH DESKTOP PANEL)     -->
+  <!-- ========================================================================= -->
+  <g id="taskbar-panel">
+    <!-- Panel Outer Shell (#363C44) -->
+    <rect x="76" y="128" width="360" height="92" rx="16" ry="16"
+          fill="#363C44" stroke="#014D4E" stroke-width="2.5" stroke-linejoin="round" />
+    <!-- Panel Inner Display (#424952) -->
+    <rect x="82" y="134" width="348" height="80" rx="12" ry="12"
+          fill="#424952" />
+
+    <!-- Start / Menu Launcher Button (#00A896 with 4-square grid) -->
+    <rect x="96" y="148" width="48" height="48" rx="12" fill="#00A896" />
+    <rect x="107" y="159" width="10" height="10" rx="2.5" fill="#FFFFFF" />
+    <rect x="121" y="159" width="10" height="10" rx="2.5" fill="#FFFFFF" />
+    <rect x="107" y="173" width="10" height="10" rx="2.5" fill="#FFFFFF" />
+    <rect x="121" y="173" width="10" height="10" rx="2.5" fill="#FFFFFF" />
+
+    <!-- Active Window Tab 1 (Highlighted with #2DD4BF indicator) -->
+    <rect x="156" y="150" width="76" height="44" rx="8"
+          fill="#1E293B" stroke="#00A896" stroke-width="1.5" />
+    <circle cx="174" cy="172" r="8" fill="#2DD4BF" />
+    <line x1="190" y1="172" x2="220" y2="172" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" />
+    <!-- Active Tab Running Accent Indicator Line -->
+    <rect x="166" y="190" width="56" height="3" rx="1.5" fill="#2DD4BF" />
+
+    <!-- Inactive Window Tab 2 -->
+    <rect x="240" y="150" width="76" height="44" rx="8"
+          fill="#363C44" stroke="#525A65" stroke-width="1" />
+    <circle cx="258" cy="172" r="8" fill="#014D4E" />
+    <line x1="274" y1="172" x2="304" y2="172" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" />
+
+    <!-- System Status & Clock Tray Area -->
+    <rect x="344" y="150" width="74" height="44" rx="8"
+          fill="#363C44" stroke="#525A65" stroke-width="1" />
+    <!-- Analog/Digital Clock Representation -->
+    <circle cx="365" cy="172" r="10" fill="none" stroke="#94A3B8" stroke-width="1.8" />
+    <polyline points="365,166 365,172 370,172" fill="none" stroke="#2DD4BF" stroke-width="1.8" stroke-linecap="round" />
+    <!-- Network / Status Dot -->
+    <circle cx="396" cy="172" r="4.5" fill="#2DD4BF" />
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- 3. MODE TRANSFORMATION INDICATOR (TWO-WAY TOGGLE BADGE)                   -->
+  <!-- Symbolizes switching appearance between Taskbar and Dock                  -->
+  <!-- ========================================================================= -->
+  <g id="mode-toggle" transform="translate(256, 256)">
+    <circle cx="0" cy="0" r="22" fill="#014D4E" stroke="#2DD4BF" stroke-width="2" />
+    <path d="M -8,-6 L 0,-14 L 8,-6 M 0,-14 L 0,14 M -8,6 L 0,14 L 8,6"
+          fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- 4. LOWER PANEL: DOCK MODE (MACOS-STYLE FLOATING CAPSULE PILL)             -->
+  <!-- ========================================================================= -->
+  <g id="dock-panel">
+    <!-- Dock Outer Capsule Shell (#363C44) -->
+    <rect x="100" y="292" width="312" height="96" rx="36" ry="36"
+          fill="#363C44" stroke="#014D4E" stroke-width="2.5" stroke-linejoin="round" />
+    <!-- Dock Inner Surface (#424952) -->
+    <rect x="106" y="298" width="300" height="84" rx="30" ry="30"
+          fill="#424952" />
+
+    <!-- Dock App 1: App Launcher (Pine-Teal #00A896 with 4-square grid) -->
+    <rect x="132" y="312" width="52" height="52" rx="14" fill="#00A896" />
+    <rect x="143" y="323" width="11" height="11" rx="2.5" fill="#FFFFFF" />
+    <rect x="157" y="323" width="11" height="11" rx="2.5" fill="#FFFFFF" />
+    <rect x="143" y="337" width="11" height="11" rx="2.5" fill="#FFFFFF" />
+    <rect x="157" y="337" width="11" height="11" rx="2.5" fill="#FFFFFF" />
+    <circle cx="158" cy="374" r="3" fill="#2DD4BF" />
+
+    <!-- Dock App 2: Files / Aronnax (Mint-Teal #2DD4BF with folder shape) -->
+    <rect x="198" y="312" width="52" height="52" rx="14" fill="#2DD4BF" />
+    <path d="M 210,326 L 220,326 L 224,330 L 236,330 C 238,330 240,332 240,334 L 240,346 C 240,348 238,350 236,350 L 210,350 C 208,350 206,348 206,346 L 206,330 C 206,328 208,326 210,326 Z"
+          fill="#014D4E" />
+    <circle cx="224" cy="374" r="3" fill="#2DD4BF" />
+
+    <!-- Dock App 3: Terminal (Deep Slate #1E293B with command prompt) -->
+    <rect x="264" y="312" width="52" height="52" rx="14" fill="#1E293B" stroke="#334155" stroke-width="1.2" />
+    <path d="M 276,328 L 284,335 L 276,342"
+          fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    <line x1="288" y1="342" x2="298" y2="342"
+          stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round" />
+    <circle cx="290" cy="374" r="3" fill="#2DD4BF" />
+
+    <!-- Dock App 4: Store / Tools (Deep Pine #014D4E with diamond emblem) -->
+    <rect x="330" y="312" width="52" height="52" rx="14" fill="#014D4E" />
+    <polygon points="356,322 368,334 356,346 344,334" fill="#FFFFFF" />
+    <circle cx="356" cy="374" r="3" fill="#2DD4BF" />
+  </g>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Fully Transparent Background (No outer container rect) -->
+
+  <!-- 1. Flat Shopping Bag Handle with Rounded Ends (#00A896) -->
+  <path d="M 178,150 C 178,64 334,64 334,150"
+        fill="none"
+        stroke="#00A896"
+        stroke-width="24"
+        stroke-linecap="round" />
+
+  <!-- 2. Flat Main Bag Body with Rounded Corners (#014D4E with crisp #00A896 edge) -->
+  <path d="
+    M 68,148
+    L 444,148
+    L 412,440
+    C 410,454 398,464 384,464
+    L 128,464
+    C 114,464 102,454 100,440
+    Z
+  " fill="#014D4E" stroke="#00A896" stroke-width="6" stroke-linejoin="round" />
+
+  <!-- 3. Bag Top Fold Rim (#00A896) -->
+  <rect x="64" y="142" width="384" height="30" rx="8" ry="8" fill="#00A896" />
+
+  <!-- 4. Centered BesOS Bearded Dragon Logo (Flat Pure White) -->
+  <g transform="translate(174, 240) scale(0.32)" fill="#FFFFFF" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="none" d="
+      M 118,245 C 112,230 115,215 125,205 C 135,195 152,198 162,212 L 175,230
+      C 182,240 185,255 180,268 L 172,264 L 175,274 L 164,272 L 166,282 L 152,278 L 150,288 L 138,280
+      C 125,274 118,260 118,245 Z" />
+    <path stroke="none" d="
+      M 148,282 C 155,310 175,342 205,365 C 245,395 300,400 350,380
+      C 395,360 435,315 442,260 C 450,195 420,130 365,90 C 320,58 255,55 205,80
+      C 185,90 168,105 155,122 C 152,126 156,132 161,130 C 182,110 215,95 255,92
+      C 310,88 368,118 395,165 C 420,208 418,268 385,312 C 355,350 305,368 255,360
+      C 215,352 180,330 158,295 L 148,282 Z" />
+    <path stroke="none" d="
+      M 390,105 C 425,138 450,185 452,238 C 454,268 446,298 432,324
+      C 430,328 436,331 439,326 C 456,294 466,256 464,222
+      C 462,175 438,132 402,100 C 397,96 391,100 390,105 Z" />
+    <circle cx="140" cy="225" r="5" fill="#014D4E" />
+  </g>
+</svg>

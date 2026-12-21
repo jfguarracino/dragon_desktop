@@ -1,0 +1,15 @@
+[package]
+name = "dragon-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure-Rust Weston shell hook for Dragon panel, menus, desktop icons, and live status"
+
+[lib]
+name = "dragon_shell"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+dragon-common = { path = "../dragon-common" }

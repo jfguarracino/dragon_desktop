@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Fully Transparent Background (No container rect) -->
+  <!-- Trash Can: #A3AABE and #424952 | Trash Items: #014D4E and #00A896 -->
+
+  <!-- 1. Inner Opening Rim -->
+  <ellipse cx="256" cy="192" rx="131" ry="20" fill="#424952" />
+
+  <!-- 2. Crumpled Trash Items Inside (#014D4E and #00A896) -->
+  <path d="M 148,198 L 154,132 L 210,108 L 250,148 L 236,200 Z"
+        fill="#00A896" stroke="#014D4E" stroke-width="10" stroke-linejoin="round" />
+  <path d="M 176,132 L 202,160 L 234,146"
+        fill="none" stroke="#014D4E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+
+  <path d="M 234,200 L 252,112 L 316,100 L 364,142 L 352,200 Z"
+        fill="#014D4E" stroke="#00A896" stroke-width="10" stroke-linejoin="round" />
+  <path d="M 280,126 L 318,152 L 298,180"
+        fill="none" stroke="#00A896" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+
+  <polygon points="196,198 226,146 294,160 278,202"
+           fill="#00A896" stroke="#014D4E" stroke-width="9" stroke-linejoin="round" />
+
+  <!-- 3. Lifted & Tilted Trash Can Lid -->
+  <g transform="translate(-4, 2) rotate(-15 256 108)">
+    <path d="M 196,104 L 196,76 C 196,58 212,44 232,44 L 280,44 C 300,44 316,58 316,76 L 316,104"
+          fill="none" stroke="#424952" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 196,104 L 196,76 C 196,58 212,44 232,44 L 280,44 C 300,44 316,58 316,76 L 316,104"
+          fill="none" stroke="#A3AABE" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="86" y="98" width="340" height="40" rx="16" ry="16"
+          fill="#A3AABE" stroke="#424952" stroke-width="14" stroke-linejoin="round" />
+  </g>
+
+  <!-- 4. Tapered Trash Can Body -->
+  <path d="
+    M 118,192
+    L 394,192
+    L 364,438
+    C 362,456 346,470 326,470
+    L 186,470
+    C 166,470 150,456 148,438
+    Z
+  " fill="#A3AABE" stroke="#424952" stroke-width="14" stroke-linejoin="round" />
+
+  <!-- 5. Under-Rim Shadow Collar -->
+  <path d="M 122,196 L 390,196 L 387,220 L 125,220 Z" fill="#424952" />
+
+  <!-- 6. Three Vertical Tapered Recessed Slots -->
+  <line x1="194" y1="252" x2="206" y2="424" stroke="#424952" stroke-width="24" stroke-linecap="round" />
+  <line x1="256" y1="252" x2="256" y2="424" stroke="#424952" stroke-width="24" stroke-linecap="round" />
+  <line x1="318" y1="252" x2="306" y2="424" stroke="#424952" stroke-width="24" stroke-linecap="round" />
+</svg>

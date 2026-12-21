@@ -1,0 +1,13 @@
+# ==============================================================================
+# BesOS Redshift & Blue Light Filter Default Configuration
+# ==============================================================================
+# Default policy: OFF (Neutral display 6500K).
+# When enabled by the user, defaults to 50% warm amber (4500K).
+# ==============================================================================
+[redshift]
+enabled = false
+intensity = 50
+temperature = 4500
+mode = "off"
+start_time = "20:00"
+end_time = "07:00"

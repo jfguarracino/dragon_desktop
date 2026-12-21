@@ -1,0 +1,320 @@
+//! Canonical Dragon Desktop configuration, asset, and runtime path resolution.
+//!
+//! Centralizes directory discovery so every compositor hook, shell plugin, and
+//! GUI utility resolves paths identically across standalone Linux installations,
+//! `dragon-preview` sandboxes, and BesOS sessions (`BESOS_*` compatibility).
+
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+const SYSTEM_CONFIG_DIRS: &[&str] = &[
+    "/etc/dragon",
+    "/etc/skel/.config/dragon",
+    "/etc/skel/.config/besos",
+    "/etc/besos",
+];
+
+const SYSTEM_ICON_DIRS: &[&str] = &[
+    "/usr/local/share/dragon/icons",
+    "/usr/share/dragon/icons",
+    "/usr/share/icons/dragon",
+    "/usr/share/icons/besos",
+];
+
+const SYSTEM_BACKGROUND_DIRS: &[&str] = &[
+    "/usr/local/share/dragon/backgrounds",
+    "/usr/share/dragon/backgrounds",
+    "/usr/share/backgrounds/dragon",
+    "/usr/share/backgrounds/besos",
+];
+
+fn non_empty_env(var: &str) -> Option<PathBuf> {
+    env::var_os(var)
+        .filter(|val| !val.to_string_lossy().trim().is_empty())
+        .map(PathBuf::from)
+}
+
+/// Returns ordered configuration search directories (highest priority first).
+pub fn config_search_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::with_capacity(8);
+    if let Some(dir) = non_empty_env("DRAGON_CONFIG_DIR") {
+        dirs.push(dir);
+    }
+    if let Some(dir) = non_empty_env("BESOS_CONFIG_DIR") {
+        if !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    if let Some(home) = non_empty_env("HOME") {
+        let dragon_home = home.join(".config").join("dragon");
+        let besos_home = home.join(".config").join("besos");
+        if !dirs.contains(&dragon_home) {
+            dirs.push(dragon_home);
+        }
+        if !dirs.contains(&besos_home) {
+            dirs.push(besos_home);
+        }
+    }
+    for sys_dir in SYSTEM_CONFIG_DIRS {
+        let path = PathBuf::from(sys_dir);
+        if !dirs.contains(&path) {
+            dirs.push(path);
+        }
+    }
+    dirs
+}
+
+/// Resolves the active writable user configuration directory.
+///
+/// Honors `DRAGON_CONFIG_DIR` first, then `BESOS_CONFIG_DIR`, then `$HOME/.config/dragon`
+/// (falling back to `$HOME/.config/besos` when migrating an existing BesOS profile).
+pub fn user_config_dir() -> Option<PathBuf> {
+    if let Some(dir) = non_empty_env("DRAGON_CONFIG_DIR") {
+        return Some(dir);
+    }
+    if let Some(dir) = non_empty_env("BESOS_CONFIG_DIR") {
+        return Some(dir);
+    }
+    let home = non_empty_env("HOME")?;
+    let dragon_dir = home.join(".config").join("dragon");
+    let besos_dir = home.join(".config").join("besos");
+    if !dragon_dir.exists() && besos_dir.is_dir() {
+        return Some(besos_dir);
+    }
+    Some(dragon_dir)
+}
+
+/// Searches standard Dragon/BesOS configuration directories for `filename`, returning path + mtime.
+pub fn find_config_file(filename: &str) -> Option<(PathBuf, Option<SystemTime>)> {
+    for dir in config_search_dirs() {
+        let candidate = dir.join(filename);
+        if let Ok(meta) = fs::metadata(&candidate) {
+            return Some((candidate, meta.modified().ok()));
+        }
+    }
+    None
+}
+
+/// Returns ordered icon search directories (honoring `DRAGON_DATA_DIR` first).
+pub fn icon_search_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::with_capacity(SYSTEM_ICON_DIRS.len() + 2);
+    if let Some(data_dir) = non_empty_env("DRAGON_DATA_DIR") {
+        dirs.push(data_dir.join("icons"));
+    }
+    if let Some(home) = non_empty_env("HOME") {
+        dirs.push(home.join(".local/share/dragon/icons"));
+    }
+    for dir in SYSTEM_ICON_DIRS {
+        dirs.push(PathBuf::from(dir));
+    }
+    dirs
+}
+
+/// Resolves a filename (e.g. `icon-folder.png`) across Dragon/BesOS icon search directories.
+pub fn resolve_icon_file(filename: &str) -> String {
+    if filename.starts_with('/') {
+        return filename.to_string();
+    }
+    let dirs = icon_search_dirs();
+    for dir in &dirs {
+        let candidate = dir.join(filename);
+        if candidate.is_file() {
+            return candidate.to_string_lossy().into_owned();
+        }
+    }
+    dirs.first()
+        .map(|d| d.join(filename).to_string_lossy().into_owned())
+        .unwrap_or_else(|| format!("/usr/share/icons/dragon/{filename}"))
+}
+
+/// Resolves `<stem>.png` across Dragon/BesOS icon search directories.
+pub fn resolve_icon_png(stem: &str) -> String {
+    resolve_icon_file(&format!("{stem}.png"))
+}
+
+/// Returns `true` if `<stem>.png` or `<stem>.svg` exists in any Dragon/BesOS icon directory.
+pub fn icon_stem_exists(stem: &str) -> bool {
+    if stem.is_empty() {
+        return false;
+    }
+    let png = format!("{stem}.png");
+    let svg = format!("{stem}.svg");
+    icon_search_dirs()
+        .iter()
+        .any(|dir| dir.join(&png).is_file() || dir.join(&svg).is_file())
+}
+
+/// Returns ordered background/wallpaper search directories (honoring `DRAGON_DATA_DIR` first).
+pub fn background_search_dirs() -> Vec<PathBuf> {
+    let mut dirs = Vec::with_capacity(SYSTEM_BACKGROUND_DIRS.len() + 2);
+    if let Some(data_dir) = non_empty_env("DRAGON_DATA_DIR") {
+        dirs.push(data_dir.join("backgrounds"));
+    }
+    if let Some(home) = non_empty_env("HOME") {
+        dirs.push(home.join(".local/share/dragon/backgrounds"));
+    }
+    for dir in SYSTEM_BACKGROUND_DIRS {
+        dirs.push(PathBuf::from(dir));
+    }
+    dirs
+}
+
+/// Resolves a wallpaper filename across Dragon/BesOS background directories.
+pub fn resolve_background_file(filename: &str) -> String {
+    if filename.starts_with('/') {
+        return filename.to_string();
+    }
+    let dirs = background_search_dirs();
+    for dir in &dirs {
+        let candidate = dir.join(filename);
+        if candidate.is_file() {
+            return candidate.to_string_lossy().into_owned();
+        }
+    }
+    dirs.first()
+        .map(|d| d.join(filename).to_string_lossy().into_owned())
+        .unwrap_or_else(|| format!("/usr/share/backgrounds/dragon/{filename}"))
+}
+
+/// Returns `true` when running inside a Dragon or BesOS desktop session (or explicit test override).
+pub fn is_dragon_session_active() -> bool {
+    for flag in ["DRAGON_DEPLOY_HOST", "BESOS_DEPLOY_HOST"] {
+        if env::var(flag).is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true")) {
+            return true;
+        }
+    }
+    let desktop = env::var("XDG_CURRENT_DESKTOP")
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    if desktop.contains("DRAGON") || desktop.contains("BESOS") {
+        return true;
+    }
+    let session = env::var("DESKTOP_SESSION")
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    session.contains("dragon") || session.contains("besos")
+}
+
+/// Resolves a runtime file honoring the first non-empty env var in `env_overrides`, then
+/// `$XDG_RUNTIME_DIR/<filename>`, or finally `/tmp/<stem>-<uid>.<ext>`.
+pub fn runtime_file_path_any(env_overrides: &[&str], filename: &str) -> PathBuf {
+    for var in env_overrides {
+        if let Some(custom) = non_empty_env(var) {
+            return custom;
+        }
+    }
+    if let Some(rt) = non_empty_env("XDG_RUNTIME_DIR") {
+        return rt.join(filename);
+    }
+    let p = Path::new(filename);
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or(filename);
+    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("dat");
+    PathBuf::from(format!("/tmp/{stem}-{}.{ext}", crate::sys::current_uid()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn test_resolve_icon_and_background_honor_dragon_data_dir() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let root = env::temp_dir().join(format!("dragon-paths-test-{}", std::process::id()));
+        let icons = root.join("icons");
+        let bgs = root.join("backgrounds");
+        fs::create_dir_all(&icons).unwrap();
+        fs::create_dir_all(&bgs).unwrap();
+        let icon_file = icons.join("icon-sample.png");
+        let bg_file = bgs.join("wall-sample.svg");
+        fs::write(&icon_file, b"png").unwrap();
+        fs::write(&bg_file, b"<svg/>").unwrap();
+
+        let prev = env::var_os("DRAGON_DATA_DIR");
+        env::set_var("DRAGON_DATA_DIR", &root);
+
+        assert_eq!(resolve_icon_png("icon-sample"), icon_file.to_string_lossy());
+        assert!(icon_stem_exists("icon-sample"));
+        assert!(!icon_stem_exists(""));
+        assert_eq!(
+            resolve_background_file("wall-sample.svg"),
+            bg_file.to_string_lossy()
+        );
+        assert_eq!(resolve_icon_file("/abs/path.png"), "/abs/path.png");
+
+        match prev {
+            Some(v) => env::set_var("DRAGON_DATA_DIR", v),
+            None => env::remove_var("DRAGON_DATA_DIR"),
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_config_search_prefers_dragon_config_dir_over_besos() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let root = env::temp_dir().join(format!("dragon-cfg-test-{}", std::process::id()));
+        let d_cfg = root.join("dragon");
+        let b_cfg = root.join("besos");
+        fs::create_dir_all(&d_cfg).unwrap();
+        fs::create_dir_all(&b_cfg).unwrap();
+        fs::write(d_cfg.join("active-theme.toml"), "name = \"Dragon\"\n").unwrap();
+        fs::write(b_cfg.join("active-theme.toml"), "name = \"BesOS\"\n").unwrap();
+
+        let prev_d = env::var_os("DRAGON_CONFIG_DIR");
+        let prev_b = env::var_os("BESOS_CONFIG_DIR");
+        env::set_var("DRAGON_CONFIG_DIR", &d_cfg);
+        env::set_var("BESOS_CONFIG_DIR", &b_cfg);
+
+        assert_eq!(user_config_dir(), Some(d_cfg.clone()));
+        let (found, _) = find_config_file("active-theme.toml").unwrap();
+        assert_eq!(found, d_cfg.join("active-theme.toml"));
+
+        env::remove_var("DRAGON_CONFIG_DIR");
+        assert_eq!(user_config_dir(), Some(b_cfg.clone()));
+        let (found_fallback, _) = find_config_file("active-theme.toml").unwrap();
+        assert_eq!(found_fallback, b_cfg.join("active-theme.toml"));
+
+        match prev_d {
+            Some(v) => env::set_var("DRAGON_CONFIG_DIR", v),
+            None => env::remove_var("DRAGON_CONFIG_DIR"),
+        }
+        match prev_b {
+            Some(v) => env::set_var("BESOS_CONFIG_DIR", v),
+            None => env::remove_var("BESOS_CONFIG_DIR"),
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_runtime_file_path_any_prefers_first_override() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let prev_d = env::var_os("DRAGON_TEST_SOCK");
+        let prev_b = env::var_os("BESOS_TEST_SOCK");
+        env::set_var("DRAGON_TEST_SOCK", "/tmp/custom-dragon.sock");
+        env::set_var("BESOS_TEST_SOCK", "/tmp/custom-besos.sock");
+
+        assert_eq!(
+            runtime_file_path_any(&["DRAGON_TEST_SOCK", "BESOS_TEST_SOCK"], "dragon-wm.sock"),
+            PathBuf::from("/tmp/custom-dragon.sock")
+        );
+
+        env::remove_var("DRAGON_TEST_SOCK");
+        assert_eq!(
+            runtime_file_path_any(&["DRAGON_TEST_SOCK", "BESOS_TEST_SOCK"], "dragon-wm.sock"),
+            PathBuf::from("/tmp/custom-besos.sock")
+        );
+
+        match prev_d {
+            Some(v) => env::set_var("DRAGON_TEST_SOCK", v),
+            None => env::remove_var("DRAGON_TEST_SOCK"),
+        }
+        match prev_b {
+            Some(v) => env::set_var("BESOS_TEST_SOCK", v),
+            None => env::remove_var("BESOS_TEST_SOCK"),
+        }
+    }
+}

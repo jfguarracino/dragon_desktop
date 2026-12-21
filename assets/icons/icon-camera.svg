@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Clip aperture blades flush to the interior of the squircle -->
+    <clipPath id="camera-squircle-clip">
+      <rect x="48" y="48" width="416" height="416" rx="104" ry="104" />
+    </clipPath>
+  </defs>
+
+  <!-- 1. Solid Black Squircle Base -->
+  <rect x="48" y="48" width="416" height="416" rx="104" ry="104" fill="#000000" />
+
+  <!-- 2. Six-Blade Geometric Aperture Iris Extending All the Way to the Squircle Edges -->
+  <g clip-path="url(#camera-squircle-clip)">
+    <g id="camera-lens-iris" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="256.0" y1="174.0" x2="556.0" y2="174.0" />
+      <line x1="327.0" y1="215.0" x2="477.0" y2="474.8" />
+      <line x1="327.0" y1="297.0" x2="177.0" y2="556.8" />
+      <line x1="256.0" y1="338.0" x2="-44.0" y2="338.0" />
+      <line x1="185.0" y1="297.0" x2="35.0" y2="37.2" />
+      <line x1="185.0" y1="215.0" x2="335.0" y2="-44.8" />
+    </g>
+
+    <!-- 3. Deep Black Central Optical Glass Aperture with White Ring & Specular Glint -->
+    <circle id="camera-lens-glass" cx="256" cy="256" r="82"
+            fill="#000000" stroke="#FFFFFF" stroke-width="13" />
+    <g id="camera-lens-glint">
+      <path d="M 213 224 A 54 54 0 0 1 258 202"
+            fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" />
+      <circle cx="212" cy="249" r="7.5" fill="#FFFFFF" />
+    </g>
+  </g>
+
+  <!-- 4. Crisp White Squircle Outer Frame -->
+  <rect id="camera-lens-outer" x="48" y="48" width="416" height="416" rx="104" ry="104"
+        fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round" />
+</svg>

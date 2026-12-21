@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Dragon
+Comment=Modern lightweight Wayland desktop environment built in Rust on Weston
+Exec=dragon-session
+Type=Application
+DesktopNames=Dragon
+Keywords=wayland;weston;dragon;desktop;

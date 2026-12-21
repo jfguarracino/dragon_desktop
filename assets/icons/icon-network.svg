@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- 1. Solid Black Squircle Container with Crisp White Outline -->
+  <rect x="48" y="48" width="416" height="416" rx="104" ry="104"
+        fill="#000000" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round" />
+
+  <!-- 2. Crisp White Wi-Fi Logo (3 Concentric Signal Arcs + Center Dot) -->
+  <g id="wifi-logo-white" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round">
+    <!-- Outer Wave (radius 198 around 256, 368; -135 deg to -45 deg) -->
+    <path d="M 116 228 A 198 198 0 0 1 396 228" />
+    <!-- Middle Wave (radius 134 around 256, 368; -135 deg to -45 deg) -->
+    <path d="M 161 273 A 134 134 0 0 1 351 273" />
+    <!-- Inner Wave (radius 72 around 256, 368; -135 deg to -45 deg) -->
+    <path d="M 205 317 A 72 72 0 0 1 307 317" />
+  </g>
+  <circle cx="256" cy="368" r="24" fill="#FFFFFF" />
+</svg>

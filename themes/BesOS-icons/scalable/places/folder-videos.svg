@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Definitions: Linear Gradient from #00A896 to #014D4E -->
+  <defs>
+    <linearGradient id="folderGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00A896" />
+      <stop offset="100%" stop-color="#014D4E" />
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Back Plate with Tab (Transparent background, no outline) -->
+  <path d="M 56,140 C 56,120 70,106 90,106 L 186,106 C 200,106 212,113 220,124 L 244,154 C 250,162 260,166 270,166 L 422,166 C 442,166 456,180 456,200 L 456,368 C 456,388 442,402 422,402 L 90,402 C 70,402 56,388 56,368 Z"
+        fill="url(#folderGradient)" fill-opacity="0.75" />
+
+  <!-- 2. Front Flap (Filled in #00A896 to #014D4E linear gradient, no outline) -->
+  <path d="M 56,200 C 56,180 70,168 90,168 L 422,168 C 442,168 456,180 456,200 L 456,384 C 456,404 442,416 422,416 L 90,416 C 70,416 56,404 56,384 Z"
+        fill="url(#folderGradient)" />
+
+  <!-- 3. Videos Emblem (Filmstrip frame with play triangle) -->
+  <path fill="#FFFFFF" fill-opacity="0.95" fill-rule="evenodd"
+        d="M 186,220 L 326,220 C 336,220 344,228 344,238 L 344,346 C 344,356 336,364 326,364 L 186,364 C 176,364 168,356 168,346 L 168,238 C 168,228 176,220 186,220 Z
+           M 212,236 L 212,348 L 300,348 L 300,236 Z
+           M 182,240 L 182,262 L 198,262 L 198,240 Z
+           M 182,281 L 182,303 L 198,303 L 198,281 Z
+           M 182,322 L 182,344 L 198,344 L 198,322 Z
+           M 314,240 L 314,262 L 330,262 L 330,240 Z
+           M 314,281 L 314,303 L 330,303 L 330,281 Z
+           M 314,322 L 314,344 L 330,344 L 330,322 Z" />
+  <path fill="#FFFFFF" fill-opacity="0.95"
+        d="M 240,264 C 240,259 245,256 249,259 L 289,286 C 293,289 293,295 289,298 L 249,325 C 245,328 240,325 240,320 Z" />
+</svg>

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BesOS Network Policy Daemon
+Comment=Enforces Wi-Fi default-off policy, Ethernet auto-Wi-Fi shutdown, and one-time network cleanup
+Exec=bes-network --daemon
+Terminal=false
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

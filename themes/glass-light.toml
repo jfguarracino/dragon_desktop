@@ -1,0 +1,77 @@
+# ==============================================================================
+# BesOS Official Glass Light Theme Specification
+# ==============================================================================
+[theme]
+name = "Glass Light"
+id = "glass-light"
+type = "light"
+style = "flat"
+surface = "glass"
+glass = true
+
+[colors]
+accent = "#014D4E"
+background = "#A3AABE"
+surface = "#B4BACB"
+surface_hover = "#C4C9D8"
+border = "#8B92A6"
+text = "#0F172A"
+text_muted = "#334155"
+focus = "#014D4E"
+
+[window]
+corner_radius = 12
+border_width = 1
+border = "#8B92A6"
+shadow = true
+flat = true
+opacity = 0.72
+
+[window.controls]
+placement = "right"
+order = ["minimize", "maximize", "close"]
+shape = "squircle"
+corner_radius = 7
+dynamic_maximize_restore = true
+
+[window.controls.close]
+background = "#014D4E"
+foreground = "#FFFFFF"
+symbol = "cross"
+
+[window.controls.minimize]
+background = "#424952"
+foreground = "#FFFFFF"
+symbol = "minus"
+
+[window.controls.maximize]
+background = "#424952"
+foreground = "#FFFFFF"
+symbol = "square"
+
+[window.controls.restore]
+background = "#424952"
+foreground = "#FFFFFF"
+symbol = "overlapping-squares"
+
+[button]
+corner_radius = 8
+border_width = 1
+flat = true
+
+[icons]
+shape = "squircle"
+corner_radius = 24
+flat = true
+
+[panel]
+position = "bottom"
+size = 48
+opacity = 0.68
+corner_radius = 8
+flat = true
+
+[typography]
+font_family = "Bes Sans Serif"
+font_size = 11
+scale = 1.0

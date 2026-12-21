@@ -1,0 +1,15 @@
+// ==============================================================================
+// BesOS Window Controls Configuration
+// ==============================================================================
+// Top-right squircle window buttons (:minimize,maximize,close)
+// with dynamic restore state matching standard desktop conventions.
+// ==============================================================================
+
+(
+    placement: Right,
+    order: [Minimize, Maximize, Close],
+    shape: Squircle,
+    corner_radius: 7,
+    button_spacing: 6,
+    dynamic_maximize_restore: true,
+)

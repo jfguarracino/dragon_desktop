@@ -1,1 +1,85 @@
-# dragon_desktop
+# Dragon Desktop
+
+**A modern, ultra-lightweight Wayland desktop environment built in Rust on Weston, Cairo, and GTK3.**
+
+Extracted from [BesOS](https://github.com/jfguarracino/BesOS) as an independent desktop environment so any Debian, Ubuntu, Arch, or Fedora user can install or preview Dragon without a full OS image — while remaining BesOS's upstream default desktop core.
+
+---
+
+## Architecture & Workspace Layout
+
+Every `.rs` and shell file is structured into cohesive single-responsibility modules strictly **under 500 lines**.
+
+```text
+dragon_desktop/
+├── Cargo.toml                      # Root Cargo workspace manifest
+├── crates/
+│   ├── dragon-common/              # Shared paths, Cairo/POSIX FFI, IPC, tiling solver, icon recoloring & app catalog
+│   ├── dragon-shell/               # libdragon_shell.so — panel/dock, menus, desktop icons, status & wallpaper hook
+│   ├── dragon-wm/                  # libdragon_wm.so — Weston WM hook: tiling, workspaces, shortcuts, display & redshift
+│   ├── dragon-terminal-hook/       # libdragon_terminal_hook.so — optional weston-terminal fallback decorator
+│   ├── dragon-ui/                  # Shared GTK3 FFI, theme model, panel config & system status library
+│   ├── dragon-tools/               # Core DE tools: dragon-appearance, dragon-panel, dragon-tile, dragon-power, dragon-lock, dragon-start-menu
+│   └── dragon-applets/             # Optional utility applets: terminal, audio, network, bluetooth, redshift, system-monitor, hardware, editor, camera
+├── themes/                         # Official themes, GTK3/4 CSS & icon theme assets
+├── layout/                         # Default Weston, panel, shortcut, workspace & window-control configs
+├── assets/                         # Icons, wallpapers & typography
+├── session/                        # Non-invasive Wayland session entry, launcher & nested dragon-preview script
+├── scripts/                        # Prefix/DESTDIR installer (install.sh) & automated quality gate (verify-dragon.sh)
+└── docs/                           # DEVELOPMENT_LOG.md and USER_MANUAL.md
+```
+
+---
+
+## Design Direction (Locked Phase 0 Decisions)
+
+- **Tonal Palette**: Bright Alabaster Mist Light (`#F4F6F9`) & Deep Slate-Ink Dark (`#1A1F26`) with signature Pine-Teal (`#014D4E`) and luminous Mint-Teal (`#00A896`) accents.
+- **Floating Panel (Auto-Docks on Maximize)**: `42px` detached bottom bar with morphing workspace pills, borderless task items, modernized Floating Start Menu, and a unified Quick Settings popover (with Classic Edge-to-Edge and Dock + Top Bar modes selectable in settings).
+- **Window Controls**: Unified borderless headerbars with minimalist ghost glyphs (`— □ ×`) and soft hover pills using BesOS teals (`#014D4E` / `#00A896`) on Close hover.
+- **Tiling & Opt-In Power Features**: Breathable `8–10px` tiling gaps (auto-`0px` when maximized), plus user-toggleable `2px` teal active-window border and `Super+Space` centered Dragon Spotlight (both disabled by default).
+- **Zero-GPU Frosted Glass**: One-time pre-blurred wallpaper backdrop behind shell surfaces in Glass mode (`0%` per-frame GPU cost — works identically on Pixman software VMs).
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Rust toolchain (`rustc >= 1.70`, `cargo`, `clippy`)
+- `weston`, `pkg-config`, `libgtk-3-dev`, `libgdk-pixbuf-2.0-dev`, `librsvg2-2`, `libvte-2.91-0`, `libv4l-dev`, `libxkbcommon0`
+
+### Build & Verify
+```bash
+# Run full quality, modularity (<500 lines), shell, clippy (-D warnings), and unit-test gate
+./scripts/verify-dragon.sh
+
+# Build optimized release libraries and tools
+cargo build --release --workspace
+```
+
+### Safe 1-Command Preview (No System Changes)
+```bash
+# Launch Dragon inside a nested 1280x800 Weston window with isolated temp config
+./session/dragon-preview
+
+# Test software rendering (Pixman) or dark mode
+./session/dragon-preview --renderer pixman --theme solid-dark
+```
+
+### Install System-Wide (Non-Invasive)
+```bash
+# Inspect install plan first
+./scripts/install.sh --dry-run
+
+# Install full suite (or pass --core-only to omit optional dragon-applets)
+sudo ./scripts/install.sh
+```
+Dragon installs `/usr/share/wayland-sessions/dragon.desktop` and launches Weston via `dragon-session` + `[shell] client=dragon-desktop-shell` without ever overwriting `/usr/bin/weston` or `/usr/libexec/weston-desktop-shell`.
+
+---
+
+## Documentation & License
+
+- **User Guide**: [docs/USER_MANUAL.md](docs/USER_MANUAL.md)
+- **Engineering Log**: [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md)
+- **Design Proposal**: [dragon_ui_proposal.pdf](dragon_ui_proposal.pdf)
+- **License**: GNU General Public License v3.0 ([LICENSE](LICENSE))

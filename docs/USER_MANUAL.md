@@ -1,0 +1,94 @@
+# Dragon Desktop — User Manual
+
+Welcome to **Dragon Desktop**, a lightweight Wayland desktop environment engineered in Rust on Weston, Cairo, and GTK3.
+
+---
+
+## 1. Trying Dragon Safely (`dragon-preview`)
+
+You can test-drive Dragon inside a nested window on any Linux desktop (Wayland or X11) without modifying your host configuration:
+
+```bash
+cargo build --release --workspace
+./session/dragon-preview
+```
+
+Useful preview flags:
+- `--renderer pixman` or `--renderer gl` — force software Pixman or OpenGL rendering.
+- `--width 1440 --height 900` — set nested window geometry.
+- `--theme solid-light|solid-dark|glass-light|glass-dark` — pick initial theme preset.
+- `--debug` — run against `target/debug` artifacts.
+- `--dry-run` — print resolved paths and Weston invocation without launching.
+
+All temporary preview configuration lives under `/tmp/dragon-preview-<uid>` and leaves `$HOME/.config` untouched.
+
+---
+
+## 2. Installing & Logging Into a Full Session
+
+```bash
+cargo build --release --workspace
+sudo ./scripts/install.sh
+```
+
+Options:
+- `--prefix /usr` — change install prefix (default `/usr/local`).
+- `--destdir /path/to/stage` — stage files for distribution packaging.
+- `--core-only` — install core DE hooks and settings tools without optional `dragon-applets`.
+- `--dry-run` — preview all install operations before copying files.
+
+After installation, select **Dragon** from your display manager (GDM, SDDM, or LightDM), or run `dragon-session` from a TTY.
+
+---
+
+## 3. Configuration Paths & Environment Variables
+
+Dragon stores user preferences under `$HOME/.config/dragon` by default and automatically falls back to `$HOME/.config/besos` when migrating an existing BesOS profile.
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DRAGON_CONFIG_DIR` | Overrides the configuration directory (takes priority over `BESOS_CONFIG_DIR`). |
+| `DRAGON_DATA_DIR` | Overrides icon and wallpaper search root (checks `icons/` and `backgrounds/`). |
+| `DRAGON_WM_SOCK` | Overrides the compositor IPC datagram socket path. |
+| `DRAGON_WM_LIB` / `DRAGON_SHELL_LIB` | Explicit paths to `libdragon_wm.so` and `libdragon_shell.so`. |
+
+---
+
+## 4. Core Tools & Optional Applets
+
+### Core DE Tools (`dragon-tools`)
+- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Switch between Light/Dark and Solid/Glass themes, preview and apply wallpapers with `Cancel` / `Apply` / `Save`, and configure monitors, resolutions, rotation, and HiDPI scaling.
+- **`dragon-panel`**: Switch between panel modes, edge placement (`bottom`, `top`, `left`, `right`), size, and auto-hide behavior.
+- **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, and adjusting tile gaps.
+- **`dragon-power`**: Session power dialog (Suspend, Hibernate, Restart, Shut Down) using `loginctl`/`systemctl` with seamless BesOS `bes-sys-op` support when present.
+- **`dragon-lock`**: Native Wayland session lock screen.
+- **`dragon-start-menu`**: Application launcher trigger / fallback overview.
+
+### Optional Utility Applets (`dragon-applets`)
+- `dragon-terminal` (GTK3 + VTE opaque Bash terminal)
+- `dragon-audio`, `dragon-network`, `dragon-bluetooth`, `dragon-redshift`
+- `dragon-system-monitor`, `dragon-hardware`, `dragon-editor`, `dragon-camera`
+
+---
+
+## 5. Default Keyboard Shortcuts
+
+| Shortcut | VM-Safe Alias | Action |
+| :--- | :--- | :--- |
+| `Super` | `Ctrl + Esc` / `Alt + F1` | Toggle Start Menu |
+| `Super + Space` | — | Start Menu (or Dragon Spotlight once enabled in settings) |
+| `Super + E` | `Ctrl + Alt + E` | Launch File Manager (`aronnax`) |
+| `Super + T` | `Ctrl + Alt + T` | Launch Terminal |
+| `Super + L` | `Ctrl + Alt + L` | Lock Screen |
+| `Super + D` | `Ctrl + Alt + D` | Show Desktop |
+| `Alt + Tab` | `Ctrl + Alt + Tab` / `Alt + Esc` | Switch open windows |
+| `Super + Arrows` | `Super + Alt + Arrows / 1–4` | Snap / anchor active window to half or quadrant |
+| `Super + G` | — | Tile all open windows on current workspace |
+| `Super + Shift + T` | — | Toggle Auto-Tile mode |
+| `Super + M` | `Alt + F10` | Maximize / restore active window |
+| `Alt + F9` | — | Minimize active window |
+| `Alt + F4` / `Super + Q` | — | Close active window |
+| `Ctrl + Alt + Left / Right / 1–4` | — | Switch between 4 virtual workspaces |
+| `Ctrl + Alt + Up` / `Down` | — | Open / close panoramic Workspace Overview |
+| `Ctrl + Shift + Esc` | — | Open System Monitor |
+| `Ctrl + Alt + Del` | — | Open Power Menu |

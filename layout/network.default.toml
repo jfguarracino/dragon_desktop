@@ -1,0 +1,15 @@
+# ==============================================================================
+# BesOS Network Settings Default Policy
+# ==============================================================================
+# Privacy & Security Defaults:
+# - Wi-Fi radio is OFF by default until explicitly enabled by the user.
+# - Plugging in a wired Ethernet cable automatically shuts down Wi-Fi.
+# - IPv6 is enabled and preferred by default wherever available (RFC 4941 privacy).
+# - Default-drop nftables firewall filters unsolicited/malicious inbound traffic.
+# - Zero background connectivity telemetry or probe-request MAC leaks.
+# ==============================================================================
+wifi_enabled = false
+eth_auto_disables_wifi = true
+prefer_ipv6 = true
+firewall_enabled = true
+zero_telemetry = true

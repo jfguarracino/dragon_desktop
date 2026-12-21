@@ -1,0 +1,185 @@
+//! Shell TOML configuration loader (theme, wallpaper/background, taskbar/dock + UI scale).
+
+use super::{
+    resolve_wallpaper_path, BesBackgroundState, BesTaskbarState, BesThemeState, BES_MODE_DOCK,
+    BES_MODE_TASKBAR, BES_POS_BOTTOM, BES_POS_LEFT, BES_POS_RIGHT, BES_POS_TOP, BES_SIZE_LARGE,
+    BES_SIZE_MEDIUM, BES_SIZE_SMALL,
+};
+use dragon_common::config::{find_besos_config_file, parse_hex_rgb, parse_toml_kv};
+use dragon_common::display_ipc::{load_ui_scale, resolve_ui_scale_components};
+use std::fs;
+use std::time::SystemTime;
+
+pub fn load_shell_configs(
+    force: bool,
+    last_theme_mtime: &mut Option<SystemTime>,
+    last_bg_mtime: &mut Option<SystemTime>,
+    last_taskbar_mtime: &mut Option<SystemTime>,
+) -> Option<(BesThemeState, BesBackgroundState, BesTaskbarState)> {
+    let tfile = find_besos_config_file("active-theme.toml");
+    let bfile = find_besos_config_file("background.toml");
+    let kfile = find_besos_config_file("taskbar.toml");
+
+    let t_mtime = tfile.as_ref().and_then(|(_, m)| *m);
+    let b_mtime = bfile.as_ref().and_then(|(_, m)| *m);
+    let k_mtime = kfile.as_ref().and_then(|(_, m)| *m);
+
+    if !force
+        && (tfile.is_none() || t_mtime == *last_theme_mtime)
+        && (bfile.is_none() || b_mtime == *last_bg_mtime)
+        && (kfile.is_none() || k_mtime == *last_taskbar_mtime)
+    {
+        return None;
+    }
+
+    let mut theme = BesThemeState::light_default();
+    let mut bg = BesBackgroundState::dark_default();
+    let mut taskbar = BesTaskbarState::default_small_taskbar();
+
+    if let Some((path, mt)) = tfile {
+        *last_theme_mtime = mt;
+        if let Ok(content) = fs::read_to_string(path) {
+            apply_theme_toml(&content, &mut theme);
+        }
+    }
+
+    if let Some((path, mt)) = bfile {
+        *last_bg_mtime = mt;
+        if let Ok(content) = fs::read_to_string(path) {
+            apply_background_toml(&content, &mut bg);
+        }
+    }
+
+    if let Some((path, mt)) = kfile {
+        *last_taskbar_mtime = mt;
+        if let Ok(content) = fs::read_to_string(path) {
+            apply_taskbar_toml(&content, &mut taskbar);
+        }
+    }
+
+    // Apply fractional UI scale (125% / 150% / 175%) to taskbar & shell chrome;
+    // 200% uses native Weston integer output scale = 2 (shell multiplier = 1.0).
+    let (_, _, ui_mult) = resolve_ui_scale_components(load_ui_scale());
+    if (ui_mult - 1.0).abs() > 0.01 {
+        taskbar.scale = (taskbar.scale * ui_mult).clamp(1.0, 2.5);
+        taskbar.size_px = ((taskbar.size_px as f64) * ui_mult).round().clamp(36.0, 112.0) as i32;
+        taskbar.icon_px = ((taskbar.icon_px as f64) * ui_mult).round().clamp(28.0, 92.0) as i32;
+    }
+
+    Some((theme, bg, taskbar))
+}
+
+fn apply_theme_toml(content: &str, theme: &mut BesThemeState) {
+    for (k, v) in parse_toml_kv(content) {
+        match k.as_str() {
+            "id" => {
+                let low = v.to_ascii_lowercase();
+                if low.contains("glass") {
+                    theme.is_glass = true;
+                }
+                theme.id = match low.as_str() {
+                    "besos-light" | "light" => "solid-light".to_string(),
+                    "besos-dark" | "dark" => "solid-dark".to_string(),
+                    _ => v,
+                };
+            }
+            "glass" => theme.is_glass = v.eq_ignore_ascii_case("true") || v == "1",
+            "surface" => {
+                if v.eq_ignore_ascii_case("glass") {
+                    theme.is_glass = true;
+                }
+            }
+            "window_color" => theme.window_bg = parse_hex_rgb(&v, theme.window_bg),
+            "taskbar_color" => theme.taskbar_bg = parse_hex_rgb(&v, theme.taskbar_bg),
+            "menu_color" => theme.menu_bg = parse_hex_rgb(&v, theme.menu_bg),
+            "window_border" => theme.border = parse_hex_rgb(&v, theme.border),
+            "taskbar_accent" => theme.accent = parse_hex_rgb(&v, theme.accent),
+            "menu_accent" => theme.menu_accent = parse_hex_rgb(&v, theme.menu_accent),
+            _ => {}
+        }
+    }
+}
+
+fn apply_background_toml(content: &str, bg: &mut BesBackgroundState) {
+    for (k, v) in parse_toml_kv(content) {
+        match k.as_str() {
+            "wallpaper" if !v.is_empty() => bg.wallpaper_path = resolve_wallpaper_path(&v),
+            "color" | "background_color" => bg.color = parse_hex_rgb(&v, bg.color),
+            _ => {}
+        }
+    }
+}
+
+fn apply_taskbar_toml(content: &str, taskbar: &mut BesTaskbarState) {
+    let mut explicit_preset: Option<i32> = None;
+    let mut parsed_size: i32 = 0;
+    let mut parsed_icon: i32 = 0;
+
+    for (k, v) in parse_toml_kv(content) {
+        match k.as_str() {
+            "mode" => {
+                taskbar.mode = if v.eq_ignore_ascii_case("dock") {
+                    BES_MODE_DOCK
+                } else {
+                    BES_MODE_TASKBAR
+                };
+            }
+            "position" => {
+                taskbar.position = if v.eq_ignore_ascii_case("top") {
+                    BES_POS_TOP
+                } else if v.eq_ignore_ascii_case("left") {
+                    BES_POS_LEFT
+                } else if v.eq_ignore_ascii_case("right") {
+                    BES_POS_RIGHT
+                } else {
+                    BES_POS_BOTTOM
+                };
+            }
+            "panel_size" => {
+                explicit_preset = Some(if v.eq_ignore_ascii_case("medium") {
+                    BES_SIZE_MEDIUM
+                } else if v.eq_ignore_ascii_case("large") {
+                    BES_SIZE_LARGE
+                } else {
+                    BES_SIZE_SMALL
+                });
+            }
+            "auto_hide" => taskbar.auto_hide = v.eq_ignore_ascii_case("true") || v == "1",
+            "size" => parsed_size = v.parse().unwrap_or(0),
+            "icon_size" => parsed_icon = v.parse().unwrap_or(0),
+            "opacity" => {
+                if let Ok(op) = v.parse::<f64>() {
+                    if (0.2..=1.0).contains(&op) {
+                        taskbar.opacity = op;
+                    }
+                }
+            }
+            "corner_radius" => taskbar.corner_radius = v.parse().unwrap_or(0),
+            _ => {}
+        }
+    }
+
+    taskbar.size_preset = if let Some(p) = explicit_preset {
+        p
+    } else if parsed_size > 84 {
+        BES_SIZE_LARGE
+    } else if parsed_size >= 60 {
+        BES_SIZE_MEDIUM
+    } else {
+        BES_SIZE_SMALL
+    };
+
+    if taskbar.size_preset == BES_SIZE_LARGE {
+        taskbar.scale = 2.0;
+        taskbar.size_px = if (85..=96).contains(&parsed_size) { parsed_size } else { 96 };
+        taskbar.icon_px = if parsed_icon >= 64 { parsed_icon } else { 80 };
+    } else if taskbar.size_preset == BES_SIZE_MEDIUM {
+        taskbar.scale = 1.5;
+        taskbar.size_px = if (60..=84).contains(&parsed_size) { parsed_size } else { 72 };
+        taskbar.icon_px = if parsed_icon >= 50 { parsed_icon } else { 60 };
+    } else {
+        taskbar.scale = 1.0;
+        taskbar.size_px = if (36..60).contains(&parsed_size) { parsed_size } else { 48 };
+        taskbar.icon_px = if (28..=48).contains(&parsed_icon) { parsed_icon } else { 40 };
+    }
+}

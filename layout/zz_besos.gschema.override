@@ -1,0 +1,11 @@
+[org.gnome.desktop.interface]
+icon-theme='BesOS'
+cursor-theme='Adwaita'
+font-name='Bes Sans Serif 11'
+
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/besos/besos-wallpaper-dark.svg'
+primary-color='#424952'
+
+[org.gnome.desktop.wm.preferences]
+button-layout=':minimize,maximize,close'

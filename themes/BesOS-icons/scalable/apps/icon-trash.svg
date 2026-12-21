@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Fully Transparent Background (No container rect) -->
+  <!-- Palette: strictly #A3AABE and #424952 -->
+
+  <!-- 1. Trash Can Lid Handle -->
+  <path d="M 196,120 L 196,88 C 196,68 212,54 232,54 L 280,54 C 300,54 316,68 316,88 L 316,120"
+        fill="none" stroke="#424952" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 196,120 L 196,88 C 196,68 212,54 232,54 L 280,54 C 300,54 316,68 316,88 L 316,120"
+        fill="none" stroke="#A3AABE" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- 2. Trash Can Lid Bar -->
+  <rect x="86" y="114" width="340" height="44" rx="18" ry="18"
+        fill="#A3AABE" stroke="#424952" stroke-width="14" stroke-linejoin="round" />
+
+  <!-- 3. Tapered Trash Can Body -->
+  <path d="
+    M 118,162
+    L 394,162
+    L 364,436
+    C 362,456 346,470 326,470
+    L 186,470
+    C 166,470 150,456 148,436
+    Z
+  " fill="#A3AABE" stroke="#424952" stroke-width="14" stroke-linejoin="round" />
+
+  <!-- 4. Under-Lid Shadow Collar -->
+  <path d="M 122,166 L 390,166 L 387,190 L 125,190 Z" fill="#424952" />
+
+  <!-- 5. Three Vertical Tapered Recessed Slots -->
+  <line x1="194" y1="232" x2="206" y2="418" stroke="#424952" stroke-width="24" stroke-linecap="round" />
+  <line x1="256" y1="232" x2="256" y2="418" stroke="#424952" stroke-width="24" stroke-linecap="round" />
+  <line x1="318" y1="232" x2="306" y2="418" stroke="#424952" stroke-width="24" stroke-linecap="round" />
+</svg>

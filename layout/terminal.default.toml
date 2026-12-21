@@ -1,0 +1,14 @@
+# ==============================================================================
+# BesOS Terminal Default Appearance Configuration
+# ==============================================================================
+# Default background color: #424952 (Red: 66, Green: 73, Blue: 82)
+# Default opacity / alpha:  100% (1.00) - Strictly opaque flat appearance
+# ==============================================================================
+
+[terminal]
+background = "#424952"
+red = 66
+green = 73
+blue = 82
+alpha = 100
+opacity = 1.00

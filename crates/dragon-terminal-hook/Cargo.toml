@@ -1,0 +1,15 @@
+[package]
+name = "dragon-terminal-hook"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure-Rust LD_PRELOAD Cairo/Pango decorator fallback for weston-terminal"
+
+[lib]
+name = "dragon_terminal_hook"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+dragon-common = { path = "../dragon-common" }

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- Definitions: Linear Gradient from #00A896 to #014D4E -->
+  <defs>
+    <linearGradient id="folderGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00A896" />
+      <stop offset="100%" stop-color="#014D4E" />
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Back Plate with Tab (Transparent background, no outline) -->
+  <path d="M 56,140 C 56,120 70,106 90,106 L 186,106 C 200,106 212,113 220,124 L 244,154 C 250,162 260,166 270,166 L 422,166 C 442,166 456,180 456,200 L 456,368 C 456,388 442,402 422,402 L 90,402 C 70,402 56,388 56,368 Z"
+        fill="url(#folderGradient)" fill-opacity="0.75" />
+
+  <!-- 2. Front Flap (Filled in #00A896 to #014D4E linear gradient, no outline) -->
+  <path d="M 56,200 C 56,180 70,168 90,168 L 422,168 C 442,168 456,180 456,200 L 456,384 C 456,404 442,416 422,416 L 90,416 C 70,416 56,404 56,384 Z"
+        fill="url(#folderGradient)" />
+
+  <!-- 3. Downloads Emblem (Downward arrow + tray) -->
+  <path fill="#FFFFFF" fill-opacity="0.95"
+        d="M 242,226 C 242,219 248,214 256,214 C 264,214 270,219 270,226 L 270,282 L 296,282 C 304,282 308,292 302,298 L 263,336 C 259,340 253,340 249,336 L 210,298 C 204,292 208,282 216,282 L 242,282 Z" />
+  <path fill="none" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"
+        d="M 186,324 L 186,350 C 186,356 190,360 196,360 L 316,360 C 322,360 326,356 326,350 L 326,324" />
+</svg>

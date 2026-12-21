@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=BesOS Bluetooth Privacy Daemon
+Comment=Ensures Bluetooth is disabled by default for privacy and security
+Exec=bes-bluetooth --enforce-default
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# dragon-preview
+# Launches Dragon Desktop inside an isolated nested Weston window for rapid
+# visual development and safe distro tryouts without touching the host session.
+#
+# Exit codes:
+#   64 (E_USAGE)       Invalid CLI flag or argument.
+#   69 (E_UNAVAILABLE) Missing weston binary or compiled Dragon libraries.
+
+set -euo pipefail
+
+readonly E_USAGE=64
+readonly E_UNAVAILABLE=69
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+RENDERER="auto"
+WIDTH=1280
+HEIGHT=800
+PROFILE="release"
+THEME="solid-light"
+DRY_RUN=0
+
+usage() {
+    cat << 'EOF'
+Usage: dragon-preview [OPTIONS]
+
+Run Dragon Desktop in a nested Weston window with isolated temporary config.
+
+Options:
+  -r, --renderer MODE   Weston renderer: auto | gl | pixman (default: auto)
+  -W, --width PX        Window width in pixels (default: 1280)
+  -H, --height PX       Window height in pixels (default: 800)
+  -t, --theme ID        Initial theme: solid-light | solid-dark | glass-light | glass-dark
+  -d, --debug           Use target/debug artifacts instead of target/release
+  -n, --dry-run         Print resolved paths and command without launching Weston
+  -h, --help            Show this help message
+EOF
+}
+
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -r|--renderer)
+                [[ $# -ge 2 ]] || { printf 'dragon-preview: --renderer requires a value\n' >&2; exit "${E_USAGE}"; }
+                RENDERER="$2"
+                shift 2
+                ;;
+            -W|--width)
+                [[ $# -ge 2 ]] || { printf 'dragon-preview: --width requires a value\n' >&2; exit "${E_USAGE}"; }
+                WIDTH="$2"
+                shift 2
+                ;;
+            -H|--height)
+                [[ $# -ge 2 ]] || { printf 'dragon-preview: --height requires a value\n' >&2; exit "${E_USAGE}"; }
+                HEIGHT="$2"
+                shift 2
+                ;;
+            -t|--theme)
+                [[ $# -ge 2 ]] || { printf 'dragon-preview: --theme requires a value\n' >&2; exit "${E_USAGE}"; }
+                THEME="$2"
+                shift 2
+                ;;
+            -d|--debug)
+                PROFILE="debug"
+                shift
+                ;;
+            -n|--dry-run)
+                DRY_RUN=1
+                shift
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *)
+                printf 'dragon-preview: unknown option: %s\n' "$1" >&2
+                usage >&2
+                exit "${E_USAGE}"
+                ;;
+        esac
+    done
+}
+
+select_nested_backend() {
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+        printf 'wayland\n'
+    elif [[ -n "${DISPLAY:-}" ]]; then
+        printf 'x11\n'
+    else
+        printf 'headless\n'
+    fi
+}
+
+main() {
+    parse_args "$@"
+
+    local bin_dir="${REPO_ROOT}/target/${PROFILE}"
+    local wm_lib="${bin_dir}/libdragon_wm.so"
+    local shell_lib="${bin_dir}/libdragon_shell.so"
+    local shell_client="${SCRIPT_DIR}/dragon-desktop-shell"
+    local preview_root="/tmp/dragon-preview-$(id -u)"
+    local cfg_dir="${preview_root}/config"
+    local xdg_cfg="${preview_root}/xdg-config"
+    local sock_path="${preview_root}/dragon-wm.sock"
+    local weston_cfg="${cfg_dir}/weston.ini"
+    local bg_path="${REPO_ROOT}/assets/backgrounds/besos-wallpaper-dark.svg"
+    local backend
+    backend="$(select_nested_backend)"
+
+    local cmd=(
+        weston
+        -B "${backend}"
+        --width="${WIDTH}"
+        --height="${HEIGHT}"
+        --socket="dragon-preview-$(id -u)"
+        --config="${weston_cfg}"
+    )
+    if [[ "${RENDERER}" != "auto" ]]; then
+        cmd+=(--renderer="${RENDERER}")
+    fi
+
+    if [[ "${DRY_RUN}" -eq 1 ]]; then
+        printf 'Profile:      %s\n' "${PROFILE}"
+        printf 'Backend:      %s (%sx%s, renderer=%s)\n' "${backend}" "${WIDTH}" "${HEIGHT}" "${RENDERER}"
+        printf 'WM Hook:      %s\n' "${wm_lib}"
+        printf 'Shell Hook:   %s\n' "${shell_lib}"
+        printf 'Config Dir:   %s\n' "${cfg_dir}"
+        printf 'Command:      LD_PRELOAD=%s %s\n' "${wm_lib}" "${cmd[*]}"
+        exit 0
+    fi
+
+    if ! command -v weston >/dev/null 2>&1; then
+        printf 'dragon-preview: weston is not installed (install weston package first)\n' >&2
+        exit "${E_UNAVAILABLE}"
+    fi
+    if [[ ! -f "${wm_lib}" || ! -f "${shell_lib}" ]]; then
+        printf 'dragon-preview: missing %s or %s — build first with: cargo build --%s --workspace\n' \
+            "${wm_lib}" "${shell_lib}" "${PROFILE}" >&2
+        exit "${E_UNAVAILABLE}"
+    fi
+
+    mkdir -p "${cfg_dir}" "${xdg_cfg}"
+    cat > "${weston_cfg}" << EOF
+[core]
+shell=desktop-shell.so
+idle-time=0
+require-input=false
+
+[shell]
+client=${shell_client}
+background-color=0xff1a1f26
+background-image=${bg_path}
+background-type=scale-crop
+panel-position=bottom
+panel-color=0xf0f4f6f9
+clock-format=seconds
+cursor-theme=Adwaita
+cursor-size=24
+EOF
+
+    if [[ -x "${bin_dir}/dragon-appearance" ]]; then
+        DRAGON_CONFIG_DIR="${cfg_dir}" "${bin_dir}/dragon-appearance" --set "${THEME}" >/dev/null 2>&1 || true
+    fi
+
+    export PATH="${bin_dir}:${PATH}"
+    export XDG_CURRENT_DESKTOP="Dragon"
+    export DESKTOP_SESSION="dragon"
+    export XDG_CONFIG_HOME="${xdg_cfg}"
+    export DRAGON_CONFIG_DIR="${cfg_dir}"
+    export DRAGON_DATA_DIR="${REPO_ROOT}/assets"
+    export DRAGON_SHELL_LIB="${shell_lib}"
+    export DRAGON_WM_SOCK="${sock_path}"
+    export LD_PRELOAD="${wm_lib}"
+
+    exec "${cmd[@]}"
+}
+
+main "$@"
