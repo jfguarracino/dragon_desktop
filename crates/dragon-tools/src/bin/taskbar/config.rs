@@ -9,47 +9,27 @@ use dragon_ui::system_status::{
 };
 use dragon_ui::taskbar_config::{generate_bes_panel_ron, TaskbarConfig};
 
-/// Determines if the current execution is within an active BesOS session,
-/// or if an explicit deployment override is set.
+/// Determines if the current execution is within an active Dragon or BesOS session.
 pub fn is_besos_environment() -> bool {
-    if std::env::var("BESOS_DEPLOY_HOST").map(|v| v == "1" || v == "true").unwrap_or(false) {
-        return true;
-    }
-    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_uppercase();
-    if desktop.contains("BESOS") {
-        return true;
-    }
-    let session = std::env::var("DESKTOP_SESSION").unwrap_or_default().to_lowercase();
-    if session.contains("besos") {
-        return true;
-    }
-    false
+    dragon_common::paths::is_dragon_session_active()
 }
 
-/// Resolves the base directory where BesOS configuration files are persisted.
+/// Resolves the base directory where Dragon/BesOS configuration files are persisted.
 pub fn get_config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("BESOS_CONFIG_DIR") {
-        PathBuf::from(dir)
-    } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home).join(".config").join("besos")
-    } else {
-        PathBuf::from("/tmp").join("besos")
-    }
+    dragon_common::paths::user_config_dir().unwrap_or_else(|| PathBuf::from("/tmp/dragon"))
 }
 
-/// Returns the absolute path to the persistent taskbar TOML file (`~/.config/besos/taskbar.toml`).
+/// Returns the absolute path to the persistent panel TOML file (`taskbar.toml`).
 pub fn get_config_path() -> PathBuf {
     get_config_dir().join("taskbar.toml")
 }
 
-/// Resolves the system panel configuration directory where Panel RON manifests reside.
+/// Resolves the panel configuration directory where Panel RON manifests reside.
 pub fn get_bes_panel_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("BES_CONFIG_DIR") {
         PathBuf::from(dir)
-    } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home).join(".config").join("besos")
     } else {
-        PathBuf::from("/tmp").join("bes-panel")
+        get_config_dir()
     }
 }
 

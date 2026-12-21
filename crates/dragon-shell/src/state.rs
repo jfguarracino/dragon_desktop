@@ -7,6 +7,7 @@ use crate::menu::{
     CtxMenuItem, CtxMenuLayout, MenuFocusPane, CTX_HIT_NONE, DYN_CTX_W, DYN_SUB_W,
 };
 use crate::menu_cache::MenuCatalogCache;
+use crate::render::panel_workspaces::WorkspacePillState;
 use crate::status::LiveStatus;
 use crate::wallpaper::WallpaperImageApi;
 use crate::wl_call::{BesShmBuf, TrackedWlBuf, WlCoreSyms, MAX_TRACKED_WL_BUFS};
@@ -179,6 +180,7 @@ pub(crate) struct ShellHookState {
     pub(crate) taskbar_windows: Vec<TaskbarWindowEntry>,
     pub(crate) window_slot_rects: Vec<(usize, f64, f64, f64, f64)>,
     pub(crate) hover_window_dsurf: usize,
+    pub(crate) ws_pills: WorkspacePillState,
 
     pub(crate) desktop_items: Vec<DesktopItem>,
     pub(crate) selected_desktop_id: Option<String>,
@@ -335,7 +337,7 @@ impl ShellHookState {
             icon_color: AronnaxIconColor::Default,
             background: None,
             bg_luma: 72.0,
-            taskbar: BesTaskbarState::default_small_taskbar(),
+            taskbar: BesTaskbarState::default_floating_bar(),
             status: LiveStatus::default_offline(),
             panel_tray_rects: TrayHitRects::empty(),
             dock_tray_rects: TrayHitRects::empty(),
@@ -374,6 +376,7 @@ impl ShellHookState {
             taskbar_windows: Vec::new(),
             window_slot_rects: Vec::new(),
             hover_window_dsurf: 0,
+            ws_pills: WorkspacePillState::empty(),
             desktop_items: Vec::new(),
             selected_desktop_id: None,
             desktop_click: DoubleClickTracker::new(),

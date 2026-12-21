@@ -375,7 +375,7 @@ extern "C" fn init_desktop_icons() {
         let bg = BesBackgroundState::dark_default();
         st.bg_luma = bg.color.luma();
         st.background = Some(bg);
-        st.taskbar = BesTaskbarState::default_small_taskbar();
+        st.taskbar = BesTaskbarState::default_floating_bar();
 
         for (sig, handler) in [
             (SIGUSR1, on_usr1_signal as *const () as usize),

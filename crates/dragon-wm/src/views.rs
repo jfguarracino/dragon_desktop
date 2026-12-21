@@ -9,7 +9,7 @@ use crate::abi::{
 };
 use crate::state::{damage_compositor, TrackedWindow, WmState};
 use dragon_common::window_layout::{
-    compute_work_area, load_panel_reserve, resolve_window_icon_stem, WmRect,
+    compute_work_area, load_panel_reserve_ex, resolve_window_icon_stem, AnchorZone, WmRect,
 };
 use std::ffi::{c_void, CStr};
 use std::ptr;
@@ -96,20 +96,22 @@ pub(crate) unsafe fn resolve_window_output(st: &WmState, dsurf: usize) -> *mut c
     pick_output_for_point(st, 0.0, 0.0)
 }
 
-pub(crate) unsafe fn compute_output_work_area(
+pub(crate) unsafe fn compute_output_work_area_for_zone(
     _st: &WmState,
     output: *mut c_void,
+    zone: Option<AnchorZone>,
 ) -> Option<(WmRect, WmRect)> {
     let (ox, oy, ow, oh) = output_rect(output)?;
-    let reserve = load_panel_reserve();
-    let out_rect = WmRect {
-        x: ox,
-        y: oy,
-        width: ow,
-        height: oh,
-    };
-    let work = compute_work_area(ox, oy, ow, oh, reserve);
-    Some((out_rect, work))
+    let reserve = load_panel_reserve_ex(matches!(zone, Some(AnchorZone::Maximize)));
+    let out_rect = WmRect { x: ox, y: oy, width: ow, height: oh };
+    Some((out_rect, compute_work_area(ox, oy, ow, oh, reserve)))
+}
+
+pub(crate) unsafe fn compute_output_work_area(
+    st: &WmState,
+    output: *mut c_void,
+) -> Option<(WmRect, WmRect)> {
+    compute_output_work_area_for_zone(st, output, None)
 }
 
 pub(crate) unsafe fn refresh_tracked_view(

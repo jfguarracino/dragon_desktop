@@ -9,6 +9,8 @@ use crate::desktop_bg::render_and_commit_bg;
 #[cfg(not(test))]
 use crate::panel_sync::{render_and_commit_panel, render_and_commit_panel_fast};
 use crate::render::blit_clean_bg_to_context;
+#[cfg(not(test))]
+use crate::render::occupied_workspace_mask;
 use crate::start_menu_hook::on_xdg_wm_base_ping;
 #[cfg(not(test))]
 use crate::start_menu_hook::{render_and_commit_menu, trigger_start_menu_toggle};
@@ -297,11 +299,25 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
             || st.taskbar.position != prev_taskbar.position
             || st.taskbar.size_px != prev_taskbar.size_px
             || st.taskbar.auto_hide != prev_taskbar.auto_hide;
+        let prev_ws_sig = (
+            st.ws_state.current_workspace,
+            st.ws_state.num_workspaces,
+            occupied_workspace_mask(&st.ws_state),
+        );
+        if sync_workspace_state_from_wm(st) {
+            flushed_work = true;
+        }
+        let ws_changed = (
+            st.ws_state.current_workspace,
+            st.ws_state.num_workspaces,
+            occupied_workspace_mask(&st.ws_state),
+        ) != prev_ws_sig;
+
         let status_stale = st
             .last_status_poll_at
             .is_none_or(|t| t.elapsed().as_millis() >= 1500);
 
-        if windows_changed || config_changed || displays_changed || status_stale {
+        if windows_changed || ws_changed || config_changed || displays_changed || status_stale {
             if config_changed || displays_changed || status_stale {
                 if config_changed || displays_changed {
                     st.last_bg_sig_poll_at = None;
@@ -314,9 +330,6 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
         }
         if st.menu_open && theme_changed {
             render_and_commit_menu(st);
-            flushed_work = true;
-        }
-        if sync_workspace_state_from_wm(st) {
             flushed_work = true;
         }
         if sync_switcher_state_from_wm(st) {

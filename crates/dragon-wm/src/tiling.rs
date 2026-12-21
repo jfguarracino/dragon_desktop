@@ -3,8 +3,9 @@
 
 use crate::state::{compositor_event_loop, damage_compositor, wm_mut, WmState};
 use crate::views::{
-    compute_output_work_area, dsurf_geometry, is_tileable_window, move_view_pos_dirty,
-    pick_output_for_point, read_view_pos_safe, refresh_tracked_view, resolve_window_output,
+    compute_output_work_area, compute_output_work_area_for_zone, dsurf_geometry,
+    is_tileable_window, move_view_pos_dirty, pick_output_for_point, read_view_pos_safe,
+    refresh_tracked_view, resolve_window_output,
 };
 use crate::windows::publish_taskbar_windows;
 use dragon_common::tiling_solver::{
@@ -171,7 +172,7 @@ pub(crate) unsafe fn anchor_window_on_output(
     } else {
         resolve_window_output(st, dsurf)
     };
-    let Some((_, work)) = compute_output_work_area(st, out) else {
+    let Some((_, work)) = compute_output_work_area_for_zone(st, out, Some(zone)) else {
         return;
     };
     let own_min = query_window_min_size(st, dsurf);

@@ -90,6 +90,17 @@ impl PanelReserve {
             right: 0,
         }
     }
+
+    /// Default bottom Floating Bar reserve (`42px` bar + `8px` outer margin when floating,
+    /// or `42px` flush edge-to-edge when auto-docked under a maximized window).
+    pub const fn default_floating_bar(docked: bool) -> Self {
+        Self {
+            top: 0,
+            bottom: if docked { 42 } else { 50 },
+            left: 0,
+            right: 0,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,30 +118,38 @@ impl Default for WmConfig {
     }
 }
 
-/// Reads panel reservation `(top, bottom, left, right)` from `taskbar.toml`.
-pub fn load_panel_reserve() -> PanelReserve {
-    let Some((path, _)) = find_besos_config_file("taskbar.toml") else {
-        return PanelReserve::default_bottom_taskbar();
-    };
-    let Ok(txt) = fs::read_to_string(&path) else {
-        return PanelReserve::default_bottom_taskbar();
-    };
+/// Parses panel reservation `(top, bottom, left, right)` from `taskbar.toml` text.
+/// When `docked_for_maximized` is `true`, Floating Bar mode collapses its outer margin so
+/// maximized windows sit flush against the auto-docked panel edge.
+pub fn parse_panel_reserve_toml(txt: &str, docked_for_maximized: bool) -> PanelReserve {
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Mode {
+        Floating,
+        Taskbar,
+        Dock,
+    }
 
-    let mut is_dock = false;
+    let mut mode = Mode::Floating;
     let mut pos = "bottom".to_string();
     let mut size_preset = String::new();
-    let mut parsed_size: i32 = 48;
+    let mut parsed_size: Option<i32> = None;
     let mut auto_hide = false;
 
-    for (k, v) in parse_toml_kv(&txt) {
+    for (k, v) in parse_toml_kv(txt) {
         let vl = v.to_ascii_lowercase();
         match k.as_str() {
-            "mode" => is_dock = vl == "dock",
+            "mode" => {
+                mode = match vl.as_str() {
+                    "dock" => Mode::Dock,
+                    "taskbar" => Mode::Taskbar,
+                    _ => Mode::Floating,
+                };
+            }
             "position" => pos = vl,
             "panel_size" => size_preset = vl,
             "size" => {
                 if let Ok(n) = vl.parse::<i32>() {
-                    parsed_size = n.clamp(28, 128);
+                    parsed_size = Some(n.clamp(28, 128));
                 }
             }
             "auto_hide" => auto_hide = vl == "true",
@@ -139,48 +158,60 @@ pub fn load_panel_reserve() -> PanelReserve {
     }
 
     if auto_hide {
-        return PanelReserve {
-            top: 0,
-            bottom: 0,
-            left: 0,
-            right: 0,
-        };
+        return PanelReserve { top: 0, bottom: 0, left: 0, right: 0 };
     }
 
-    let (scale, size_px) = if size_preset == "large" || parsed_size >= 85 {
-        (2.0_f64, if parsed_size >= 85 { parsed_size } else { 96 })
-    } else if size_preset == "medium" || (60..=84).contains(&parsed_size) {
-        (
-            1.5_f64,
-            if (60..=84).contains(&parsed_size) {
-                parsed_size
+    let (scale, size_px) = match mode {
+        Mode::Floating => {
+            if size_preset == "large" || parsed_size.is_some_and(|n| n >= 68) {
+                (1.5_f64, parsed_size.filter(|&n| n >= 64).unwrap_or(72))
+            } else if size_preset == "medium" || parsed_size.is_some_and(|n| (50..68).contains(&n))
+            {
+                (1.25_f64, parsed_size.filter(|&n| (50..68).contains(&n)).unwrap_or(56))
             } else {
-                72
-            },
-        )
-    } else {
-        (
-            1.0_f64,
-            if (36..60).contains(&parsed_size) {
-                parsed_size
+                (1.0_f64, parsed_size.filter(|&n| (32..50).contains(&n)).unwrap_or(42))
+            }
+        }
+        Mode::Taskbar | Mode::Dock => {
+            let p = parsed_size.unwrap_or(48);
+            if size_preset == "large" || p >= 85 {
+                (2.0_f64, if p >= 85 { p } else { 96 })
+            } else if size_preset == "medium" || (60..=84).contains(&p) {
+                (1.5_f64, if (60..=84).contains(&p) { p } else { 72 })
             } else {
-                48
-            },
-        )
+                (1.0_f64, if (36..60).contains(&p) { p } else { 48 })
+            }
+        }
     };
 
-    let dock_margin = if is_dock {
-        (8.0 * scale + 0.5) as i32
-    } else {
-        0
+    let margin = (8.0 * scale + 0.5) as i32;
+    let thick = match mode {
+        Mode::Dock => size_px + margin * 2,
+        Mode::Floating if !docked_for_maximized => size_px + margin,
+        Mode::Floating | Mode::Taskbar => size_px,
     };
-    let thick = size_px + dock_margin * 2;
     match pos.as_str() {
         "top" => PanelReserve { top: thick, bottom: 0, left: 0, right: 0 },
         "left" => PanelReserve { top: 0, bottom: 0, left: thick, right: 0 },
         "right" => PanelReserve { top: 0, bottom: 0, left: 0, right: thick },
         _ => PanelReserve { top: 0, bottom: thick, left: 0, right: 0 },
     }
+}
+
+/// Reads panel reservation `(top, bottom, left, right)` from `taskbar.toml`.
+pub fn load_panel_reserve_ex(docked_for_maximized: bool) -> PanelReserve {
+    let Some((path, _)) = find_besos_config_file("taskbar.toml") else {
+        return PanelReserve::default_floating_bar(docked_for_maximized);
+    };
+    let Ok(txt) = fs::read_to_string(&path) else {
+        return PanelReserve::default_floating_bar(docked_for_maximized);
+    };
+    parse_panel_reserve_toml(&txt, docked_for_maximized)
+}
+
+/// Reads normal (floating-aware) panel reservation from `taskbar.toml`.
+pub fn load_panel_reserve() -> PanelReserve {
+    load_panel_reserve_ex(false)
 }
 
 /// Computes usable desktop work area inside an output excluding the reserved panel margin.

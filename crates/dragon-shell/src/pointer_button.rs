@@ -1,7 +1,7 @@
 //! Wayland `wl_pointer::button` dispatcher across Switcher, Overview, Menus, Panel, and Desktop.
 
 use crate::config::{
-    hit_test_panel_slot_ex, is_in_dock_transparent_panel_bluetooth_tray,
+    hit_test_panel_slot_full, is_in_dock_transparent_panel_bluetooth_tray,
     is_in_dock_transparent_panel_network_tray, is_in_panel_bluetooth_tray,
     is_in_panel_network_tray, BES_MODE_DOCK,
 };
@@ -22,7 +22,8 @@ use crate::dnd_target::handle_pending_dnd_file;
 use crate::menu::{
     build_start_menu_app_ctx_items, build_taskbar_ctx_items, hit_test_ctx_layout, MAX_VISIBLE_ROWS,
 };
-use crate::panel_sync::{hit_test_window_slot, panel_screen_origin};
+use crate::panel_sync::{hit_test_window_slot, is_panel_auto_docked, panel_screen_origin};
+use crate::render::{hit_test_workspace_pill, point_in_rect};
 use crate::start_menu_hook::{
     close_start_menu, handle_rollout_menu_click, rollout_hit_for_cursor, trigger_start_menu_toggle,
 };
@@ -94,8 +95,15 @@ unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u3
 }
 
 unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32, state: u32) {
+    let docked = is_panel_auto_docked(st);
+    let num_ws = st.ws_state.num_workspaces;
+    if button == 0x112 && state == 1 && point_in_rect(st.ws_pills.strip_rect, st.cur_x, st.cur_y) {
+        close_start_menu(st);
+        let _ = send_wm_command("workspace-overview");
+        return;
+    }
     if button == 0x111 && state == 1 {
-        let slot = hit_test_panel_slot_ex(
+        let slot = hit_test_panel_slot_full(
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
@@ -103,6 +111,8 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
+            docked,
+            num_ws,
             st.cur_x,
             st.cur_y,
         );
@@ -129,7 +139,7 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
         && state == 1
         && (time_ms.wrapping_sub(st.last_click_time) > 80 || time_ms < st.last_click_time)
     {
-        let slot = hit_test_panel_slot_ex(
+        let slot = hit_test_panel_slot_full(
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
@@ -137,14 +147,24 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
+            docked,
+            num_ws,
             st.cur_x,
             st.cur_y,
         );
         let win_dsurf = hit_test_window_slot(st, st.cur_x, st.cur_y);
+        let ws_hit = hit_test_workspace_pill(&st.ws_pills.rects, st.cur_x, st.cur_y);
         st.last_click_time = time_ms;
         if slot == 0 {
             trigger_start_menu_toggle(st);
             flush_wl_display(st);
+        } else if let Some(ws_idx) = ws_hit {
+            close_start_menu(st);
+            if ws_idx == st.ws_state.current_workspace {
+                let _ = send_wm_command("workspace-overview");
+            } else {
+                let _ = send_wm_command(&format!("workspace {}", ws_idx));
+            }
         } else if slot >= 1 {
             if let Some(pin) = st.pinned_apps.get((slot - 1) as usize).cloned() {
                 close_start_menu(st);

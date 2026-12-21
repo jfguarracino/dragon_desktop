@@ -1,10 +1,8 @@
-//! Open & minimized window strip rendering inside horizontal Taskbar and Floating Dock / Vertical panels.
+//! Borderless open & minimized window strip rendering inside Floating Bar, Taskbar & Dock panels.
 
 use super::common::{draw_icon_with_color, resolve_panel_icon_path, truncate_chars};
 use super::panel::PanelWindowRect;
-use crate::config::{
-    BesTaskbarState, BesThemeState, PanelDimensions, BES_MODE_DOCK, BES_MODE_TASKBAR,
-};
+use crate::config::{BesTaskbarState, BesThemeState, PanelDimensions, BES_MODE_DOCK};
 use crate::wallpaper::WallpaperImageApi;
 use dragon_common::cairo::{
     CairoApi, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD, CAIRO_FONT_WEIGHT_NORMAL,
@@ -41,28 +39,28 @@ pub(super) unsafe fn draw_panel_window_strip(
         api.line_to,
         api.stroke,
     ) {
-        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.78);
+        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.52);
         lw(cr, s.max(1.0));
         if horiz {
             let div_x = lx + lw_slot + 6.0 * s;
-            mto(cr, div_x, dim.py as f64 + 9.0 * s);
-            lto(cr, div_x, dim.py as f64 + dim.dh as f64 - 9.0 * s);
+            mto(cr, div_x, dim.py as f64 + 10.0 * s);
+            lto(cr, div_x, dim.py as f64 + dim.dh as f64 - 10.0 * s);
         } else {
             let div_y = ly + lh_slot + 6.0 * s;
-            mto(cr, dim.px as f64 + 9.0 * s, div_y);
-            lto(cr, dim.px as f64 + dim.dw as f64 - 9.0 * s, div_y);
+            mto(cr, dim.px as f64 + 10.0 * s, div_y);
+            lto(cr, dim.px as f64 + dim.dw as f64 - 10.0 * s, div_y);
         }
         stroke(cr);
     }
 
-    let gap = 5.0 * s;
-    if taskbar.mode == BES_MODE_TASKBAR && horiz {
+    let gap = 4.0 * s;
+    if taskbar.is_bar_mode() && horiz {
         let start_x = lx + lw_slot + 14.0 * s;
         let avail_w = (tray_left_bound - start_x).max(0.0);
-        let pill_h = (dim.dh as f64 - 10.0 * s).max(28.0);
+        let pill_h = (dim.dh as f64 - 8.0 * s).max(28.0);
         let pill_y = dim.py as f64 + (dim.dh as f64 - pill_h) * 0.5;
-        let min_pill_w = (pill_h + 6.0 * s).min(46.0 * s);
-        let max_pill_w = 168.0 * s;
+        let min_pill_w = (pill_h + 6.0 * s).min(44.0 * s);
+        let max_pill_w = 172.0 * s;
         let max_fit = ((avail_w + gap) / (min_pill_w + gap)).floor().max(0.0) as usize;
         let shown = windows.len().min(max_fit);
 
@@ -70,71 +68,44 @@ pub(super) unsafe fn draw_panel_window_strip(
             let raw_w = (avail_w - gap * (shown.saturating_sub(1) as f64)) / shown as f64;
             let pill_w = raw_w.clamp(min_pill_w, max_pill_w);
             let show_text = pill_w >= 76.0 * s;
-            let icon_sz = (pill_h - 12.0 * s).clamp(18.0, 28.0 * s);
+            let icon_sz = (pill_h - 12.0 * s).clamp(18.0, 24.0 * s);
 
             for (idx, win) in windows.iter().take(shown).enumerate() {
                 let px = start_x + (idx as f64) * (pill_w + gap);
                 let hovered = hover_window_dsurf == win.dsurf_id;
                 window_rects.push((win.dsurf_id, px, pill_y, px + pill_w, pill_y + pill_h));
 
-                if let (Some(rgba), Some(fill_p), Some(lw), Some(stroke)) = (
-                    api.set_source_rgba,
-                    api.fill_preserve,
-                    api.set_line_width,
-                    api.stroke,
-                ) {
+                // Borderless tonal pill fill on focused/hovered items (no heavy outlines)
+                if let (Some(rgba), Some(fill)) = (api.set_source_rgba, api.fill) {
                     if win.active {
-                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.24);
+                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.14);
+                        api.rounded_rect_path(cr, px, pill_y, pill_w, pill_h, 8.0 * s);
+                        fill(cr);
                     } else if hovered {
-                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.16);
-                    } else if win.minimized {
-                        rgba(cr, fg.r, fg.g, fg.b, 0.06);
-                    } else {
-                        rgba(cr, fg.r, fg.g, fg.b, 0.11);
+                        rgba(cr, fg.r, fg.g, fg.b, 0.08);
+                        api.rounded_rect_path(cr, px, pill_y, pill_w, pill_h, 8.0 * s);
+                        fill(cr);
                     }
-                    api.rounded_rect_path(cr, px, pill_y, pill_w, pill_h, 8.0 * s);
-                    fill_p(cr);
 
-                    if win.active || hovered {
-                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.88);
-                        lw(cr, (1.3 * s).max(1.2));
+                    // Bottom indicator: 3px rounded teal bar for active, compact dot for running/minimized
+                    let (ind_w, ind_h, ind_r) = if win.active {
+                        ((pill_w * 0.34).clamp(20.0 * s, 36.0 * s), 3.0 * s, 1.5 * s)
                     } else if win.minimized {
-                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.62);
-                        lw(cr, (1.1 * s).max(1.0));
+                        (4.5 * s, 2.5 * s, 1.25 * s)
                     } else {
-                        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.72);
-                        lw(cr, 1.0);
-                    }
-                    stroke(cr);
-
-                    let ind_w = if win.active {
-                        (pill_w * 0.42).clamp(18.0 * s, 44.0 * s)
-                    } else if win.minimized {
-                        (14.0 * s).min(pill_w * 0.30)
-                    } else {
-                        (22.0 * s).min(pill_w * 0.32)
+                        (6.0 * s, 3.0 * s, 1.5 * s)
                     };
-                    let ind_h = if win.active { 3.0 * s } else { 2.2 * s };
                     let ind_x = px + (pill_w - ind_w) * 0.5;
-                    let ind_y = pill_y + pill_h - ind_h - 1.5 * s;
-                    if win.minimized {
-                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.85);
-                        lw(cr, 1.2);
-                        api.rounded_rect_path(cr, ind_x, ind_y - 0.5, ind_w, ind_h + 1.0, 1.5);
-                        stroke(cr);
+                    let ind_y = pill_y + pill_h - ind_h - 1.0 * s;
+                    if win.active {
+                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.98);
+                    } else if win.minimized {
+                        rgba(cr, fg.r, fg.g, fg.b, 0.38);
                     } else {
-                        rgba(
-                            cr,
-                            theme.accent.r,
-                            theme.accent.g,
-                            theme.accent.b,
-                            if win.active { 0.98 } else { 0.70 },
-                        );
-                        api.rounded_rect_path(cr, ind_x, ind_y, ind_w, ind_h, 1.5);
-                        if let Some(fill) = api.fill {
-                            fill(cr);
-                        }
+                        rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.62);
                     }
+                    api.rounded_rect_path(cr, ind_x, ind_y, ind_w, ind_h, ind_r);
+                    fill(cr);
                 }
 
                 let icon_path = resolve_panel_icon_path(wp_api, &win.icon_stem, icon_sz as i32);
@@ -170,7 +141,7 @@ pub(super) unsafe fn draw_panel_window_strip(
                             },
                         );
                         font_sz(cr, 11.2 * s);
-                        rgba(cr, fg.r, fg.g, fg.b, if win.minimized { 0.72 } else { 0.96 });
+                        rgba(cr, fg.r, fg.g, fg.b, if win.minimized { 0.66 } else { 0.96 });
                         mto(cr, ix + icon_sz + 6.0 * s, pill_y + pill_h * 0.5 + 3.5 * s);
                         if let Ok(c_lbl) = CString::new(label) {
                             show(cr, c_lbl.as_ptr());
@@ -180,10 +151,10 @@ pub(super) unsafe fn draw_panel_window_strip(
             }
         }
     } else {
-        // Floating Dock (all 4 edges) or Vertical Taskbar (Left / Right): squircle icon tiles
-        let max_slot = (if horiz { dim.dh } else { dim.dw } as f64 - 8.0 * s).max(24.0);
+        // Floating Dock (all 4 edges) or Vertical Bar (Left / Right): borderless icon tiles
+        let max_slot = (if horiz { dim.dh } else { dim.dw } as f64 - 6.0 * s).max(24.0);
         let slot = (taskbar.icon_px as f64 + 6.0 * s).min(max_slot);
-        let step = slot + 6.0 * s;
+        let step = slot + 5.0 * s;
         let icon_draw = (slot - 10.0 * s).clamp(18.0, taskbar.icon_px as f64);
         let start_pos = if horiz {
             lx + lw_slot + 14.0 * s
@@ -213,26 +184,15 @@ pub(super) unsafe fn draw_panel_window_strip(
             let hovered = hover_window_dsurf == win.dsurf_id;
             window_rects.push((win.dsurf_id, rx, ry, rx + slot, ry + slot));
 
-            if let (Some(rgba), Some(fill_p), Some(lw), Some(stroke)) = (
-                api.set_source_rgba,
-                api.fill_preserve,
-                api.set_line_width,
-                api.stroke,
-            ) {
-                if win.active || hovered {
-                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.24);
+            if let (Some(rgba), Some(fill)) = (api.set_source_rgba, api.fill) {
+                if win.active {
+                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.16);
                     api.rounded_rect_path(cr, rx, ry, slot, slot, 9.0 * s);
-                    fill_p(cr);
-                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.88);
-                    lw(cr, (1.3 * s).max(1.2));
-                    stroke(cr);
-                } else if win.minimized {
-                    rgba(cr, fg.r, fg.g, fg.b, 0.08);
+                    fill(cr);
+                } else if hovered {
+                    rgba(cr, fg.r, fg.g, fg.b, 0.09);
                     api.rounded_rect_path(cr, rx, ry, slot, slot, 9.0 * s);
-                    fill_p(cr);
-                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.70);
-                    lw(cr, (1.2 * s).max(1.1));
-                    stroke(cr);
+                    fill(cr);
                 }
             }
 
@@ -243,37 +203,31 @@ pub(super) unsafe fn draw_panel_window_strip(
                 api, wp_api, cr, &win.icon_stem, &icon_path, icon_color, ix, iy, icon_draw,
             );
 
-            if let (Some(rgba), Some(fill), Some(stroke), Some(lw)) = (
-                api.set_source_rgba,
-                api.fill,
-                api.stroke,
-                api.set_line_width,
-            ) {
-                let ind_len = if win.active { 14.0 * s } else { 8.0 * s };
-                let ind_th = 2.6 * s;
+            if let (Some(rgba), Some(fill)) = (api.set_source_rgba, api.fill) {
+                let (ind_len, ind_th) = if win.active {
+                    (16.0 * s, 3.0 * s)
+                } else if win.minimized {
+                    (4.5 * s, 2.5 * s)
+                } else {
+                    (6.0 * s, 3.0 * s)
+                };
                 if horiz {
                     let ix0 = rx + (slot - ind_len) * 0.5;
-                    let iy0 = ry + slot - ind_th - 1.5 * s;
-                    api.rounded_rect_path(cr, ix0, iy0, ind_len, ind_th, 1.3 * s);
+                    let iy0 = ry + slot - ind_th - 1.0 * s;
+                    api.rounded_rect_path(cr, ix0, iy0, ind_len, ind_th, ind_th * 0.5);
                 } else {
-                    let ix0 = rx + 1.5 * s;
+                    let ix0 = rx + 1.0 * s;
                     let iy0 = ry + (slot - ind_len) * 0.5;
-                    api.rounded_rect_path(cr, ix0, iy0, ind_th, ind_len, 1.3 * s);
+                    api.rounded_rect_path(cr, ix0, iy0, ind_th, ind_len, ind_th * 0.5);
                 }
-                if win.minimized {
-                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.90);
-                    lw(cr, 1.2);
-                    stroke(cr);
+                if win.active {
+                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.98);
+                } else if win.minimized {
+                    rgba(cr, fg.r, fg.g, fg.b, 0.38);
                 } else {
-                    rgba(
-                        cr,
-                        theme.accent.r,
-                        theme.accent.g,
-                        theme.accent.b,
-                        if win.active { 0.98 } else { 0.72 },
-                    );
-                    fill(cr);
+                    rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.62);
                 }
+                fill(cr);
             }
         }
     }

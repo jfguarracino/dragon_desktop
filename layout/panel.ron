@@ -1,29 +1,19 @@
-// ==============================================================================
-// BesOS Taskbar (Windows-Style) Configuration (BesOS Panel)
-// Mode: Taskbar, Position: Bottom, Size: Small (1.0x) (48px / 40px icons), AutoHide: false
-// ==============================================================================
+// Dragon Panel Configuration (Floating Bar (Auto-Dock))
+// Mode: FloatingBar, Position: Bottom, Size: Small (1.0x) (42px / 28px icons), AutoHide: false
 
 (
-    // 1. Placement: Screen Border
     position: Bottom,
-
-    // 2. Sizing: Height or Width in Pixels (Small (1.0x))
-    size: 48,
-    icon_size: 40,
+    size: 42,
+    icon_size: 28,
     status_panel: "End",
-
-    // 3. Spacing and Geometry
     expand_to_edges: true,
-    opacity: 0.95,
-    corner_radius: 0,
+    opacity: 0.96,
+    corner_radius: 14,
     border_size: 1,
-
-    // 4. Autohide Behavior
     autohide: None,
 
-    // 5. Applets Organization
     applets: [
-        // Start Menu (Rollout Window) & Workspaces
+        // Start Menu (Rollout Window) & Morphing Workspace Pills
         (
             name: "com.system76.CosmicAppletWorkspaces",
             anchor: Start,

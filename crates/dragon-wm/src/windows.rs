@@ -58,6 +58,7 @@ pub(crate) unsafe fn restore_window_floating(
             move_view_pos_dirty(st, win.view, cx as f64, cy as f64);
         }
     }
+    publish_taskbar_windows(st);
 }
 
 pub(crate) unsafe fn anchor_window(st: &mut WmState, dsurf: usize, zone: AnchorZone) {
@@ -132,6 +133,12 @@ pub(crate) unsafe fn publish_taskbar_windows(st: &mut WmState) {
         let active = !is_min_or_hidden
             && (dsurf == focused_dsurf
                 || (focused_dsurf == 0 && dsurf == st.last_active_dsurf));
+        let maximized = !is_min_or_hidden
+            && (matches!(w.anchor, Some(AnchorZone::Maximize))
+                || st
+                    .api
+                    .dsurf_get_maximized
+                    .is_some_and(|f| f(dsurf as *mut c_void) != 0));
 
         rows.push((
             w.created_seq,
@@ -142,6 +149,7 @@ pub(crate) unsafe fn publish_taskbar_windows(st: &mut WmState) {
                 icon_stem,
                 minimized: is_min_or_hidden,
                 active,
+                maximized,
                 workspace: w.workspace,
             },
         ));

@@ -1,7 +1,7 @@
 //! Taskbar/Dock Wayland surface rendering, buffer-release synchronization, and window slot hit testing.
 
 use crate::config::{
-    compute_panel_dimensions_ex, is_live_iso, is_trash_non_empty, BES_MODE_DOCK, BES_POS_BOTTOM,
+    compute_panel_dimensions_full, is_live_iso, is_trash_non_empty, BES_MODE_DOCK, BES_POS_BOTTOM,
     BES_POS_LEFT, BES_POS_TOP,
 };
 use crate::desktop_bg::{reload_config_state, render_and_commit_bg};
@@ -15,7 +15,9 @@ use crate::wl_call::{
     acquire_double_shm, mf0, mf1, mf3, mf4, proxy_ver, surface_apply_regions, TrackedWlBuf,
     MAX_TRACKED_WL_BUFS,
 };
-use dragon_common::window_layout::load_taskbar_windows;
+use dragon_common::window_layout::{
+    has_visible_maximized_window, load_taskbar_windows, load_workspace_state,
+};
 use std::ffi::c_void;
 use std::time::Instant;
 
@@ -37,8 +39,15 @@ pub(crate) fn hit_test_window_slot(st: &ShellHookState, x: i32, y: i32) -> usize
     hit_test_window_slot_rects(&st.window_slot_rects, x, y)
 }
 
+/// Returns `true` when Floating Bar mode should auto-dock edge-to-edge because at least
+/// one visible (non-minimized) window on the active workspace is maximized.
+#[inline]
+pub(crate) fn is_panel_auto_docked(st: &ShellHookState) -> bool {
+    st.taskbar.is_floating_bar() && has_visible_maximized_window(&st.taskbar_windows)
+}
+
 pub(crate) fn panel_screen_origin(st: &ShellHookState) -> (i32, i32) {
-    let dim = compute_panel_dimensions_ex(
+    let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
@@ -46,6 +55,7 @@ pub(crate) fn panel_screen_origin(st: &ShellHookState) -> (i32, i32) {
         st.menu_open,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),
+        is_panel_auto_docked(st),
     );
     match st.taskbar.position {
         BES_POS_BOTTOM => (0, (st.desktop_h - dim.ph).max(0)),
@@ -75,6 +85,11 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
     if !interactive_fast {
         reload_config_state(st);
         st.taskbar_windows = load_taskbar_windows();
+        if st.ws_state.event_seq == 0 {
+            if let Some(snap) = load_workspace_state() {
+                st.ws_state = snap;
+            }
+        }
     }
     let status_stale = st
         .last_status_poll_at
@@ -97,7 +112,8 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         st.last_applied_pos = st.taskbar.position;
     }
 
-    let dim = compute_panel_dimensions_ex(
+    let docked = is_panel_auto_docked(st);
+    let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
@@ -105,6 +121,7 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         st.menu_open,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),
+        docked,
     );
 
     let sver = proxy_ver(st, st.panel_surface);
@@ -124,7 +141,7 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
     let _cairo_guard = InternalCairoGuard::enter();
     let theme = st.ensure_theme().clone();
     let icon_color = st.icon_color;
-    let (tray_rects, win_rects) = render_panel_buffer(
+    let layout = render_panel_buffer(
         &st.api,
         &mut st.wp_api,
         map,
@@ -136,6 +153,7 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         &theme,
         icon_color,
         &st.taskbar,
+        docked,
         st.status,
         st.hover_panel_slot,
         st.pointer_on_panel,
@@ -143,9 +161,13 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         &st.pinned_apps,
         &st.taskbar_windows,
         st.hover_window_dsurf,
+        &st.ws_state,
+        st.ws_pills.hover_ws,
     );
-    st.panel_tray_rects = tray_rects;
-    st.window_slot_rects = win_rects;
+    st.panel_tray_rects = layout.tray;
+    st.window_slot_rects = layout.windows;
+    st.ws_pills.rects = layout.ws_pills;
+    st.ws_pills.strip_rect = layout.ws_strip;
 
     if sver >= 3 {
         mf1(st.panel_surface, 8 /* set_buffer_scale */, std::ptr::null(), sver, 0, sc);
@@ -153,10 +175,11 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
     mf3(st.panel_surface, 1 /* attach */, std::ptr::null(), sver, 0, buf_proxy, 0i32, 0i32);
     mf4(st.panel_surface, 2 /* damage */, std::ptr::null(), sver, 0, 0i32, 0i32, dim.pw, dim.ph);
 
-    if st.taskbar.mode == BES_MODE_DOCK {
+    if st.taskbar.mode == BES_MODE_DOCK || (st.taskbar.is_floating_bar() && !docked) {
         surface_apply_regions(st, st.panel_surface, None, Some((dim.px, dim.py, dim.dw, dim.dh)));
     } else {
-        surface_apply_regions(st, st.panel_surface, Some((0, 0, dim.pw, dim.ph)), None);
+        let opaque = (!theme.is_glass).then_some((0, 0, dim.pw, dim.ph));
+        surface_apply_regions(st, st.panel_surface, opaque, None);
     }
 
     let bg_poll_due = !interactive_fast

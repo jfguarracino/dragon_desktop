@@ -64,6 +64,7 @@ pub(super) struct TaskbarUiState {
     pub(super) closing_handled: bool,
 
     pub(super) window: *mut c_void,
+    pub(super) radio_floating: *mut c_void,
     pub(super) radio_taskbar: *mut c_void,
     pub(super) radio_dock: *mut c_void,
     pub(super) radio_size_small: *mut c_void,
@@ -110,6 +111,7 @@ pub(super) unsafe fn update_gui_from_state() {
         let status_summary = format!("{net_badge} · {power_badge} · {time_badge}");
 
         match cfg.mode {
+            TaskbarMode::FloatingBar => gtk_toggle_button_set_active(s.radio_floating, 1),
             TaskbarMode::Taskbar => gtk_toggle_button_set_active(s.radio_taskbar, 1),
             TaskbarMode::Dock => gtk_toggle_button_set_active(s.radio_dock, 1),
         }
@@ -157,6 +159,8 @@ pub(super) unsafe fn update_gui_from_state() {
         }
 
         for cls in [
+            "preview-floating-horizontal",
+            "preview-floating-vertical",
             "preview-taskbar-horizontal",
             "preview-taskbar-vertical",
             "preview-dock-horizontal",
@@ -183,6 +187,24 @@ pub(super) unsafe fn update_gui_from_state() {
         };
 
         let (style_cls, markup) = match cfg.mode {
+            TaskbarMode::FloatingBar => {
+                gtk_widget_hide(s.preview_top_right_pill);
+                if is_horizontal {
+                    (
+                        "preview-floating-horizontal",
+                        format!(
+                            "<span font_size='{pango_scale}' foreground='{accent}'><b>Dragon</b>  ━━ • • •</span>  <span font_size='{pango_scale}' foreground='{task_fg}'>Files   Terminal</span>        <span font_size='8000' foreground='{task_fg}'>{status_summary}</span>"
+                        ),
+                    )
+                } else {
+                    (
+                        "preview-floating-vertical",
+                        format!(
+                            "<span font_size='{pango_scale}' foreground='{accent}'><b>Drg</b>\n•</span>\n<span font_size='{pango_scale}' foreground='{task_fg}'>Files\nTerm</span>\n<span font_size='7000' foreground='{task_fg}'>{net_badge}\n{power_badge}</span>"
+                        ),
+                    )
+                }
+            }
             TaskbarMode::Taskbar => {
                 gtk_widget_hide(s.preview_top_right_pill);
                 if is_horizontal {

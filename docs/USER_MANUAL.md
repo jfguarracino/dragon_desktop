@@ -63,7 +63,12 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
     - `dragon-appearance --set solid-light|solid-dark|glass-light|glass-dark` (also accepts `dragon-light`, `dragon-dark`, `dragon-glass-light`, `dragon-glass-dark`).
     - `dragon-appearance --glass true|false` — switch Solid vs. Frosted Glass while preserving Light/Dark and active-border state.
     - `dragon-appearance --active-border true|false` — toggle the opt-in `2px` teal active-window focus ring.
-- **`dragon-panel`**: Switch between panel modes, edge placement (`bottom`, `top`, `left`, `right`), size, and auto-hide behavior.
+- **`dragon-panel`**: Switch between **Floating Bar** (`floating`, default `42px` rounded bar with `8px` outer margin that auto-docks edge-to-edge on maximize), **Taskbar** (`taskbar`, classic edge-to-edge), and **Dock** (`dock`, centered floating island), plus edge placement (`bottom`, `top`, `left`, `right`), size preset (`small`, `medium`, `large`), and auto-hide behavior.
+  - CLI examples:
+    - `dragon-panel --status` — inspect active panel mode, border, size, and corner radius.
+    - `dragon-panel --mode floating|taskbar|dock --position bottom|top|left|right` — apply panel mode & placement live.
+    - `dragon-panel --reset` — reset to the default `42px` Floating Bottom Bar.
+  - Panel workspace pills (`[ ━━ • • • ]`): click an inactive dot to switch workspaces, click the active capsule (or middle-click the pill strip) to toggle the panoramic Workspace Overview, or scroll the mouse wheel over the pills to step between workspaces.
 - **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, and adjusting tile gaps.
 - **`dragon-power`**: Session power dialog (Suspend, Hibernate, Restart, Shut Down) using `loginctl`/`systemctl` with seamless BesOS `bes-sys-op` support when present.
 - **`dragon-lock`**: Native Wayland session lock screen.

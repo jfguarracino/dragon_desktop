@@ -82,8 +82,8 @@ pub fn launch_native_bar(config: TaskbarConfig) {
         gtk_window_set_resizable(window, 0);
         gtk_window_set_decorated(window, 0);
 
-        let bar_px = config.panel_size.panel_px() as i32;
-        let icon_px = config.panel_size.icon_px() as i32;
+        let bar_px = config.panel_size.panel_px_for_mode(config.mode) as i32;
+        let icon_px = config.panel_size.icon_px_for_mode(config.mode) as i32;
         let is_horizontal = matches!(config.position, ScreenBorder::Bottom | ScreenBorder::Top);
         if is_horizontal {
             gtk_window_set_default_size(window, 1920, bar_px);
@@ -141,7 +141,7 @@ pub fn launch_native_bar(config: TaskbarConfig) {
         let lbl_status = gtk_label_new(c"".as_ptr());
         NATIVE_BAR_STATUS_LABEL = lbl_status;
         on_native_status_tick(std::ptr::null_mut());
-        if config.mode == TaskbarMode::Taskbar {
+        if config.mode != TaskbarMode::Dock {
             gtk_box_pack_start(bar_box, lbl_status, 0, 0, 10);
         }
         g_timeout_add(1000, Some(on_native_status_tick), std::ptr::null_mut());

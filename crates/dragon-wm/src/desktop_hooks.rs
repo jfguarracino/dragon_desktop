@@ -6,9 +6,9 @@ use crate::drag::destroy_drag_curtain;
 use crate::state::{wm_mut, TrackedWindow, WmState};
 use crate::switcher::{cancel_window_switcher, publish_switcher_state};
 use crate::views::{
-    capture_normal_layer_from_view, compute_output_work_area, dsurf_geometry, dsurf_has_parent,
-    dsurf_title_str, focused_user_dsurf, is_auxiliary_chrome_window, is_tileable_window,
-    move_view_pos_dirty, read_view_pos_safe, resolve_window_output,
+    capture_normal_layer_from_view, compute_output_work_area_for_zone, dsurf_geometry,
+    dsurf_has_parent, dsurf_title_str, focused_user_dsurf, is_auxiliary_chrome_window,
+    is_tileable_window, move_view_pos_dirty, read_view_pos_safe, resolve_window_output,
 };
 use crate::windows::{
     fnv1a_hash_str, minimize_window, publish_taskbar_windows, restore_window_floating,
@@ -247,7 +247,7 @@ unsafe extern "C" fn wrapped_committed(
         // changes keep right-anchored windows clamped flush to the current monitor edge.
         let (eff_rect, eff_work) = if let Some(z) = zone {
             let out = resolve_window_output(st, key);
-            if let Some((_, live_work)) = compute_output_work_area(st, out) {
+            if let Some((_, live_work)) = compute_output_work_area_for_zone(st, out, Some(z)) {
                 let live_rect = compute_anchor_rect(z, live_work, 0);
                 if let Some(win) = st.windows.get_mut(&key) {
                     win.target_rect = Some(live_rect);
@@ -327,7 +327,8 @@ unsafe extern "C" fn wrapped_maximized_requested(
     user_data: *mut c_void,
 ) {
     let st = wm_mut();
-    if let Some(entry) = st.windows.get_mut(&(dsurf as usize)) {
+    let key = dsurf as usize;
+    if let Some(entry) = st.windows.get_mut(&key) {
         entry.clear_tiling();
         if maximized != 0 {
             entry.anchor = Some(AnchorZone::Maximize);
@@ -336,7 +337,20 @@ unsafe extern "C" fn wrapped_maximized_requested(
     if let Some(real_max) = st.real_desktop_api.and_then(|a| a.maximized_requested) {
         real_max(dsurf, maximized, user_data);
     }
-    if maximized == 0 && st.cfg.auto_tile {
+    if maximized != 0 {
+        // Align natively maximized windows flush against the auto-docked panel edge.
+        let out = resolve_window_output(st, key);
+        if let Some((_, work)) = compute_output_work_area_for_zone(st, out, Some(AnchorZone::Maximize)) {
+            if let Some(entry) = st.windows.get_mut(&key) {
+                entry.target_rect = Some(work);
+                entry.target_work = Some(work);
+                entry.pending_commits_left = 16;
+            }
+            if let Some(set_size) = st.api.dsurf_set_size {
+                set_size(dsurf, work.width.max(120), work.height.max(96));
+            }
+        }
+    } else if st.cfg.auto_tile {
         schedule_retile(st);
     }
     publish_taskbar_windows(st);

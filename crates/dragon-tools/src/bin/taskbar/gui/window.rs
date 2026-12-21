@@ -155,33 +155,41 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
         gtk_container_set_border_width(content_box, 12);
         gtk_container_add(scrolled, content_box);
 
-        // Section 1: Appearance Style (Taskbar vs Dock)
+        // Section 1: Appearance Style (Floating Bar, Taskbar, Dock)
         let card_style = add_section_card(
             content_box,
-            "<span font_weight='bold'>1. Appearance Mode &amp; Launcher Behavior</span>",
+            "<span font_weight='bold'>1. Panel Layout &amp; Launcher Behavior</span>",
         );
-        let box_mode = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+        let box_mode = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
         gtk_box_pack_start(card_style, box_mode, 0, 0, 2);
-        let radio_taskbar = add_radio_choice(
+        let radio_floating = add_radio_choice(
             box_mode,
             std::ptr::null_mut(),
-            "Taskbar (Rollout Menu + Tray)",
+            "Floating Bar (Auto-Dock)",
             "mode-choice-btn",
             on_mode_toggled,
             0,
         );
-        let radio_dock = add_radio_choice(
+        let radio_taskbar = add_radio_choice(
             box_mode,
-            radio_taskbar,
-            "Dock (Launchpad + Top-Right Panel)",
+            radio_floating,
+            "Taskbar (Edge-to-Edge)",
             "mode-choice-btn",
             on_mode_toggled,
             1,
         );
+        let radio_dock = add_radio_choice(
+            box_mode,
+            radio_floating,
+            "Dock (Centered Island)",
+            "mode-choice-btn",
+            on_mode_toggled,
+            2,
+        );
         let lbl_style_desc = gtk_label_new(std::ptr::null());
         gtk_label_set_markup(
             lbl_style_desc,
-            c"<span font_size='8500'>• <b>Taskbar</b>: Edge-to-edge bar with rollout Start Menu &amp; battery/network/clock tray.\n• <b>Dock</b>: Centered floating rounded dock with Launchpad window &amp; top-right status panel.</span>".as_ptr(),
+            c"<span font_size='8500'>• <b>Floating Bar</b>: Rounded floating bar with workspace pills that auto-docks edge-to-edge on maximize.\n• <b>Taskbar</b>: Classic edge-to-edge bar with rollout Start Menu &amp; system tray.\n• <b>Dock</b>: Centered floating rounded dock with Launchpad window &amp; top-right status panel.</span>".as_ptr(),
         );
         set_css_class(lbl_style_desc, "header-sub", true);
         gtk_label_set_xalign(lbl_style_desc, 0.0);
@@ -190,14 +198,14 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
         // Section 2: Size Preset (Small / Medium / Large)
         let card_size = add_section_card(
             content_box,
-            "<span font_weight='bold'>2. Taskbar / Dock &amp; Icon Size</span>",
+            "<span font_weight='bold'>2. Panel / Dock &amp; Icon Size</span>",
         );
         let box_size = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
         gtk_box_pack_start(card_size, box_size, 0, 0, 2);
         let radio_size_small = add_radio_choice(
             box_size,
             std::ptr::null_mut(),
-            "Small (1.0x · 48px)",
+            "Small (1.0x)",
             "pos-choice-btn",
             on_size_toggled,
             0,
@@ -205,7 +213,7 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
         let radio_size_medium = add_radio_choice(
             box_size,
             radio_size_small,
-            "Medium (1.5x · 72px)",
+            "Medium (1.5x)",
             "pos-choice-btn",
             on_size_toggled,
             1,
@@ -213,7 +221,7 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
         let radio_size_large = add_radio_choice(
             box_size,
             radio_size_small,
-            "Large (2.0x · 96px)",
+            "Large (2.0x)",
             "pos-choice-btn",
             on_size_toggled,
             2,
@@ -352,6 +360,7 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
             is_syncing: false,
             closing_handled: false,
             window,
+            radio_floating,
             radio_taskbar,
             radio_dock,
             radio_size_small,

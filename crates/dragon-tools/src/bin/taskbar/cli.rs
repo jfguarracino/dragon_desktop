@@ -1,22 +1,22 @@
-//! Clap argument definitions and flag parsing for the `bes-taskbar` utility.
+//! Clap argument definitions and flag parsing for `dragon-panel` (`bes-taskbar`).
 
 use std::path::PathBuf;
 use clap::Parser;
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "bes-taskbar",
-    author = "BesOS Project",
+    name = "dragon-panel",
+    author = "Dragon Desktop Project",
     version = "0.1.0",
-    about = "BesOS Taskbar: Customize appearance (Windows-style Taskbar vs macOS-style Dock), border position, and auto-hide"
+    about = "Dragon Panel: Customize panel mode (Floating Bar, Taskbar, Dock), border position, size, and auto-hide"
 )]
 pub struct Cli {
-    /// Show current taskbar and dock configuration
+    /// Show current panel and dock configuration
     #[arg(short, long)]
     pub status: bool,
 
-    /// Set appearance style ("taskbar" for Windows-style, "dock" for macOS-style)
-    #[arg(short, long, value_parser = ["taskbar", "dock"])]
+    /// Set appearance style ("floating" auto-dock bar, "taskbar" edge-to-edge, or "dock" centered island)
+    #[arg(short, long, value_parser = ["floating", "taskbar", "dock"])]
     pub mode: Option<String>,
 
     /// Set screen border placement ("bottom", "top", "left", "right")
@@ -27,7 +27,7 @@ pub struct Cli {
     #[arg(short, long)]
     pub autohide: Option<bool>,
 
-    /// Set size preset ("small" = 1.0x/48px, "medium" = 1.5x/72px, "large" = 2.0x/96px)
+    /// Set size preset ("small", "medium", "large")
     #[arg(long = "panel-size", alias = "scale", value_parser = ["small", "medium", "large"])]
     pub panel_size: Option<String>,
 
@@ -39,7 +39,7 @@ pub struct Cli {
     #[arg(long)]
     pub apply: bool,
 
-    /// Reset configuration to default Windows-style bottom taskbar
+    /// Reset configuration to default Floating Bottom Bar
     #[arg(long)]
     pub reset: bool,
 

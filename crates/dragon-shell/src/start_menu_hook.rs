@@ -1,7 +1,7 @@
 //! Rollout Start Menu Wayland subsurface lifecycle, invisible keyboard-focus xdg_toplevel, and clicks.
 
 use crate::config::{
-    compute_panel_dimensions_ex, is_live_iso, BES_MODE_DOCK, BES_POS_BOTTOM, BES_POS_LEFT,
+    compute_panel_dimensions_full, is_live_iso, BES_MODE_DOCK, BES_POS_BOTTOM, BES_POS_LEFT,
     BES_POS_TOP,
 };
 use crate::ctx_menu_hook::close_desktop_ctx_menu;
@@ -10,7 +10,7 @@ use crate::menu::{
     hit_test_rollout_menu, MenuFocusPane, HIT_CAT_BASE, HIT_LOCK_SCREEN, HIT_OPEN_BES_STORE,
     HIT_POWER, HIT_SEARCH_BOX, HIT_SEARCH_CLEAR, MAX_VISIBLE_ROWS, MENU_H, MENU_W,
 };
-use crate::panel_sync::render_and_commit_panel_fast;
+use crate::panel_sync::{is_panel_auto_docked, render_and_commit_panel_fast};
 use crate::render::render_rollout_menu_surface;
 use crate::state::{state_ptr, InternalCairoGuard, ShellHookState, BES_REAL_MARSHAL_FLAGS};
 use crate::wl_call::{
@@ -294,7 +294,7 @@ pub(crate) unsafe fn toggle_rollout_start_menu(st: &mut ShellHookState) {
         st.menu_subsurface = sub;
     }
 
-    let dim = compute_panel_dimensions_ex(
+    let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
@@ -302,6 +302,7 @@ pub(crate) unsafe fn toggle_rollout_start_menu(st: &mut ShellHookState) {
         true,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),
+        is_panel_auto_docked(st),
     );
     match st.taskbar.position {
         BES_POS_BOTTOM => {

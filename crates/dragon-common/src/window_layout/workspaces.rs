@@ -84,7 +84,7 @@ impl Default for WorkspaceStateSnapshot {
     }
 }
 
-/// Live window metadata published by `libbesos-wm.so` for the taskbar & floating dock.
+/// Live window metadata published by `libdragon_wm.so` for the panel & floating dock.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TaskbarWindowEntry {
     pub dsurf_id: usize,
@@ -93,7 +93,13 @@ pub struct TaskbarWindowEntry {
     pub icon_stem: String,
     pub minimized: bool,
     pub active: bool,
+    pub maximized: bool,
     pub workspace: usize,
+}
+
+/// Returns `true` if any visible (non-minimized) window on the active workspace is maximized.
+pub fn has_visible_maximized_window(windows: &[TaskbarWindowEntry]) -> bool {
+    windows.iter().any(|w| w.maximized && !w.minimized)
 }
 
 /// One window entry inside the active `Alt+Tab` Window Switcher HUD for the current workspace.
@@ -218,10 +224,11 @@ pub fn serialize_taskbar_windows(entries: &[TaskbarWindowEntry]) -> String {
     for e in entries {
         let _ = write!(
             out,
-            "{}\t{}\t{}\t{}\t",
+            "{}\t{}\t{}\t{}\t{}\t",
             e.dsurf_id,
             i32::from(e.minimized),
             i32::from(e.active),
+            i32::from(e.maximized),
             e.workspace,
         );
         append_window_meta_tsv(&mut out, &e.icon_stem, &e.app_id, &e.title);
@@ -229,22 +236,20 @@ pub fn serialize_taskbar_windows(entries: &[TaskbarWindowEntry]) -> String {
     out
 }
 
-/// Parses the TSV window list written by `libbesos-wm.so`.
+/// Parses the TSV window list written by `libdragon_wm.so` (supports both 8-column format
+/// with `maximized` flag and legacy 7-column payloads).
 pub fn parse_taskbar_windows(raw: &str) -> Vec<TaskbarWindowEntry> {
     let mut out = Vec::new();
     for line in raw.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        let mut parts = line.splitn(7, '\t');
-        let (Some(id_s), Some(min_s), Some(act_s), Some(ws_s), Some(icon_s), Some(app_s)) = (
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-        ) else {
+        let cols: Vec<&str> = line.split('\t').collect();
+        let (id_s, min_s, act_s, max_s, ws_s, icon_s, app_s, title_s) = if cols.len() >= 8 {
+            (cols[0], cols[1], cols[2], Some(cols[3]), cols[4], cols[5], cols[6], cols[7])
+        } else if cols.len() >= 6 {
+            let title = cols.get(6).copied().unwrap_or("");
+            (cols[0], cols[1], cols[2], None, cols[3], cols[4], cols[5], title)
+        } else {
             continue;
         };
-        let title_s = parts.next().unwrap_or("");
         let Ok(dsurf_id) = id_s.parse::<usize>() else { continue };
         if dsurf_id == 0 {
             continue;
@@ -257,6 +262,7 @@ pub fn parse_taskbar_windows(raw: &str) -> Vec<TaskbarWindowEntry> {
             icon_stem,
             minimized: parse_bool_flag(min_s),
             active: parse_bool_flag(act_s),
+            maximized: max_s.is_some_and(parse_bool_flag),
             workspace: ws_s.parse().unwrap_or(0),
         });
     }

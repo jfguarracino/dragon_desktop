@@ -2,8 +2,8 @@
 
 use super::{
     resolve_wallpaper_path, BesBackgroundState, BesTaskbarState, BesThemeState, BES_MODE_DOCK,
-    BES_MODE_TASKBAR, BES_POS_BOTTOM, BES_POS_LEFT, BES_POS_RIGHT, BES_POS_TOP, BES_SIZE_LARGE,
-    BES_SIZE_MEDIUM, BES_SIZE_SMALL,
+    BES_MODE_FLOATING, BES_MODE_TASKBAR, BES_POS_BOTTOM, BES_POS_LEFT, BES_POS_RIGHT, BES_POS_TOP,
+    BES_SIZE_LARGE, BES_SIZE_MEDIUM, BES_SIZE_SMALL,
 };
 use dragon_common::config::{find_besos_config_file, parse_hex_rgb, parse_toml_kv};
 use dragon_common::display_ipc::{load_ui_scale, resolve_ui_scale_components};
@@ -34,7 +34,7 @@ pub fn load_shell_configs(
 
     let mut theme = BesThemeState::light_default();
     let mut bg = BesBackgroundState::dark_default();
-    let mut taskbar = BesTaskbarState::default_small_taskbar();
+    let mut taskbar = BesTaskbarState::default_floating_bar();
 
     if let Some((path, mt)) = tfile {
         *last_theme_mtime = mt;
@@ -118,10 +118,11 @@ fn apply_taskbar_toml(content: &str, taskbar: &mut BesTaskbarState) {
     for (k, v) in parse_toml_kv(content) {
         match k.as_str() {
             "mode" => {
-                taskbar.mode = if v.eq_ignore_ascii_case("dock") {
-                    BES_MODE_DOCK
-                } else {
-                    BES_MODE_TASKBAR
+                let low = v.trim().to_ascii_lowercase();
+                taskbar.mode = match low.as_str() {
+                    "dock" => BES_MODE_DOCK,
+                    "taskbar" => BES_MODE_TASKBAR,
+                    _ => BES_MODE_FLOATING,
                 };
             }
             "position" => {
@@ -157,6 +158,35 @@ fn apply_taskbar_toml(content: &str, taskbar: &mut BesTaskbarState) {
             "corner_radius" => taskbar.corner_radius = v.parse().unwrap_or(0),
             _ => {}
         }
+    }
+
+    if taskbar.mode == BES_MODE_FLOATING {
+        taskbar.size_preset = if let Some(p) = explicit_preset {
+            p
+        } else if parsed_size >= 68 {
+            BES_SIZE_LARGE
+        } else if parsed_size >= 50 {
+            BES_SIZE_MEDIUM
+        } else {
+            BES_SIZE_SMALL
+        };
+        if taskbar.size_preset == BES_SIZE_LARGE {
+            taskbar.scale = 1.5;
+            taskbar.size_px = if (64..=96).contains(&parsed_size) { parsed_size } else { 72 };
+            taskbar.icon_px = if parsed_icon >= 42 { parsed_icon } else { 52 };
+        } else if taskbar.size_preset == BES_SIZE_MEDIUM {
+            taskbar.scale = 1.25;
+            taskbar.size_px = if (50..68).contains(&parsed_size) { parsed_size } else { 56 };
+            taskbar.icon_px = if parsed_icon >= 32 { parsed_icon } else { 38 };
+        } else {
+            taskbar.scale = 1.0;
+            taskbar.size_px = if (34..50).contains(&parsed_size) { parsed_size } else { 42 };
+            taskbar.icon_px = if (22..=36).contains(&parsed_icon) { parsed_icon } else { 28 };
+        }
+        if taskbar.corner_radius <= 0 {
+            taskbar.corner_radius = 14;
+        }
+        return;
     }
 
     taskbar.size_preset = if let Some(p) = explicit_preset {

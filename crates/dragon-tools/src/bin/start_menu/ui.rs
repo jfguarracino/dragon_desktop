@@ -350,7 +350,9 @@ pub fn launch_launcher_window(mode: TaskbarMode, active_theme: &BesTheme) {
         );
 
         match mode {
-            TaskbarMode::Taskbar => build_taskbar_rollout_ui(window, active_theme),
+            TaskbarMode::FloatingBar | TaskbarMode::Taskbar => {
+                build_taskbar_rollout_ui(window, active_theme)
+            }
             TaskbarMode::Dock => build_dock_launchpad_ui(window, active_theme),
         }
 

@@ -6,12 +6,11 @@ mod loader;
 mod tests;
 
 pub use geometry::{
-    compute_panel_dimensions, compute_panel_dimensions_ex, compute_panel_dimensions_with_windows,
-    get_desktop_reserved_margins, get_panel_slot_rect, get_panel_slot_rect_ex,
-    get_panel_slot_rect_with_windows, hit_test_panel_slot, hit_test_panel_slot_ex,
-    hit_test_panel_slot_with_windows, is_in_dock_transparent_panel_bluetooth_tray,
-    is_in_dock_transparent_panel_network_tray, is_in_panel_bluetooth_tray,
-    is_in_panel_network_tray, is_in_trash_region,
+    compute_panel_dimensions, compute_panel_dimensions_full, get_desktop_reserved_margins,
+    get_panel_slot_rect, get_panel_slot_rect_full, hit_test_panel_slot, hit_test_panel_slot_full,
+    is_in_dock_transparent_panel_bluetooth_tray, is_in_dock_transparent_panel_network_tray,
+    is_in_panel_bluetooth_tray, is_in_panel_network_tray, is_in_trash_region,
+    workspace_pills_reserve,
 };
 pub use loader::load_shell_configs;
 
@@ -21,6 +20,7 @@ use std::path::Path;
 
 pub const BES_MODE_TASKBAR: i32 = 0;
 pub const BES_MODE_DOCK: i32 = 1;
+pub const BES_MODE_FLOATING: i32 = 2;
 
 pub const BES_POS_TOP: i32 = 0;
 pub const BES_POS_BOTTOM: i32 = 1;
@@ -127,6 +127,22 @@ pub struct BesTaskbarState {
 }
 
 impl BesTaskbarState {
+    /// Canonical Dragon default: Floating Bottom Bar (`42px` height, `28px` icons, `14px` radius),
+    /// auto-docking edge-to-edge whenever a window is maximized on the active workspace.
+    pub const fn default_floating_bar() -> Self {
+        Self {
+            mode: BES_MODE_FLOATING,
+            position: BES_POS_BOTTOM,
+            size_preset: BES_SIZE_SMALL,
+            auto_hide: false,
+            size_px: 42,
+            icon_px: 28,
+            corner_radius: 14,
+            opacity: 0.96,
+            scale: 1.0,
+        }
+    }
+
     pub const fn default_small_taskbar() -> Self {
         Self {
             mode: BES_MODE_TASKBAR,
@@ -139,6 +155,18 @@ impl BesTaskbarState {
             opacity: 0.95,
             scale: 1.0,
         }
+    }
+
+    /// Returns `true` for full-bar modes (`FloatingBar` and classic `Taskbar`), `false` for `Dock`.
+    #[inline]
+    pub const fn is_bar_mode(self) -> bool {
+        self.mode != BES_MODE_DOCK
+    }
+
+    /// Returns `true` when configured in Dragon's detached `FloatingBar` mode.
+    #[inline]
+    pub const fn is_floating_bar(self) -> bool {
+        self.mode == BES_MODE_FLOATING
     }
 }
 

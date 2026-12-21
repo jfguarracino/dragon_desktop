@@ -1,10 +1,4 @@
-//! ==============================================================================
-//! BesOS Taskbar & Dock Configuration Data Models (`model.rs`)
-//! ==============================================================================
-//!
-//! Encapsulates the visual paradigm (Windows-style Taskbar vs macOS-style Dock),
-//! screen border placement, dimensions, opacity, and persistence serialization.
-//! ==============================================================================
+//! Dragon Panel, Taskbar & Dock configuration data models.
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +6,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TaskbarMode {
-    /// Full-width edge-to-edge taskbar with traditional start menu, task list, and system tray.
+    /// Detached rounded bar (`42px` default, `8px` outer margin, `14px` radius) that
+    /// auto-docks edge-to-edge whenever a window is maximized on the active workspace.
+    #[serde(rename = "floating", alias = "floating_bar", alias = "floating-bar")]
+    FloatingBar,
+    /// Full-width edge-to-edge taskbar with start menu, task list, and system tray.
     Taskbar,
     /// Floating, rounded dock centered along the selected screen border.
     Dock,
@@ -21,8 +19,9 @@ pub enum TaskbarMode {
 impl std::fmt::Display for TaskbarMode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            TaskbarMode::Taskbar => write!(f, "Taskbar (Windows-Style)"),
-            TaskbarMode::Dock => write!(f, "Dock (macOS-Style)"),
+            TaskbarMode::FloatingBar => write!(f, "Floating Bar (Auto-Dock)"),
+            TaskbarMode::Taskbar => write!(f, "Taskbar (Classic Edge-to-Edge)"),
+            TaskbarMode::Dock => write!(f, "Dock (Centered Island)"),
         }
     }
 }
@@ -75,7 +74,7 @@ impl PanelSize {
         }
     }
 
-    /// Returns panel thickness in pixels (`48`, `72`, `96`).
+    /// Returns panel thickness in pixels for classic Taskbar/Dock (`48`, `72`, `96`).
     pub const fn panel_px(self) -> u32 {
         match self {
             PanelSize::Small => 48,
@@ -84,12 +83,32 @@ impl PanelSize {
         }
     }
 
-    /// Returns launcher icon size in pixels (`40`, `60`, `80`).
+    /// Returns launcher icon size in pixels for classic Taskbar/Dock (`40`, `60`, `80`).
     pub const fn icon_px(self) -> u32 {
         match self {
             PanelSize::Small => 40,
             PanelSize::Medium => 60,
             PanelSize::Large => 80,
+        }
+    }
+
+    /// Returns mode-aware panel thickness in pixels (`42/56/72` for FloatingBar, `48/72/96` otherwise).
+    pub const fn panel_px_for_mode(self, mode: TaskbarMode) -> u32 {
+        match (mode, self) {
+            (TaskbarMode::FloatingBar, PanelSize::Small) => 42,
+            (TaskbarMode::FloatingBar, PanelSize::Medium) => 56,
+            (TaskbarMode::FloatingBar, PanelSize::Large) => 72,
+            _ => self.panel_px(),
+        }
+    }
+
+    /// Returns mode-aware icon size in pixels (`28/38/52` for FloatingBar, `40/60/80` otherwise).
+    pub const fn icon_px_for_mode(self, mode: TaskbarMode) -> u32 {
+        match (mode, self) {
+            (TaskbarMode::FloatingBar, PanelSize::Small) => 28,
+            (TaskbarMode::FloatingBar, PanelSize::Medium) => 38,
+            (TaskbarMode::FloatingBar, PanelSize::Large) => 52,
+            _ => self.icon_px(),
         }
     }
 
@@ -159,19 +178,19 @@ pub struct TaskbarConfig {
 }
 
 fn default_size() -> u32 {
-    48
+    42
 }
 
 fn default_icon_size() -> u32 {
-    40
+    28
 }
 
 fn default_opacity() -> f64 {
-    0.95
+    0.96
 }
 
 fn default_corner_radius() -> u32 {
-    0
+    14
 }
 
 fn default_expand_to_edges() -> bool {
@@ -179,17 +198,18 @@ fn default_expand_to_edges() -> bool {
 }
 
 impl Default for TaskbarConfig {
-    /// Canonical default: Bottom-docked, Small (48px / 40px icons), edge-to-edge Windows-style taskbar
+    /// Canonical Dragon default: Floating Bottom Bar (`42px` height, `28px` icons, `14px` radius),
+    /// automatically docking edge-to-edge whenever a window is maximized.
     fn default() -> Self {
         Self {
-            mode: TaskbarMode::Taskbar,
+            mode: TaskbarMode::FloatingBar,
             position: ScreenBorder::Bottom,
             auto_hide: false,
             panel_size: PanelSize::Small,
-            size: 48,
-            icon_size: 40,
-            opacity: 0.95,
-            corner_radius: 0,
+            size: 42,
+            icon_size: 28,
+            opacity: 0.96,
+            corner_radius: 14,
             expand_to_edges: true,
             last_updated: None,
         }
@@ -198,13 +218,18 @@ impl Default for TaskbarConfig {
 
 impl TaskbarConfig {
     /// Switches the visual mode and applies the corresponding recommended geometry:
-    /// - `Taskbar`: `expand_to_edges = true`, `corner_radius = 0`, keeps active `panel_size`.
-    /// - `Dock`: `expand_to_edges = false`, `corner_radius = 18`, keeps active `panel_size`.
+    /// - `FloatingBar`: `expand_to_edges = true`, `corner_radius = 14`, `42/56/72px`.
+    /// - `Taskbar`: `expand_to_edges = true`, `corner_radius = 0`, `48/72/96px`.
+    /// - `Dock`: `expand_to_edges = false`, `corner_radius = 18`, `48/72/96px`.
     pub fn set_mode(&mut self, mode: TaskbarMode) {
         self.mode = mode;
-        self.size = self.panel_size.panel_px();
-        self.icon_size = self.panel_size.icon_px();
+        self.size = self.panel_size.panel_px_for_mode(mode);
+        self.icon_size = self.panel_size.icon_px_for_mode(mode);
         match mode {
+            TaskbarMode::FloatingBar => {
+                self.expand_to_edges = true;
+                self.corner_radius = 14;
+            }
             TaskbarMode::Taskbar => {
                 self.expand_to_edges = true;
                 self.corner_radius = 0;
@@ -219,8 +244,8 @@ impl TaskbarConfig {
     /// Updates panel thickness and launcher icon dimensions from a canonical size preset.
     pub fn set_panel_size(&mut self, panel_size: PanelSize) {
         self.panel_size = panel_size;
-        self.size = panel_size.panel_px();
-        self.icon_size = panel_size.icon_px();
+        self.size = panel_size.panel_px_for_mode(self.mode);
+        self.icon_size = panel_size.icon_px_for_mode(self.mode);
     }
 
     /// Applies an explicit pixel size (clamped cleanly) and derives matching icon dimensions.
@@ -228,6 +253,11 @@ impl TaskbarConfig {
         let clamped = px.clamp(32, 96);
         self.panel_size = PanelSize::from_pixels(clamped);
         self.size = clamped;
-        self.icon_size = ((clamped as f64) * (40.0 / 48.0)).round() as u32;
+        let ratio = if self.mode == TaskbarMode::FloatingBar {
+            28.0 / 42.0
+        } else {
+            40.0 / 48.0
+        };
+        self.icon_size = ((clamped as f64) * ratio).round() as u32;
     }
 }

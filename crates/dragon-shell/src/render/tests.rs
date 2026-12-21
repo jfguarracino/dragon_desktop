@@ -255,3 +255,126 @@ fn test_draw_desktop_overlays_scales_icons_at_hidpi_2x() {
         api.surface_destroy.unwrap()(surf);
     }
 }
+
+#[test]
+fn test_floating_bar_auto_docks_and_renders_morphing_workspace_pills() {
+    use crate::config::compute_panel_dimensions_full;
+    use dragon_common::window_layout::{
+        TaskbarWindowEntry, WorkspaceEventKind, WorkspaceStateSnapshot, WorkspaceWindowSnapshot,
+    };
+
+    unsafe {
+        let Some(api) = load_cairo_api() else {
+            return;
+        };
+        let mut wp_api = WallpaperImageApi::empty();
+        let theme = BesThemeState::light_default();
+        let taskbar = BesTaskbarState::default_floating_bar();
+        let status = LiveStatus::default_offline();
+        let ws = WorkspaceStateSnapshot {
+            current_workspace: 0,
+            num_workspaces: 4,
+            event_seq: 1,
+            event_kind: WorkspaceEventKind::Sync,
+            from_workspace: 0,
+            slide_dir: 0,
+            output_width: 1280,
+            output_height: 800,
+            windows: vec![WorkspaceWindowSnapshot {
+                dsurf_id: 101,
+                workspace: 2,
+                minimized: false,
+                active: false,
+                x: 40,
+                y: 40,
+                width: 600,
+                height: 400,
+                icon_stem: "icon-terminal".to_string(),
+                app_id: "dragon-terminal".to_string(),
+                title: "Terminal".to_string(),
+            }],
+        };
+
+        // 1. Floating state (no maximized window): detached 8px outer margin + 14px corners.
+        let dim_fl = compute_panel_dimensions_full(&taskbar, 1280, 800, false, false, 0, 0, false);
+        let stride_fl = dim_fl.pw * 4;
+        let mut buf_fl = vec![0u8; (stride_fl * dim_fl.ph) as usize];
+        let layout_fl = render_panel_buffer(
+            &api, &mut wp_api, buf_fl.as_mut_ptr(), stride_fl, dim_fl, 1, 1280, 800,
+            &theme, AronnaxIconColor::Default, &taskbar, false, status, -1, false, false,
+            &[], &[], 0, &ws, None,
+        );
+        let alpha_fl = |x: i32, y: i32| buf_fl[(y * stride_fl + x * 4 + 3) as usize];
+        assert_eq!(alpha_fl(0, 48), 0, "floating outer margin corner must remain transparent");
+        assert!(alpha_fl(640, 21) > 220, "floating bar body must be painted");
+
+        assert_eq!(layout_fl.ws_pills.len(), 4);
+        let (id0, x0_a, y0_a, x1_a, y1_a) = layout_fl.ws_pills[0];
+        let (id1, x0_b, _, x1_b, _) = layout_fl.ws_pills[1];
+        assert_eq!(id0, 0);
+        assert_eq!(id1, 1);
+        assert!(
+            (x1_a - x0_a) > (x1_b - x0_b) + 8.0,
+            "active workspace capsule must be elongated compared to inactive dots"
+        );
+        assert_eq!(
+            hit_test_workspace_pill(&layout_fl.ws_pills, ((x0_a + x1_a) * 0.5) as i32, ((y0_a + y1_a) * 0.5) as i32),
+            Some(0)
+        );
+        assert_eq!(occupied_workspace_mask(&ws), 1u32 << 2);
+        assert_eq!(step_workspace_index(0, 4, -1), 0);
+        assert_eq!(step_workspace_index(0, 4, 1), 1);
+        assert_eq!(step_workspace_index(3, 4, 1), 3);
+
+        // 2. Auto-docked state (maximized window active): flush edge-to-edge, 0px outer margin.
+        let windows = vec![
+            TaskbarWindowEntry {
+                dsurf_id: 201,
+                title: "Dragon Terminal".to_string(),
+                app_id: "dragon-terminal".to_string(),
+                icon_stem: "icon-terminal".to_string(),
+                minimized: false,
+                active: true,
+                maximized: true,
+                workspace: 0,
+            },
+            TaskbarWindowEntry {
+                dsurf_id: 202,
+                title: "Aronnax".to_string(),
+                app_id: "aronnax".to_string(),
+                icon_stem: "icon-aronnax".to_string(),
+                minimized: false,
+                active: false,
+                maximized: false,
+                workspace: 0,
+            },
+        ];
+        let dim_dk = compute_panel_dimensions_full(&taskbar, 1280, 800, false, false, 0, 2, true);
+        assert_eq!(dim_dk, crate::config::PanelDimensions { pw: 1280, ph: 42, px: 0, py: 0, dw: 1280, dh: 42 });
+        let stride_dk = dim_dk.pw * 4;
+        let mut buf_dk = vec![0u8; (stride_dk * dim_dk.ph) as usize];
+        let layout_dk = render_panel_buffer(
+            &api, &mut wp_api, buf_dk.as_mut_ptr(), stride_dk, dim_dk, 1, 1280, 800,
+            &theme, AronnaxIconColor::Default, &taskbar, true, status, -1, false, false,
+            &[], &windows, 0, &ws, None,
+        );
+        let px_dk = |x: i32, y: i32| {
+            let off = (y * stride_dk + x * 4) as usize;
+            (buf_dk[off + 2], buf_dk[off + 1], buf_dk[off], buf_dk[off + 3])
+        };
+        assert!(px_dk(0, 41).3 > 220, "auto-docked bar must reach flush screen corner");
+        assert_eq!(layout_dk.windows.len(), 2);
+
+        // Active window bottom center carries Pine-Teal accent bar (#014D4E).
+        let (_, ax0, ay0, ax1, ay1) = layout_dk.windows[0];
+        let (ar, ag, ab, _) = px_dk(((ax0 + ax1) * 0.5) as i32, (ay1 - 2.0) as i32);
+        assert!(ag > ar + 40 && ab > ar + 40, "expected teal active underline, got rgb=({ar},{ag},{ab})");
+
+        // Unfocused window top edge has NO rectangular outline stroke (matches bar background).
+        let (_, ux0, uy0, ux1, _) = layout_dk.windows[1];
+        let bg_sample = px_dk(640, 21);
+        let un_top = px_dk(((ux0 + ux1) * 0.5) as i32, uy0.round() as i32);
+        assert_eq!(un_top, bg_sample, "unfocused taskbar item must be borderless with no box stroke");
+        let _ = ay0;
+    }
+}

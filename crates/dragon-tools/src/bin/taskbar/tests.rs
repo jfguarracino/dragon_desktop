@@ -8,13 +8,13 @@ use dragon_ui::taskbar_config::{
 #[test]
 fn test_default_config() {
     let config = TaskbarConfig::default();
-    assert_eq!(config.mode, TaskbarMode::Taskbar);
+    assert_eq!(config.mode, TaskbarMode::FloatingBar);
     assert_eq!(config.position, ScreenBorder::Bottom);
     assert!(!config.auto_hide);
     assert_eq!(config.panel_size, PanelSize::Small);
-    assert_eq!(config.size, 48);
-    assert_eq!(config.icon_size, 40);
-    assert_eq!(config.corner_radius, 0);
+    assert_eq!(config.size, 42);
+    assert_eq!(config.icon_size, 28);
+    assert_eq!(config.corner_radius, 14);
     assert!(config.expand_to_edges);
 }
 
@@ -42,22 +42,35 @@ fn test_mode_switching_presets() {
     assert_eq!(config.corner_radius, 0);
     assert_eq!(config.size, 96);
     assert_eq!(config.icon_size, 80);
+
+    config.set_mode(TaskbarMode::FloatingBar);
+    assert_eq!(config.mode, TaskbarMode::FloatingBar);
+    assert!(config.expand_to_edges);
+    assert_eq!(config.corner_radius, 14);
+    assert_eq!(config.size, 72);
+    assert_eq!(config.icon_size, 52);
 }
 
 #[test]
-fn test_bes_ron_generation_taskbar_bottom() {
-    let config = TaskbarConfig::default();
-    let ron = generate_bes_panel_ron(&config);
+fn test_bes_ron_generation_floating_and_taskbar_bottom() {
+    let floating = TaskbarConfig::default();
+    let ron_fl = generate_bes_panel_ron(&floating);
+    assert!(ron_fl.contains("position: Bottom,"));
+    assert!(ron_fl.contains("size: 42,"));
+    assert!(ron_fl.contains("icon_size: 28,"));
+    assert!(ron_fl.contains("status_panel: \"End\","));
+    assert!(ron_fl.contains("expand_to_edges: true,"));
+    assert!(ron_fl.contains("corner_radius: 14,"));
+    assert!(ron_fl.contains("autohide: None,"));
+    assert!(ron_fl.contains("anchor: Start,"));
+    assert!(ron_fl.contains("anchor: End,"));
 
-    assert!(ron.contains("position: Bottom,"));
-    assert!(ron.contains("size: 48,"));
-    assert!(ron.contains("icon_size: 40,"));
-    assert!(ron.contains("status_panel: \"End\","));
-    assert!(ron.contains("expand_to_edges: true,"));
-    assert!(ron.contains("corner_radius: 0,"));
-    assert!(ron.contains("autohide: None,"));
-    assert!(ron.contains("anchor: Start,"));
-    assert!(ron.contains("anchor: End,"));
+    let mut classic = TaskbarConfig::default();
+    classic.set_mode(TaskbarMode::Taskbar);
+    let ron_tb = generate_bes_panel_ron(&classic);
+    assert!(ron_tb.contains("size: 48,"));
+    assert!(ron_tb.contains("icon_size: 40,"));
+    assert!(ron_tb.contains("corner_radius: 0,"));
 }
 
 #[test]
@@ -143,12 +156,12 @@ fn test_taskbar_session_preview_apply_and_cancel_revert() {
     session.draft.set_panel_size(PanelSize::Medium);
     session.draft.auto_hide = true;
     assert!(session.has_unapplied_changes());
-    assert_eq!(session.committed.mode, TaskbarMode::Taskbar);
+    assert_eq!(session.committed.mode, TaskbarMode::FloatingBar);
     assert_eq!(session.committed.position, ScreenBorder::Bottom);
 
     // Cancel reverts cleanly back to committed state
     let reverted = session.revert_to_committed();
-    assert_eq!(reverted.mode, TaskbarMode::Taskbar);
+    assert_eq!(reverted.mode, TaskbarMode::FloatingBar);
     assert_eq!(reverted.position, ScreenBorder::Bottom);
     assert!(!reverted.auto_hide);
     assert!(!session.has_unapplied_changes());

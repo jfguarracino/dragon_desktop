@@ -50,3 +50,28 @@ Chronological engineering record for the standalone **Dragon Desktop** repositor
   - `./scripts/verify-dragon.sh --offline`: All `.rs` and shell scripts strictly `< 500` lines, `bash -n` / `sh -n` clean, `cargo clippy --workspace --all-targets -- -D warnings` (**0 warnings**), `cargo test --workspace` (**229 passed, 0 failed**), release C-ABI exports verified (`nm -D`).
   - Release smoke-tested `dragon-appearance --set dragon-dark`, `--active-border true`, `--glass true`, and `--status` inside an isolated `XDG_CURRENT_DESKTOP=Dragon` environment, confirming live `gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` generation.
   - `BesOS` and `Aronnax` remain untouched in Milestone 2.
+
+---
+
+### [2026-12-21] Milestone 3: Floating Bottom Panel (Auto-Dock on Maximize), Morphing Workspace Pills & Borderless Task Items
+- **Design Intent**: Replace the legacy edge-clamped taskbar slab and boxed window buttons with Dragon's modern `42px` Floating Bottom Bar (`8px` margin, `14px` radius, soft shadow & `1px` top specular rim) that automatically flattens flush edge-to-edge whenever a visible window is maximized, alongside interactive morphing `[ ━━ • • • ]` workspace pills and borderless taskbar items with a `3px` teal focus bar — while keeping Classic `Taskbar` and `Dock` modes fully intact.
+- **Implementation Highlights**:
+  - **WM -> Shell Maximize Detection (`crates/dragon-common/src/window_layout/{workspaces.rs, geometry.rs}`, `crates/dragon-wm/src/{windows.rs, views.rs, tiling.rs, desktop_hooks.rs}`)**:
+    - Added `maximized: bool` to `TaskbarWindowEntry` with backwards-compatible 8-column / legacy 7-column TSV serialization and `has_visible_maximized_window()`.
+    - Populated `maximized` in `dragon-wm::windows::publish_taskbar_windows()` and ensured `restore_window_floating()` republishes immediately so unmaximizing via shortcut or drag re-floats the bar.
+    - Added `parse_panel_reserve_toml()` & `load_panel_reserve_ex(docked_for_maximized)` so non-maximized tiled windows reserve `50px` (`42px + 8px` floating margin) while maximized windows (`AnchorZone::Maximize` and native `wrapped_maximized_requested`) span flush down to the auto-docked `42px` bar.
+  - **Floating Panel Mode & Auto-Dock Geometry (`crates/dragon-ui/src/taskbar_config/{model.rs, panel.rs}`, `crates/dragon-shell/src/{config.rs, config/loader.rs, config/geometry.rs, panel_sync.rs, render/panel.rs}`)**:
+    - Added `TaskbarMode::FloatingBar` (`"floating"`, `42/56/72px`, `28/38/52px` icons, `14px` corner radius) as the canonical default across `dragon-ui`, `dragon-shell`, `dragon-panel`, and regenerated `layout/panel.ron`.
+    - Implemented floating vs. auto-docked Wayland surface bounds, transparent click-through outer margin regions via `surface_apply_regions`, soft layered Cairo drop shadow, and `1px` top specular highlight in `render/panel.rs`.
+    - Removed 140+ lines of dead telescoping `*_with_windows` / `*_ex` geometry wrappers in `config/geometry.rs`.
+  - **Morphing Workspace Pills (`crates/dragon-shell/src/render/panel_workspaces.rs`, `pointer_button.rs`, `pointer_motion.rs`, `wl_listeners.rs`)**:
+    - Created a cohesive `panel_workspaces.rs` module rendering the active workspace as an elongated Pine/Mint-Teal capsule (`22x7px`), occupied inactive workspaces as tinted dots, and empty workspaces as subtle dots right beside the Start button (both horizontal and vertical bars).
+    - Wired left-click switching (`workspace N`), active-pill / middle-click Workspace Overview toggle (`workspace-overview`), hover repainting, scroll-wheel workspace stepping, and pre-panel workspace state synchronization on `SIGUSR1`.
+  - **Borderless Taskbar Items (`crates/dragon-shell/src/render/panel_windows.rs`, `render/panel.rs`)**:
+    - Removed rectangular box strokes from running window items and pinned/Start slot hovers; focused windows render a subtle tonal pill fill + crisp `3px` rounded teal bottom indicator bar, running unfocused windows show a compact accent dot, and minimized windows show a subtle muted dot.
+  - **`dragon-panel` & `dragon-start-menu` 3-Mode Support (`crates/dragon-tools/src/bin/{taskbar/, start_menu/}`)**:
+    - Added the **Floating Bar (Auto-Dock)** option in `dragon-panel` CLI (`--mode floating|taskbar|dock`) and GTK3 preview studio, updated `dragon-start-menu` for `TaskbarMode::FloatingBar`, and unified `taskbar/config.rs` onto `dragon_common::paths::{user_config_dir, is_dragon_session_active}`.
+- **Verification**:
+  - `./scripts/verify-dragon.sh --offline`: All `.rs` and shell scripts strictly `< 500` lines, `bash -n` / `sh -n` clean, `cargo clippy --workspace --all-targets -- -D warnings` (**0 warnings**), `cargo test --workspace` (**230 passed, 0 failed**, including real Cairo pixel assertions for floating transparent margin, flush edge-to-edge auto-dock, elongated active workspace pill, and borderless taskbar items).
+  - Release workspace build (`cargo build --release --workspace --offline`) + C-ABI `nm -D` checks passed; isolated release smoke test of `dragon-panel` verified live `taskbar.toml` & `panel.ron` sync across `floating`, `taskbar`, and `dock` modes.
+  - `BesOS` and `Aronnax` remain untouched in Milestone 3.

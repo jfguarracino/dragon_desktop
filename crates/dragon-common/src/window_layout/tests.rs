@@ -180,6 +180,7 @@ fn test_step_anchor_zone_and_ipc_command_parsing() {
             icon_stem: "icon-aronnax".to_string(),
             minimized: true,
             active: false,
+            maximized: true,
             workspace: 0,
         },
         TaskbarWindowEntry {
@@ -189,11 +190,36 @@ fn test_step_anchor_zone_and_ipc_command_parsing() {
             icon_stem: "icon-terminal".to_string(),
             minimized: false,
             active: true,
+            maximized: false,
             workspace: 0,
         },
     ];
     let raw = serialize_taskbar_windows(&sample);
     assert_eq!(parse_taskbar_windows(&raw), sample);
+    assert!(
+        !has_visible_maximized_window(&sample),
+        "minimized maximized window must not trigger panel auto-dock"
+    );
+
+    let mut visible_max = sample.clone();
+    visible_max[1].maximized = true;
+    assert!(has_visible_maximized_window(&visible_max));
+
+    // Legacy 7-column TSV without maximized column parses cleanly with maximized = false.
+    let legacy = "3003\t0\t1\t0\ticon-terminal\tweston-terminal\tLegacy Term\n";
+    let parsed_legacy = parse_taskbar_windows(legacy);
+    assert_eq!(parsed_legacy.len(), 1);
+    assert_eq!(parsed_legacy[0].dsurf_id, 3003);
+    assert!(!parsed_legacy[0].maximized);
+    assert_eq!(parsed_legacy[0].title, "Legacy Term");
+
+    // Floating Bar reserves bar + 8px margin when floating, and collapses to bar when docked.
+    let fl_toml = "mode = \"floating\"\nposition = \"bottom\"\npanel_size = \"small\"\nsize = 42\n";
+    assert_eq!(parse_panel_reserve_toml(fl_toml, false).bottom, 50);
+    assert_eq!(parse_panel_reserve_toml(fl_toml, true).bottom, 42);
+    let tb_toml = "mode = \"taskbar\"\nposition = \"bottom\"\npanel_size = \"small\"\nsize = 48\n";
+    assert_eq!(parse_panel_reserve_toml(tb_toml, false).bottom, 48);
+    assert_eq!(parse_panel_reserve_toml(tb_toml, true).bottom, 48);
 }
 
 #[test]

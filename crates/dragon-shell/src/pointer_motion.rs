@@ -1,6 +1,6 @@
 //! Wayland `wl_pointer` enter, leave, motion, and scroll-axis listener wrappers.
 
-use crate::config::hit_test_panel_slot_ex;
+use crate::config::hit_test_panel_slot_full;
 use crate::ctx_menu_hook::{
     render_and_commit_ctx_submenu, render_and_commit_desktop_ctx_menu, sync_ctx_hover_submenu,
 };
@@ -9,7 +9,10 @@ use crate::desktop_drag::update_desktop_drag;
 use crate::dnd_source::begin_wayland_desktop_drag;
 use crate::dnd_target::handle_pending_dnd_file;
 use crate::menu::{hit_test_ctx_layout, CTX_HIT_NONE, MAX_VISIBLE_ROWS};
-use crate::panel_sync::{hit_test_window_slot, render_and_commit_panel_fast};
+use crate::panel_sync::{
+    hit_test_window_slot, is_panel_auto_docked, render_and_commit_panel_fast,
+};
+use crate::render::{hit_test_workspace_pill, point_in_rect, step_workspace_index};
 use crate::start_menu_hook::{render_and_commit_menu, rollout_hit_for_cursor};
 use crate::state::state_ptr;
 use crate::wl_call::{apply_saved_cursor, flush_wl_display};
@@ -81,7 +84,7 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
 
     if !st.panel_surface.is_null() && surface == st.panel_surface {
         st.pointer_on_panel = true;
-        st.hover_panel_slot = hit_test_panel_slot_ex(
+        st.hover_panel_slot = hit_test_panel_slot_full(
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
@@ -89,10 +92,13 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
+            is_panel_auto_docked(st),
+            st.ws_state.num_workspaces,
             st.cur_x,
             st.cur_y,
         );
         st.hover_window_dsurf = hit_test_window_slot(st, st.cur_x, st.cur_y);
+        st.ws_pills.hover_ws = hit_test_workspace_pill(&st.ws_pills.rects, st.cur_x, st.cur_y);
         render_and_commit_panel_fast(st);
         flush_wl_display(st);
         if apply_saved_cursor(st, pointer, serial) {
@@ -174,6 +180,8 @@ pub(crate) unsafe extern "C" fn my_pointer_leave(
         st.pointer_on_panel = false;
         st.hover_panel_slot = -1;
         st.hover_window_dsurf = 0;
+        st.ws_pills.hover_ws = None;
+        st.ws_pills.scroll_accum = 0;
         render_and_commit_panel_fast(st);
         flush_wl_display(st);
         return;
@@ -270,7 +278,7 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
     }
 
     if !st.panel_surface.is_null() && st.active_surface == st.panel_surface {
-        let ns = hit_test_panel_slot_ex(
+        let ns = hit_test_panel_slot_full(
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
@@ -278,13 +286,17 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
+            is_panel_auto_docked(st),
+            st.ws_state.num_workspaces,
             st.cur_x,
             st.cur_y,
         );
         let nw = hit_test_window_slot(st, st.cur_x, st.cur_y);
-        if ns != st.hover_panel_slot || nw != st.hover_window_dsurf {
+        let nws = hit_test_workspace_pill(&st.ws_pills.rects, st.cur_x, st.cur_y);
+        if ns != st.hover_panel_slot || nw != st.hover_window_dsurf || nws != st.ws_pills.hover_ws {
             st.hover_panel_slot = ns;
             st.hover_window_dsurf = nw;
+            st.ws_pills.hover_ws = nws;
             render_and_commit_panel_fast(st);
             flush_wl_display(st);
         }
@@ -371,6 +383,28 @@ pub(crate) unsafe extern "C" fn my_pointer_axis(
                 st.menu_hover_idx = rollout_hit_for_cursor(st);
                 render_and_commit_menu(st);
             }
+        }
+        return;
+    }
+
+    if !st.panel_surface.is_null()
+        && st.active_surface == st.panel_surface
+        && axis == 0
+        && point_in_rect(st.ws_pills.strip_rect, st.cur_x, st.cur_y)
+    {
+        st.ws_pills.scroll_accum += value;
+        let num = st.ws_state.num_workspaces.max(1);
+        let mut target = st.ws_state.current_workspace.min(num - 1);
+        while st.ws_pills.scroll_accum >= 1024 {
+            st.ws_pills.scroll_accum -= 1024;
+            target = step_workspace_index(target, num, 1);
+        }
+        while st.ws_pills.scroll_accum <= -1024 {
+            st.ws_pills.scroll_accum += 1024;
+            target = step_workspace_index(target, num, -1);
+        }
+        if target != st.ws_state.current_workspace {
+            let _ = send_wm_command(&format!("workspace {}", target));
         }
         return;
     }

@@ -50,6 +50,10 @@ fn main() -> anyhow::Result<()> {
 
     if let Some(ref mode_str) = cli.mode {
         match mode_str.to_lowercase().as_str() {
+            "floating" => {
+                config.set_mode(TaskbarMode::FloatingBar);
+                modified = true;
+            }
             "taskbar" => {
                 config.set_mode(TaskbarMode::Taskbar);
                 modified = true;
@@ -105,20 +109,24 @@ fn main() -> anyhow::Result<()> {
 
     // Status display requested
     if cli.status {
-        println!("================================================================================");
-        println!("                        BesOS Taskbar & Dock Status                             ");
-        println!("================================================================================");
-        println!("  • Appearance Mode:     {}", config.mode);
-        println!("  • Screen Border:       {}", config.position);
-        println!("  • Visibility:          {}", if config.auto_hide { "Auto-hide" } else { "Always Visible" });
-        println!("  • Size Preset:         {}", config.panel_size);
-        println!("  • Thickness:           {} px", config.size);
-        println!("  • Icon Size:           {} px", config.icon_size);
-        println!("  • Corner Radius:       {} px", config.corner_radius);
-        println!("  • Edge-to-Edge:        {}", if config.expand_to_edges { "Yes" } else { "No (Floating Dock)" });
-        println!("  • Config File:         {}", get_config_path().display());
-        println!("  • Active Panel RON:    {}", get_bes_panel_path().display());
-        println!("================================================================================");
+        println!("Dragon Panel Status:");
+        println!("  Mode:             {}", config.mode);
+        println!("  Screen Border:    {}", config.position);
+        println!("  Visibility:       {}", if config.auto_hide { "Auto-hide" } else { "Always Visible" });
+        println!("  Size Preset:      {}", config.panel_size);
+        println!("  Thickness:        {} px", config.size);
+        println!("  Icon Size:        {} px", config.icon_size);
+        println!("  Corner Radius:    {} px", config.corner_radius);
+        println!(
+            "  Span Mode:        {}",
+            match config.mode {
+                TaskbarMode::FloatingBar => "Floating (Auto-Docks on Maximize)",
+                TaskbarMode::Taskbar => "Edge-to-Edge",
+                TaskbarMode::Dock => "Centered Floating Island",
+            }
+        );
+        println!("  Config File:      {}", get_config_path().display());
+        println!("  Active Panel RON: {}", get_bes_panel_path().display());
         return Ok(());
     }
 

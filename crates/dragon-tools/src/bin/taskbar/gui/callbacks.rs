@@ -24,10 +24,10 @@ unsafe fn apply_toggle_edit(button: *mut c_void, edit: impl FnOnce(&mut TaskbarC
 }
 
 pub(super) unsafe extern "C" fn on_mode_toggled(button: *mut c_void, data: *mut c_void) {
-    let mode = if data as usize == 1 {
-        TaskbarMode::Dock
-    } else {
-        TaskbarMode::Taskbar
+    let mode = match data as usize {
+        1 => TaskbarMode::Taskbar,
+        2 => TaskbarMode::Dock,
+        _ => TaskbarMode::FloatingBar,
     };
     apply_toggle_edit(button, |cfg| cfg.set_mode(mode));
 }

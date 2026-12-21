@@ -1,15 +1,37 @@
 use super::*;
 
 #[test]
-fn test_taskbar_and_dock_dimensions() {
+fn test_taskbar_floating_and_dock_dimensions() {
+    let fl = BesTaskbarState::default_floating_bar();
+    let d_fl = compute_panel_dimensions_full(&fl, 1280, 800, false, false, 2, 0, false);
+    assert_eq!(d_fl, PanelDimensions { pw: 1280, ph: 50, px: 8, py: 0, dw: 1264, dh: 42 });
+    let d_docked = compute_panel_dimensions_full(&fl, 1280, 800, false, false, 2, 0, true);
+    assert_eq!(d_docked, PanelDimensions { pw: 1280, ph: 42, px: 0, py: 0, dw: 1280, dh: 42 });
+    assert_eq!(get_desktop_reserved_margins(&fl), (0, 50, 0, 0));
+
+    let mut fl_top = fl;
+    fl_top.position = BES_POS_TOP;
+    assert_eq!(
+        compute_panel_dimensions_full(&fl_top, 1280, 800, false, false, 2, 0, false),
+        PanelDimensions { pw: 1280, ph: 50, px: 8, py: 8, dw: 1264, dh: 42 }
+    );
+
     let tb = BesTaskbarState::default_small_taskbar();
     let d = compute_panel_dimensions(&tb, 1280, 800, false, false);
     assert_eq!(d.pw, 1280);
     assert_eq!(d.ph, 48);
     assert_eq!(d.px, 0);
 
+    // Workspace pills reserve space strictly between slot 0 (Start) and slot 1 (first pinned app).
+    let ws_res = workspace_pills_reserve(&fl, 4);
+    assert!(ws_res > 70.0);
+    let (s0x, _, s0w, _) = get_panel_slot_rect(&fl, 1280, 800, false, false, 0);
+    let (s1x, _, _, _) = get_panel_slot_rect(&fl, 1280, 800, false, false, 1);
+    assert!((s1x - (s0x + s0w) - ws_res).abs() < 0.01);
+
     let mut dock = tb;
     dock.mode = BES_MODE_DOCK;
+    assert_eq!(workspace_pills_reserve(&dock, 4), 0.0);
     dock.scale = 1.5;
     dock.size_px = 72;
     dock.icon_px = 60;
@@ -75,10 +97,14 @@ fn test_shell_configs_default_light_theme_and_dark_background() {
     std::env::set_var("HOME", &tmp);
     std::env::set_var("BESOS_CONFIG_DIR", &tmp);
 
-    let (theme, bg, _) = load_shell_configs(true, &mut lt, &mut lb, &mut lk).unwrap();
+    let (theme, bg, taskbar) = load_shell_configs(true, &mut lt, &mut lb, &mut lk).unwrap();
     assert_eq!(theme.id, "solid-light");
     assert!(!theme.is_glass);
     assert!(theme.window_bg.luma() > 140.0);
+    assert_eq!(taskbar.mode, BES_MODE_FLOATING);
+    assert_eq!(taskbar.size_px, 42);
+    assert_eq!(taskbar.icon_px, 28);
+    assert_eq!(taskbar.corner_radius, 14);
     assert_eq!(
         bg.wallpaper_path,
         "/usr/share/backgrounds/besos/besos-wallpaper-dark.svg"

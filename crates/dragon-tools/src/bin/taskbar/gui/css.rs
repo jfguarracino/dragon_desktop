@@ -36,8 +36,8 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             theme.menu_color.as_str(),
             theme.taskbar_color.as_str(),
             theme.window_border.as_str(),
-            if is_dark { "#23282F" } else { "#DFE2EA" },
-            if is_dark { "#3C4450" } else { "#CFD4DF" },
+            if is_dark { "#1A1F26" } else { "#E7ECF2" },
+            if is_dark { "#353E4D" } else { "#DCE3EC" },
         )
     };
     let win_fg = if is_glass {
@@ -125,6 +125,22 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             border: 1px solid {border};
             min-height: 138px;
         }}
+        .preview-floating-horizontal {{
+            background-color: {task_bg};
+            color: {task_fg};
+            border: 1px solid {accent};
+            border-radius: 12px;
+            padding: 2px 12px;
+            margin: 5px 10px;
+        }}
+        .preview-floating-vertical {{
+            background-color: {task_bg};
+            color: {task_fg};
+            border: 1px solid {accent};
+            border-radius: 12px;
+            padding: 8px 4px;
+            margin: 10px 5px;
+        }}
         .preview-taskbar-horizontal {{
             background-color: {task_bg};
             color: {task_fg};
@@ -153,16 +169,22 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             padding: 12px 4px;
             margin: 18px 5px;
         }}
+        .preview-floating-horizontal.preview-size-small,
         .preview-taskbar-horizontal.preview-size-small,
         .preview-dock-horizontal.preview-size-small {{ min-height: 22px; }}
+        .preview-floating-horizontal.preview-size-medium,
         .preview-taskbar-horizontal.preview-size-medium,
         .preview-dock-horizontal.preview-size-medium {{ min-height: 30px; }}
+        .preview-floating-horizontal.preview-size-large,
         .preview-taskbar-horizontal.preview-size-large,
         .preview-dock-horizontal.preview-size-large {{ min-height: 38px; }}
+        .preview-floating-vertical.preview-size-small,
         .preview-taskbar-vertical.preview-size-small,
         .preview-dock-vertical.preview-size-small {{ min-width: 24px; }}
+        .preview-floating-vertical.preview-size-medium,
         .preview-taskbar-vertical.preview-size-medium,
         .preview-dock-vertical.preview-size-medium {{ min-width: 34px; }}
+        .preview-floating-vertical.preview-size-large,
         .preview-taskbar-vertical.preview-size-large,
         .preview-dock-vertical.preview-size-large {{ min-width: 44px; }}
         .preview-status-pill {{

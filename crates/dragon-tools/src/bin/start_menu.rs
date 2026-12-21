@@ -42,8 +42,8 @@ use ui::launch_launcher_window;
     about = "BesOS Adaptive Launcher: Rollout category menu in Taskbar mode, Launchpad overview with category side pane in Dock mode"
 )]
 struct Cli {
-    /// Launcher presentation style ("taskbar" or "dock"); defaults to active taskbar configuration
-    #[arg(short, long, value_parser = ["taskbar", "dock"])]
+    /// Launcher presentation style ("floating", "taskbar", or "dock"); defaults to active panel config
+    #[arg(short, long, value_parser = ["floating", "taskbar", "dock"])]
     mode: Option<String>,
 
     /// Toggle an already-running launcher instance cleanly
@@ -95,6 +95,7 @@ fn main() {
     }
 
     let mode = match cli.mode.as_deref() {
+        Some("floating") => TaskbarMode::FloatingBar,
         Some("dock") => TaskbarMode::Dock,
         Some("taskbar") => TaskbarMode::Taskbar,
         _ => load_taskbar_config_from_disk().mode,
