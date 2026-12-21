@@ -1,0 +1,80 @@
+# Maintainer: Dragon Desktop Contributors <maintainers@dragon-desktop.local>
+# Standalone Arch Linux PKGBUILD for Dragon Desktop (core DE + optional applets).
+
+pkgbase=dragon-desktop
+pkgname=('dragon-desktop' 'dragon-applets')
+pkgver=0.1.0
+pkgrel=1
+arch=('x86_64')
+url="https://github.com/jfguarracino/dragon_desktop"
+license=('GPL-3.0-only')
+makedepends=(
+    'cargo'
+    'pkgconf'
+    'wayland'
+    'cairo'
+    'pango'
+    'gtk3'
+    'gdk-pixbuf2'
+    'vte3'
+)
+source=("${pkgbase}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "${srcdir}/dragon_desktop-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "${CARCH}-unknown-linux-gnu"
+}
+
+build() {
+    cd "${srcdir}/dragon_desktop-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release --workspace
+}
+
+check() {
+    cd "${srcdir}/dragon_desktop-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo test --frozen --workspace
+}
+
+package_dragon-desktop() {
+    pkgdesc="Lightweight modern Wayland desktop shell built non-invasively on Weston"
+    depends=(
+        'weston'
+        'wayland'
+        'cairo'
+        'pango'
+        'gtk3'
+        'gdk-pixbuf2'
+        'librsvg'
+    )
+    optdepends=(
+        'dragon-applets: bundled terminal, audio, network, bluetooth, editor, and monitor applets'
+    )
+
+    cd "${srcdir}/dragon_desktop-${pkgver}"
+    ./scripts/install.sh --core-only --prefix /usr --destdir "${pkgdir}"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
+
+package_dragon-applets() {
+    pkgdesc="Optional bundled utility applets for Dragon Desktop"
+    depends=(
+        "dragon-desktop=${pkgver}-${pkgrel}"
+        'gtk3'
+        'vte3'
+    )
+
+    cd "${srcdir}/dragon_desktop-${pkgver}"
+    local bin
+    for bin in dragon-terminal dragon-audio dragon-network dragon-bluetooth \
+               dragon-redshift dragon-system-monitor dragon-hardware \
+               dragon-editor dragon-camera; do
+        install -Dm755 "target/release/${bin}" "${pkgdir}/usr/bin/${bin}"
+    done
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

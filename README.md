@@ -25,6 +25,7 @@ dragon_desktop/
 ├── layout/                         # Default Weston, panel, shortcut, workspace & window-control configs
 ├── assets/                         # Icons, wallpapers & typography
 ├── session/                        # Non-invasive Wayland session entry, launcher & nested dragon-preview script
+├── packaging/                      # Standalone Linux distro recipes (debian/, arch/PKGBUILD, fedora/*.spec)
 ├── scripts/                        # Prefix/DESTDIR installer (install.sh) & automated quality gate (verify-dragon.sh)
 └── docs/                           # DEVELOPMENT_LOG.md and USER_MANUAL.md
 ```
@@ -74,6 +75,11 @@ cargo build --release --workspace
 sudo ./scripts/install.sh
 ```
 Dragon installs `/usr/share/wayland-sessions/dragon.desktop` and launches Weston via `dragon-session` + `[shell] client=dragon-desktop-shell` without ever overwriting `/usr/bin/weston` or `/usr/libexec/weston-desktop-shell`.
+
+### Distribution Packaging & `libweston` ABI Safety Guard
+- **Standalone Recipes (`packaging/`)**: Ready-to-build split recipes (`dragon-desktop` core + optional `dragon-applets`) for **Debian / Ubuntu** (`packaging/debian/{control,rules,changelog,copyright}`), **Arch Linux** (`packaging/arch/PKGBUILD`), and **Fedora** (`packaging/fedora/dragon-desktop.spec`).
+- **Runtime `libweston` ABI Guard (`dragon-wm`)**: Before hooking private `libweston-13` struct offsets, `libdragon_wm.so` probes `/proc/self/maps` and host architecture. On unsupported `libweston` major versions (e.g., `libweston-12` or `libweston-14`) or non-`x86_64` hosts, it logs a clear diagnostic and safely passes through to stock Weston without crashing (set `DRAGON_WM_ALLOW_UNVERIFIED_ABI=1` only when porting offsets to a new Weston release).
+- **BesOS & Aronnax Integration**: BesOS's ISO/profile pipeline automatically consumes a built sibling checkout (`DRAGON_DESKTOP_DIR`, defaulting to `../dragon_desktop`), and [Aronnax](https://github.com/jfguarracino/Aronnax) watches `DRAGON_CONFIG_DIR` / `~/.config/dragon/active-theme.toml` live with automatic fallback to `~/.config/besos`.
 
 ---
 

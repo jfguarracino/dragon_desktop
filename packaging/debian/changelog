@@ -1,0 +1,9 @@
+dragon-desktop (0.1.0-1) unstable; urgency=medium
+
+  * Initial standalone Dragon Desktop release (Milestones 1-6).
+  * Modern Alabaster Mist / Deep Slate-Ink themes, 42px Floating Bar,
+    morphing workspace pills, breathable 8px tiling gaps, opt-in Dragon
+    Spotlight, zero-GPU frosted wallpaper glass, Quick Settings popover,
+    and runtime libweston-13 ABI safety guard.
+
+ -- Dragon Desktop Contributors <maintainers@dragon-desktop.local>  Mon, 21 Dec 2026 20:00:00 -0300

@@ -111,6 +111,8 @@ pub(crate) struct AltTabSwitcherState {
 
 pub(crate) struct WmState {
     pub(crate) api: WestonApi,
+    pub(crate) abi_checked: bool,
+    pub(crate) abi_safe: bool,
     pub(crate) compositor: usize,
     pub(crate) shell_user_data: usize,
     pub(crate) real_desktop_api: Option<WestonDesktopApi>,
@@ -156,6 +158,8 @@ impl WmState {
     fn new() -> Self {
         Self {
             api: WestonApi::default(),
+            abi_checked: false,
+            abi_safe: false,
             compositor: 0,
             shell_user_data: 0,
             real_desktop_api: None,

@@ -1,0 +1,29 @@
+#!/usr/bin/make -f
+# Build and stage standalone Debian packages (dragon-desktop + dragon-applets)
+# using scripts/install.sh without mutating upstream /usr/bin/weston.
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export CARGO_HOME = $(CURDIR)/.cargo-debian
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	cargo build --release --workspace --locked
+
+override_dh_auto_test:
+	cargo test --workspace --locked
+
+override_dh_auto_install:
+	./scripts/install.sh --core-only --prefix /usr --destdir debian/dragon-desktop
+	install -d debian/dragon-applets/usr/bin
+	for bin in dragon-terminal dragon-audio dragon-network dragon-bluetooth \
+	           dragon-redshift dragon-system-monitor dragon-hardware \
+	           dragon-editor dragon-camera; do \
+		install -m 0755 "target/release/$${bin}" "debian/dragon-applets/usr/bin/$${bin}"; \
+	done
+
+override_dh_auto_clean:
+	cargo clean || true
+	rm -rf "$(CARGO_HOME)"
+	dh_auto_clean

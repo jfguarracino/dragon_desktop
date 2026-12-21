@@ -92,6 +92,20 @@ select_nested_backend() {
     fi
 }
 
+warn_if_unverified_weston_abi() {
+    local weston_bin
+    weston_bin="$(command -v weston || true)"
+    if [[ "$(uname -m)" != "x86_64" ]]; then
+        printf 'dragon-preview: notice: host arch %s is unverified for libdragon_wm.so (safe pass-through unless DRAGON_WM_ALLOW_UNVERIFIED_ABI=1)\n' "$(uname -m)" >&2
+        return 0
+    fi
+    if [[ -n "${weston_bin}" ]] && command -v ldd >/dev/null 2>&1; then
+        if ! ldd "${weston_bin}" 2>/dev/null | grep -q 'libweston-13\.so'; then
+            printf 'dragon-preview: notice: %s does not link libweston-13.so; libdragon_wm.so will run in safe pass-through mode\n' "${weston_bin}" >&2
+        fi
+    fi
+}
+
 main() {
     parse_args "$@"
 
@@ -134,6 +148,7 @@ main() {
         printf 'dragon-preview: weston is not installed (install weston package first)\n' >&2
         exit "${E_UNAVAILABLE}"
     fi
+    warn_if_unverified_weston_abi
     if [[ ! -f "${wm_lib}" || ! -f "${shell_lib}" ]]; then
         printf 'dragon-preview: missing %s or %s — build first with: cargo build --%s --workspace\n' \
             "${wm_lib}" "${shell_lib}" "${PROFILE}" >&2

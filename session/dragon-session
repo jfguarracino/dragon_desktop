@@ -76,6 +76,19 @@ natural-scroll=true
 EOF
 }
 
+warn_if_unverified_weston_abi() {
+    local weston_bin="$1"
+    if [[ "$(uname -m)" != "x86_64" ]]; then
+        printf 'dragon-session: notice: host arch %s is unverified for libdragon_wm.so (passing through safely unless DRAGON_WM_ALLOW_UNVERIFIED_ABI=1)\n' "$(uname -m)" >&2
+        return 0
+    fi
+    if command -v ldd >/dev/null 2>&1; then
+        if ! ldd "${weston_bin}" 2>/dev/null | grep -q 'libweston-13\.so'; then
+            printf 'dragon-session: notice: %s does not link libweston-13.so; libdragon_wm.so will run in safe pass-through mode (set DRAGON_WM_ALLOW_UNVERIFIED_ABI=1 to force)\n' "${weston_bin}" >&2
+        fi
+    fi
+}
+
 main() {
     local weston_bin
     weston_bin="$(command -v weston || true)"
@@ -127,6 +140,8 @@ main() {
         local default_bg="${data_dir}/backgrounds/besos-wallpaper-dark.svg"
         write_default_weston_ini "${weston_cfg}" "${shell_client}" "${default_bg}"
     fi
+
+    warn_if_unverified_weston_abi "${weston_bin}"
 
     export LD_PRELOAD="${wm_lib}"
     exec "${weston_bin}" --config="${weston_cfg}" "$@"

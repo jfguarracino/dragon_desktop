@@ -39,6 +39,15 @@ Options:
 
 After installation, select **Dragon** from your display manager (GDM, SDDM, or LightDM), or run `dragon-session` from a TTY.
 
+### Distribution Packaging (`packaging/`)
+Split packages (`dragon-desktop` core + optional `dragon-applets`) are included for major Linux distributions:
+- **Debian / Ubuntu**: copy `packaging/debian` to `debian/` and build with `dpkg-buildpackage -us -uc`.
+- **Arch Linux**: copy `packaging/arch/PKGBUILD` and build with `makepkg -si`.
+- **Fedora**: build with `rpmbuild -ba packaging/fedora/dragon-desktop.spec`.
+
+### Runtime `libweston` ABI Safety Guard
+`libdragon_wm.so` is verified against `x86_64` + **`libweston-13`**. At compositor startup it checks `/proc/self/maps`; if another `libweston` major version or architecture is detected, `libdragon_wm.so` automatically enters safe pass-through mode so stock Weston continues running stably without struct-offset corruption. Developers updating offsets for a newer Weston release can opt in with `DRAGON_WM_ALLOW_UNVERIFIED_ABI=1`.
+
 ---
 
 ## 3. Configuration Paths & Environment Variables
@@ -52,6 +61,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 | `DRAGON_WM_SOCK` | Overrides the compositor IPC datagram socket path. |
 | `DRAGON_SPOTLIGHT_PATH` | Overrides the runtime Spotlight trigger sequence file path. |
 | `DRAGON_WM_LIB` / `DRAGON_SHELL_LIB` | Explicit paths to `libdragon_wm.so` and `libdragon_shell.so`. |
+| `DRAGON_WM_ALLOW_UNVERIFIED_ABI` | Set to `1` to bypass the `x86_64` + `libweston-13` ABI safety guard (developers only). |
 
 ---
 

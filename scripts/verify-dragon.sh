@@ -72,6 +72,12 @@ check_required_files() {
         themes/dark.toml
         themes/gtk-light.css
         themes/gtk-dark.css
+        packaging/debian/control
+        packaging/debian/rules
+        packaging/debian/changelog
+        packaging/debian/copyright
+        packaging/arch/PKGBUILD
+        packaging/fedora/dragon-desktop.spec
     )
     for rel in "${required[@]}"; do
         if [[ -f "${REPO_ROOT}/${rel}" ]]; then
@@ -117,6 +123,16 @@ check_shell_scripts() {
             fail "bash syntax error: ${rel}"
         fi
     done
+    if bash -n "${REPO_ROOT}/packaging/arch/PKGBUILD"; then
+        pass "bash -n clean: packaging/arch/PKGBUILD"
+    else
+        fail "bash syntax error: packaging/arch/PKGBUILD"
+    fi
+    if [[ -x "${REPO_ROOT}/packaging/debian/rules" ]]; then
+        pass "executable bit set: packaging/debian/rules"
+    else
+        fail "packaging/debian/rules is not executable"
+    fi
     for rel in "${sh_scripts[@]}"; do
         if sh -n "${REPO_ROOT}/${rel}"; then
             pass "sh -n clean: ${rel}"

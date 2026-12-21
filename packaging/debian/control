@@ -1,0 +1,55 @@
+Source: dragon-desktop
+Section: x11
+Priority: optional
+Maintainer: Dragon Desktop Contributors <maintainers@dragon-desktop.local>
+Build-Depends: debhelper-compat (= 13),
+               cargo,
+               rustc,
+               pkg-config,
+               libwayland-dev,
+               libcairo2-dev,
+               libpango1.0-dev,
+               libgtk-3-dev,
+               libgdk-pixbuf-2.0-dev,
+               libvte-2.91-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/jfguarracino/dragon_desktop
+Rules-Requires-Root: no
+
+Package: dragon-desktop
+Architecture: amd64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         weston (>= 13),
+         libweston-13-0,
+         libwayland-client0,
+         libcairo2,
+         libpango-1.0-0,
+         libpangocairo-1.0-0,
+         libgtk-3-0t64 | libgtk-3-0,
+         libgdk-pixbuf-2.0-0,
+         librsvg2-common
+Recommends: dragon-applets (= ${binary:Version}),
+            adwaita-icon-theme,
+            fonts-dejavu-core
+Description: Lightweight modern Wayland desktop shell built on Weston
+ Dragon Desktop is a standalone, pure-Rust Wayland desktop environment layered
+ non-invasively on top of Weston via LD_PRELOAD hooks and a dedicated
+ wayland-sessions entry. It provides a floating bottom panel with morphing
+ workspace indicators, frosted wallpaper glass without GPU shaders, a floating
+ Start Menu, Quick Settings popover, optional Dragon Spotlight launcher, and
+ snap-and-tile window management.
+
+Package: dragon-applets
+Architecture: amd64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         dragon-desktop (= ${binary:Version}),
+         libvte-2.91-0
+Recommends: pipewire-pulse | pulseaudio-utils,
+            network-manager,
+            bluez
+Description: Optional bundled utility applets for Dragon Desktop
+ Companion Rust/GTK3 utility applets for Dragon Desktop: terminal emulator,
+ audio mixer, network manager, Bluetooth manager, night-light redshift,
+ system monitor, hardware viewer, text editor, and camera viewer.

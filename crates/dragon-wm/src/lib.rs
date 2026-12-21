@@ -14,6 +14,7 @@
 #![allow(non_camel_case_types)]
 
 mod abi;
+mod abi_guard;
 mod commands;
 mod desktop_hooks;
 mod display_control;
@@ -34,6 +35,10 @@ pub use abi::{
     WestonCoordSurface, WestonCurtainParams, WestonDesktopApi, WestonGeometry, WestonKeyboardGrab,
     WestonKeyboardGrabInterface, WestonPointerGrab, WestonPointerGrabInterface, WestonSize,
 };
+pub use abi_guard::{
+    evaluate_weston_abi, is_abi_override_enabled, parse_libweston_major_from_maps, WestonAbiStatus,
+    ENV_ALLOW_UNVERIFIED_ABI, VERIFIED_ARCH, VERIFIED_LIBWESTON_MAJOR,
+};
 pub use commands::{adjust_backlight_in_dir, volume_shell_command};
 pub use keybindings::is_besos_overridden_binding;
 pub use switcher::{cycle_window_id, order_switcher_windows_mru, step_switcher_index};
@@ -45,13 +50,33 @@ use dragon_common::window_layout::load_wm_config;
 use desktop_hooks::install_desktop_api_hooks;
 use drag::maybe_wrap_move_grab;
 use keybindings::install_keybindings_and_ipc;
-use state::{wm_mut, INSTALLING_OWN_BINDINGS};
+use state::{log_wm, wm_mut, WmState, INSTALLING_OWN_BINDINGS};
 use std::ffi::c_void;
 use std::ptr;
 use std::sync::atomic::Ordering;
 
 #[cfg(not(test))]
 use dragon_common::sys::unsetenv;
+
+/// Evaluates host `libweston` ABI compatibility once per compositor process.
+///
+/// Returns `true` when struct-offset hooks are verified safe (or explicitly
+/// overridden via `DRAGON_WM_ALLOW_UNVERIFIED_ABI=1`), and `false` when the
+/// interposer must pass straight through to stock Weston without reading any
+/// private `libweston` struct offsets.
+unsafe fn ensure_abi_safe(st: &mut WmState) -> bool {
+    if !st.abi_checked {
+        let status = abi_guard::probe_host_weston_abi();
+        st.abi_safe = status.is_safe();
+        st.abi_checked = true;
+        let msg = status.summary();
+        log_wm(st, &msg);
+        if !matches!(status, WestonAbiStatus::Verified { .. }) {
+            eprintln!("[dragon-wm] {}", msg);
+        }
+    }
+    st.abi_safe
+}
 
 /// `LD_PRELOAD` interposer for `weston_compositor_add_key_binding`.
 ///
@@ -72,7 +97,7 @@ pub unsafe extern "C" fn weston_compositor_add_key_binding(
     let st = wm_mut();
     st.api.resolve_all();
 
-    if !INSTALLING_OWN_BINDINGS.load(Ordering::Acquire) {
+    if ensure_abi_safe(st) && !INSTALLING_OWN_BINDINGS.load(Ordering::Acquire) {
         if key == KEY_S && modifier == MODIFIER_SUPER && st.screenshooter_cb.is_none() {
             st.screenshooter_cb = Some(binding);
             st.screenshooter_data = data;
@@ -100,6 +125,13 @@ pub unsafe extern "C" fn weston_desktop_create(
 ) -> *mut c_void {
     let st = wm_mut();
     st.api.resolve_all();
+    let Some(real_fn) = st.api.desktop_create else {
+        return ptr::null_mut();
+    };
+    if !ensure_abi_safe(st) {
+        return real_fn(compositor, api, user_data);
+    }
+
     st.compositor = compositor as usize;
     st.shell_user_data = user_data as usize;
     st.cfg = load_wm_config();
@@ -127,10 +159,6 @@ pub unsafe extern "C" fn weston_desktop_create(
 
     install_keybindings_and_ipc(st, compositor);
 
-    let real_fn = st
-        .api
-        .desktop_create
-        .expect("Failed to resolve weston_desktop_create via RTLD_NEXT");
     if api.is_null() {
         return real_fn(compositor, api, user_data);
     }
@@ -155,12 +183,13 @@ pub unsafe extern "C" fn weston_pointer_start_grab(
 ) {
     let st = wm_mut();
     st.api.resolve_all();
-    maybe_wrap_move_grab(st, pointer, grab);
+    if ensure_abi_safe(st) {
+        maybe_wrap_move_grab(st, pointer, grab);
+    }
 
-    let real_grab = st
-        .api
-        .pointer_start_grab
-        .expect("Failed to resolve weston_pointer_start_grab via RTLD_NEXT");
+    let Some(real_grab) = st.api.pointer_start_grab else {
+        return;
+    };
     real_grab(pointer, grab);
 }
 
