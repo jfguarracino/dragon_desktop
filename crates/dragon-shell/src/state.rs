@@ -7,6 +7,7 @@ use crate::menu::{
     CtxMenuItem, CtxMenuLayout, MenuFocusPane, CTX_HIT_NONE, DYN_CTX_W, DYN_SUB_W,
 };
 use crate::menu_cache::MenuCatalogCache;
+use crate::quick_settings::QuickSettingsState;
 use crate::render::panel_workspaces::WorkspacePillState;
 use crate::spotlight::SpotlightState;
 use crate::status::LiveStatus;
@@ -269,6 +270,7 @@ pub(crate) struct ShellHookState {
     pub(crate) ws_sw_hover_dsurf: usize,
     pub(crate) ws_sw_scroll_accum: i32,
     pub(crate) spotlight: SpotlightState,
+    pub(crate) qs: QuickSettingsState,
 }
 
 impl ShellHookState {
@@ -465,6 +467,7 @@ impl ShellHookState {
             ws_sw_hover_dsurf: 0,
             ws_sw_scroll_accum: 0,
             spotlight: SpotlightState::empty(),
+            qs: QuickSettingsState::empty(),
         }
     }
 

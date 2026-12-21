@@ -4,6 +4,8 @@
 use crate::ctx_menu_hook::close_desktop_ctx_menu;
 use crate::panel_sync::{commit_panel_parent, panel_screen_origin};
 #[cfg(not(test))]
+use crate::quick_settings::hook::close_quick_settings;
+#[cfg(not(test))]
 use crate::spotlight_hook::close_spotlight;
 #[cfg(not(test))]
 use crate::start_menu_hook::close_start_menu;
@@ -115,6 +117,9 @@ pub(crate) unsafe fn sync_switcher_state_from_wm(st: &mut ShellHookState) -> boo
         }
         if st.spotlight.open {
             close_spotlight(st);
+        }
+        if st.qs.open {
+            close_quick_settings(st);
         }
         if st.ctx_menu_open {
             close_desktop_ctx_menu(st);

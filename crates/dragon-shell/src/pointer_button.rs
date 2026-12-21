@@ -23,6 +23,7 @@ use crate::menu::{
     build_start_menu_app_ctx_items, build_taskbar_ctx_items, hit_test_ctx_layout, MAX_VISIBLE_ROWS,
 };
 use crate::panel_sync::{hit_test_window_slot, is_panel_auto_docked, panel_screen_origin};
+use crate::quick_settings::hook::{close_quick_settings, handle_qs_button, toggle_quick_settings};
 use crate::render::{hit_test_workspace_pill, point_in_rect};
 use crate::spotlight_hook::{close_spotlight, handle_spotlight_button};
 use crate::start_menu_hook::{
@@ -43,7 +44,6 @@ use dragon_common::desktop_actions::{is_app_pinned, move_path_to_trash};
 use dragon_common::process::spawn_detached;
 use dragon_common::window_layout::send_wm_command;
 use std::ffi::c_void;
-use std::path::Path;
 
 unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u32) {
     if button == 0x110 && state == 1 {
@@ -158,29 +158,9 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
         );
         let win_dsurf = hit_test_window_slot(st, st.cur_x, st.cur_y);
         let ws_hit = hit_test_workspace_pill(&st.ws_pills.rects, st.cur_x, st.cur_y);
-        st.last_click_time = time_ms;
-        if slot == 0 {
-            trigger_start_menu_toggle(st);
-            flush_wl_display(st);
-        } else if let Some(ws_idx) = ws_hit {
-            close_start_menu(st);
-            if ws_idx == st.ws_state.current_workspace {
-                let _ = send_wm_command("workspace-overview");
-            } else {
-                let _ = send_wm_command(&format!("workspace {}", ws_idx));
-            }
-        } else if slot >= 1 {
-            if let Some(pin) = st.pinned_apps.get((slot - 1) as usize).cloned() {
-                close_start_menu(st);
-                let arg_refs: Vec<&str> = pin.args.iter().map(String::as_str).collect();
-                spawn_detached(&pin.command, &arg_refs, None);
-            }
-        } else if win_dsurf != 0 {
-            close_start_menu(st);
-            let _ = send_wm_command(&format!("toggle-window {}", win_dsurf));
-        } else if st.status.bt_on
-            && (st.panel_tray_rects.hit_bt(st.cur_x, st.cur_y)
-                || (st.panel_tray_rects.bt.is_none()
+        let tray_hit = st.panel_tray_rects.hit_any(st.cur_x, st.cur_y)
+            || (st.panel_tray_rects.pill.is_none()
+                && ((st.status.bt_on
                     && is_in_panel_bluetooth_tray(
                         &st.taskbar,
                         st.desktop_w,
@@ -190,37 +170,44 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
                         st.status.bt_on,
                         st.cur_x,
                         st.cur_y,
-                    )))
-        {
+                    ))
+                    || is_in_panel_network_tray(
+                        &st.taskbar,
+                        st.desktop_w,
+                        st.desktop_h,
+                        st.pointer_on_panel,
+                        st.menu_open,
+                        st.cur_x,
+                        st.cur_y,
+                    )));
+        st.last_click_time = time_ms;
+        if slot == 0 {
+            trigger_start_menu_toggle(st);
+            flush_wl_display(st);
+        } else if let Some(ws_idx) = ws_hit {
             close_start_menu(st);
-            if Path::new("/usr/local/bin/bes-bluetooth").exists() {
-                spawn_detached("/usr/local/bin/bes-bluetooth", &[], None);
+            close_quick_settings(st);
+            if ws_idx == st.ws_state.current_workspace {
+                let _ = send_wm_command("workspace-overview");
+            } else {
+                let _ = send_wm_command(&format!("workspace {}", ws_idx));
             }
-        } else if st.panel_tray_rects.hit_vol(st.cur_x, st.cur_y) {
+        } else if slot >= 1 {
+            if let Some(pin) = st.pinned_apps.get((slot - 1) as usize).cloned() {
+                close_start_menu(st);
+                close_quick_settings(st);
+                let arg_refs: Vec<&str> = pin.args.iter().map(String::as_str).collect();
+                spawn_detached(&pin.command, &arg_refs, None);
+            }
+        } else if win_dsurf != 0 {
             close_start_menu(st);
-            if Path::new("/usr/local/bin/bes-audio").exists() {
-                spawn_detached("/usr/local/bin/bes-audio", &[], None);
-            }
-        } else if st.panel_tray_rects.hit_net(st.cur_x, st.cur_y)
-            || (st.panel_tray_rects.net.is_none()
-                && is_in_panel_network_tray(
-                    &st.taskbar,
-                    st.desktop_w,
-                    st.desktop_h,
-                    st.pointer_on_panel,
-                    st.menu_open,
-                    st.cur_x,
-                    st.cur_y,
-                ))
-        {
-            close_start_menu(st);
-            if Path::new("/usr/local/bin/bes-network").exists() {
-                spawn_detached("/usr/local/bin/bes-network", &[], None);
-            } else if Path::new("/usr/bin/nmtui").exists() {
-                spawn_detached("/usr/local/bin/bes-terminal", &["--shell=/usr/bin/nmtui"], None);
-            }
+            close_quick_settings(st);
+            let _ = send_wm_command(&format!("toggle-window {}", win_dsurf));
+        } else if tray_hit {
+            toggle_quick_settings(st);
         } else {
             close_start_menu(st);
+            close_quick_settings(st);
         }
     }
 }
@@ -288,44 +275,30 @@ unsafe fn handle_desktop_bg_left_button(
         close_spotlight(st);
     }
 
-    if st.taskbar.mode == BES_MODE_DOCK
-        && st.status.bt_on
-        && (st.dock_tray_rects.hit_bt(st.cur_x, st.cur_y)
-            || (st.dock_tray_rects.bt.is_none()
-                && is_in_dock_transparent_panel_bluetooth_tray(
-                    &st.taskbar,
-                    st.desktop_w,
-                    st.status.bt_on,
-                    st.cur_x,
-                    st.cur_y,
-                )))
-    {
+    let dock_tray_hit = st.taskbar.mode == BES_MODE_DOCK
+        && (st.dock_tray_rects.hit_any(st.cur_x, st.cur_y)
+            || (st.dock_tray_rects.pill.is_none()
+                && ((st.status.bt_on
+                    && is_in_dock_transparent_panel_bluetooth_tray(
+                        &st.taskbar,
+                        st.desktop_w,
+                        st.status.bt_on,
+                        st.cur_x,
+                        st.cur_y,
+                    ))
+                    || is_in_dock_transparent_panel_network_tray(
+                        &st.taskbar,
+                        st.desktop_w,
+                        st.cur_x,
+                        st.cur_y,
+                    ))));
+    if dock_tray_hit {
         st.desktop_click.reset();
-        if Path::new("/usr/local/bin/bes-bluetooth").exists() {
-            spawn_detached("/usr/local/bin/bes-bluetooth", &[], None);
-        }
+        toggle_quick_settings(st);
         return;
-    } else if st.taskbar.mode == BES_MODE_DOCK && st.dock_tray_rects.hit_vol(st.cur_x, st.cur_y) {
-        st.desktop_click.reset();
-        if Path::new("/usr/local/bin/bes-audio").exists() {
-            spawn_detached("/usr/local/bin/bes-audio", &[], None);
-        }
-        return;
-    } else if st.taskbar.mode == BES_MODE_DOCK
-        && (st.dock_tray_rects.hit_net(st.cur_x, st.cur_y)
-            || (st.dock_tray_rects.net.is_none()
-                && is_in_dock_transparent_panel_network_tray(
-                    &st.taskbar,
-                    st.desktop_w,
-                    st.cur_x,
-                    st.cur_y,
-                )))
-    {
-        st.desktop_click.reset();
-        if Path::new("/usr/local/bin/bes-network").exists() {
-            spawn_detached("/usr/local/bin/bes-network", &[], None);
-        }
-        return;
+    }
+    if st.qs.open {
+        close_quick_settings(st);
     }
 
     refresh_desktop_items(st);
@@ -414,6 +387,11 @@ pub(crate) unsafe extern "C" fn my_pointer_button(
 
     if st.spotlight.open && !st.spotlight.surface.is_null() && st.active_surface == st.spotlight.surface {
         handle_spotlight_button(st, button, state);
+        return;
+    }
+
+    if st.qs.open && !st.qs.surface.is_null() && st.active_surface == st.qs.surface {
+        handle_qs_button(st, button, state);
         return;
     }
 

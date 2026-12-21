@@ -63,6 +63,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
     - `dragon-appearance --status` — inspect active theme, surface style, active-border state, and wallpaper.
     - `dragon-appearance --set solid-light|solid-dark|glass-light|glass-dark` (also accepts `dragon-light`, `dragon-dark`, `dragon-glass-light`, `dragon-glass-dark`).
     - `dragon-appearance --glass true|false` — switch Solid vs. Frosted Glass while preserving Light/Dark and active-border state.
+    - `dragon-appearance --toggle-mode` / `--toggle-glass` — atomically flip Light ↔ Dark or Solid ↔ Frosted Glass (used live by Quick Settings).
     - `dragon-appearance --active-border true|false` — toggle the opt-in `2px` teal active-window focus ring.
 - **`dragon-panel`**: Switch between **Floating Bar** (`floating`, default `42px` rounded bar with `8px` outer margin that auto-docks edge-to-edge on maximize), **Taskbar** (`taskbar`, classic edge-to-edge), and **Dock** (`dock`, centered floating island), plus edge placement (`bottom`, `top`, `left`, `right`), size preset (`small`, `medium`, `large`), and auto-hide behavior.
   - CLI examples:
@@ -70,6 +71,11 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
     - `dragon-panel --mode floating|taskbar|dock --position bottom|top|left|right` — apply panel mode & placement live.
     - `dragon-panel --reset` — reset to the default `42px` Floating Bottom Bar.
   - Panel workspace pills (`[ ━━ • • • ]`): click an inactive dot to switch workspaces, click the active capsule (or middle-click the pill strip) to toggle the panoramic Workspace Overview, or scroll the mouse wheel over the pills to step between workspaces.
+  - **Unified Status Pill & Quick Settings Popover**: click the right-hand status pill (`[ Volume · Network · Battery | Clock ]`, or top-right status pill in Dock mode) to open the `16px`-rounded Quick Settings card:
+    - **2×2 Toggles**: **Wi-Fi**, **Bluetooth**, **Night Light** (`3400K` warm / `6500K` off), and **Dark Mode** (right-click Wi-Fi, Bluetooth, or Volume to open its full applet).
+    - **Frosted Glass Chip**: 1-click toggle between Solid and zero-GPU pre-blurred Frosted Glass surfaces.
+    - **Live Sliders**: click, drag, or scroll over the **Volume** (with mute button) and **Brightness** (`10%–100%`) sliders for instant adjustment.
+    - **Footer**: live Battery/AC readout alongside **Appearance Settings**, **Lock Screen**, and **Power** icon buttons.
 - **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, adjusting breathable tile/snap gaps (`8px` default; automatically `0px` flush when maximized), and enabling/disabling the opt-in `Super+Space` centered **Dragon Spotlight** launcher (disabled by default — also toggleable inside `dragon-panel`'s **Window Anchoring & Tiling** tab).
   - CLI examples:
     - `dragon-tile status` — inspect `auto_tile`, `tile_gap`, `spotlight_enabled`, and compositor socket state.

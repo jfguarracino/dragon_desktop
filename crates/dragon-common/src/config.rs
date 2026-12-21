@@ -139,7 +139,7 @@ pub(crate) fn unquote_toml_value(raw: &str) -> String {
 
 /// Atomically writes `bytes` to `target` via a PID-scoped sibling temp file using `O_CREAT | O_EXCL`
 /// to avoid CWE-377 symlink races.
-pub(crate) fn atomic_write_bytes(
+pub fn atomic_write_bytes(
     target: &Path,
     bytes: &[u8],
     mode: Option<u32>,

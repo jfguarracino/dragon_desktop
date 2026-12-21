@@ -96,3 +96,27 @@ Chronological engineering record for the standalone **Dragon Desktop** repositor
   - `./scripts/verify-dragon.sh --offline`: All `.rs` and shell scripts strictly `< 500` lines, `bash -n` / `sh -n` clean, `cargo clippy --workspace --all-targets -- -D warnings` (**0 warnings**), `cargo test --workspace` (**233 passed, 0 failed**, including unit tests for `8px` gap defaults, `0px` maximize collapse, `spotlight_enabled = false` default, Spotlight hit-testing/keyboard navigation, and Cairo ARGB32 pixel rendering of both the Floating Start Menu and Dragon Spotlight).
   - Release workspace build (`cargo build --release --workspace --offline`) + C-ABI `nm -D` exports verified; isolated release smoke test of `dragon-tile` confirmed default `tile_gap = 8` / `spotlight_enabled = false` and `tiling.toml` persistence.
   - `BesOS` and `Aronnax` remain untouched in Milestone 4.
+
+---
+
+### [2026-12-21] Milestone 5: Zero-GPU Pre-Blurred Frosted Glass & Unified Quick Settings Popover
+- **Design Intent**: Deliver real frosted-glass depth with **0% per-frame GPU shader cost** (identical bokeh on OpenGL and pure-software Pixman VMs) and replace scattered tray clicks with a cohesive GNOME/COSMIC-style unified Status Pill & Quick Settings Popover.
+- **Implementation Highlights**:
+  - **Zero-GPU Pre-Blurred Wallpaper Cache (`crates/dragon-shell/src/wallpaper/{blur.rs, ../wallpaper.rs}`, `desktop_bg.rs`)**:
+    - Implemented pure-Rust `downscale_2x_argb32()` + O(1)-per-pixel 3-pass separable `box_blur_argb32()` (`FROSTED_BLUR_RADIUS = 12` at 2× downscale ≈ `24px` Gaussian bokeh) and `build_blurred_cairo_surface()`, cached directly inside `WallpaperImageApi` and rebuilt only on wallpaper change or display resize inside `refresh_clean_bg_for_theme()`.
+    - Added `paint_frosted_backdrop()` to clip rounded silhouettes, crop-blit exact desktop coordinates from the cached blurred wallpaper, overlay the tonal translucent tint, and stroke a `1px` bright top specular highlight & rim.
+  - **Frosted Glass Across All Shell Surfaces (`render/panel_chrome.rs`, `render/panel.rs`, `render/rollout_menu.rs`, `render/spotlight_render.rs`, `start_menu_hook.rs`, `spotlight_hook.rs`)**:
+    - Extracted `render/panel_chrome.rs` (reducing `render/panel.rs` from 486 to 292 lines) and wired `paint_frosted_backdrop()` across the Floating Bar, Dock, Classic/Auto-Docked Taskbar, Floating Start Menu, Dragon Spotlight, and Quick Settings Popover in Glass mode.
+    - Updated `wl_listeners.rs` so wallpaper changes (`bg_changed`) immediately refresh open frosted popovers.
+  - **Unified Status Pill & Quick Settings Popover (`crates/dragon-shell/src/quick_settings/{../quick_settings.rs, render.rs, glyphs.rs, actions.rs, hook.rs, tests.rs}`, `render/tray_cluster.rs`, `config.rs`, `pointer_button.rs`, `pointer_motion.rs`, `kbd_hook.rs`)**:
+    - Added `TrayHitRects::pill` and wrapped horizontal tray indicators (`[ (BT) · Volume · Network · Battery | Clock ]`) in a single hover/active rounded status pill (plus Dock-mode top-right pill & vertical bar tray support).
+    - Built the `356×336` `16px`-rounded Quick Settings subsurface featuring:
+      - Header live date/time + 1-click **Frosted / Glass** toggle chip.
+      - **2×2 Toggle Pills**: **Wi-Fi** (`nmcli radio wifi` / `rfkill`), **Bluetooth** (`rfkill` / `bluetoothctl` + `bluetooth.toml`), **Night Light** (`WmCommand::SetColorTemp(3400|6500)` + `redshift.toml`), and **Dark Mode** (`dragon-appearance --toggle-mode`), with right-click shortcuts to full network/bluetooth/audio applets.
+      - **Instant Volume & Brightness Sliders**: click, smooth drag, and scroll-wheel support (`0–100%` + mute button for Volume; `10–100%` via `dragon_common::brightness::apply_screen_brightness` for Brightness).
+      - **Minimalist Footer**: Battery/AC status readout alongside **Appearance Settings**, **Lock Screen**, and **Power** icon buttons.
+    - Added `--toggle-mode` and `--toggle-glass` CLI flags to `dragon-appearance` (`crates/dragon-tools/src/bin/theme_manager/{cli.rs, ../theme_manager.rs}`) preserving user `active_window_border` state across toggles, and made `dragon_common::config::atomic_write_bytes` public to avoid duplicate atomic-write helpers.
+- **Verification**:
+  - `./scripts/verify-dragon.sh --offline`: All `.rs` and shell scripts strictly `< 500` lines, `bash -n` / `sh -n` clean, `cargo clippy --workspace --all-targets -- -D warnings` (**0 warnings**), `cargo test --workspace` (**237 passed, 0 failed**, including blur energy conservation & sharp-edge smoothing, Cairo frosted red/blue wallpaper bokeh bleed verification, Quick Settings geometry/hit-testing/slider clamping, and Solid Light + Frosted Glass Dark Cairo pixel tests).
+  - Release workspace build (`cargo build --release --workspace --offline`) + C-ABI `nm -D` exports verified; isolated release smoke test of `dragon-appearance --toggle-mode` & `--toggle-glass` confirmed `solid-light` -> `solid-dark` -> `glass-dark` transitions while preserving `active_window_border = true`.
+  - `BesOS` and `Aronnax` remain untouched in Milestone 5.

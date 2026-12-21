@@ -181,9 +181,10 @@ pub struct PanelDimensions {
 }
 
 /// Exact rendered hit bounding boxes `(x0, y0, x1, y1)` for clickable tray indicators
-/// (Bluetooth when active, Volume, and Network) so pointer clicks never collide across scales.
+/// (unified Quick Settings status pill + individual Bluetooth, Volume, and Network slots).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct TrayHitRects {
+    pub pill: Option<(f64, f64, f64, f64)>,
     pub bt: Option<(f64, f64, f64, f64)>,
     pub vol: Option<(f64, f64, f64, f64)>,
     pub net: Option<(f64, f64, f64, f64)>,
@@ -192,6 +193,7 @@ pub struct TrayHitRects {
 impl TrayHitRects {
     pub const fn empty() -> Self {
         Self {
+            pill: None,
             bt: None,
             vol: None,
             net: None,
@@ -205,6 +207,10 @@ impl TrayHitRects {
         })
     }
 
+    pub fn hit_pill(self, x: i32, y: i32) -> bool {
+        Self::contains(self.pill, x, y)
+    }
+
     pub fn hit_bt(self, x: i32, y: i32) -> bool {
         Self::contains(self.bt, x, y)
     }
@@ -215,6 +221,10 @@ impl TrayHitRects {
 
     pub fn hit_net(self, x: i32, y: i32) -> bool {
         Self::contains(self.net, x, y)
+    }
+
+    pub fn hit_any(self, x: i32, y: i32) -> bool {
+        self.hit_pill(x, y) || self.hit_bt(x, y) || self.hit_vol(x, y) || self.hit_net(x, y)
     }
 }
 

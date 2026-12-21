@@ -7,7 +7,7 @@ use crate::menu::{
     MenuFocusPane, FOOTER_Y, HIT_OPEN_BES_STORE, LEFT_PANE_W, LIST_START_Y, MAX_VISIBLE_ROWS,
     MENU_H, MENU_RADIUS, MENU_W, ROW_H, ROW_STEP_Y,
 };
-use crate::wallpaper::WallpaperImageApi;
+use crate::wallpaper::{paint_frosted_backdrop, WallpaperImageApi};
 use dragon_common::cairo::{
     CairoApi, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD, CAIRO_FONT_WEIGHT_NORMAL,
     CAIRO_OPERATOR_CLEAR, CAIRO_OPERATOR_OVER,
@@ -38,6 +38,7 @@ pub unsafe fn render_rollout_menu_surface(
     kbd_selected_row: Option<usize>,
     focus_pane: MenuFocusPane,
     search_focused: bool,
+    screen_origin: (i32, i32),
 ) {
     let (Some(cs_data), Some(c_create), Some(c_destroy), Some(s_destroy), Some(flush)) = (
         api.image_surface_create_for_data,
@@ -107,9 +108,8 @@ pub unsafe fn render_rollout_menu_surface(
         rect(cr, 0.0, clip_y, MENU_W as f64, vis_h);
         clip(cr);
 
-        // Unified 16px-rounded floating sheet with subtle tonal sidebar recess (no harsh split box).
+        // Unified 16px-rounded floating sheet with optional zero-GPU frosted backdrop in Glass mode.
         let is_light = theme.menu_bg.luma() > 140.0;
-        let menu_alpha = if theme.is_glass { 0.82 } else { 0.98 };
         rgba(cr, 0.0, 0.0, 0.0, if is_light { 0.08 } else { 0.24 });
         api.rounded_rect_path(
             cr,
@@ -121,9 +121,41 @@ pub unsafe fn render_rollout_menu_surface(
         );
         fill(cr);
 
-        rgba(cr, theme.menu_bg.r, theme.menu_bg.g, theme.menu_bg.b, menu_alpha);
-        api.rounded_rect_path(cr, 1.5, 1.5, MENU_W as f64 - 3.0, MENU_H as f64 - 3.0, MENU_RADIUS);
-        fill(cr);
+        if theme.is_glass {
+            let rim_a = if is_light { 0.68 } else { 0.24 };
+            let spec_a = if is_light { 0.72 } else { 0.22 };
+            paint_frosted_backdrop(
+                api,
+                wp_api,
+                cr,
+                1.5,
+                1.5,
+                MENU_W as f64 - 3.0,
+                MENU_H as f64 - 3.0,
+                MENU_RADIUS,
+                screen_origin.0 as f64 + 1.5,
+                screen_origin.1 as f64 + 1.5,
+                theme.menu_bg,
+                0.76,
+                (1.0, 1.0, 1.0, rim_a),
+                spec_a,
+            );
+        } else {
+            rgba(cr, theme.menu_bg.r, theme.menu_bg.g, theme.menu_bg.b, 0.98);
+            api.rounded_rect_path(cr, 1.5, 1.5, MENU_W as f64 - 3.0, MENU_H as f64 - 3.0, MENU_RADIUS);
+            fill(cr);
+
+            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.88);
+            lw(cr, 1.0);
+            api.rounded_rect_path(cr, 1.5, 1.5, MENU_W as f64 - 3.0, MENU_H as f64 - 3.0, MENU_RADIUS);
+            stroke(cr);
+
+            rgba(cr, 1.0, 1.0, 1.0, if is_light { 0.65 } else { 0.12 });
+            lw(cr, 1.0);
+            mto(cr, MENU_RADIUS + 2.0, 2.5);
+            lto(cr, MENU_W as f64 - MENU_RADIUS - 2.0, 2.5);
+            stroke(cr);
+        }
 
         let main_fg = theme.menu_bg.contrasting_fg();
         // Gentle tonal category rail recess instead of stark two-box gray/white split.
@@ -141,23 +173,6 @@ pub unsafe fn render_rollout_menu_surface(
             12.0,
         );
         fill(cr);
-
-        if theme.is_glass {
-            let rim_a = if is_light { 0.68 } else { 0.24 };
-            rgba(cr, 1.0, 1.0, 1.0, rim_a);
-        } else {
-            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.88);
-        }
-        lw(cr, 1.0);
-        api.rounded_rect_path(cr, 1.5, 1.5, MENU_W as f64 - 3.0, MENU_H as f64 - 3.0, MENU_RADIUS);
-        stroke(cr);
-
-        // Subtle 1px top specular highlight along the floating sheet crown.
-        rgba(cr, 1.0, 1.0, 1.0, if is_light { 0.65 } else { 0.12 });
-        lw(cr, 1.0);
-        mto(cr, MENU_RADIUS + 2.0, 2.5);
-        lto(cr, MENU_W as f64 - MENU_RADIUS - 2.0, 2.5);
-        stroke(cr);
 
         draw_rollout_categories_pane(api, wp_api, cr, theme, selected_cat, hover_idx, focus_pane);
         draw_rollout_search_bar(api, cr, theme, search_query, hover_idx, search_focused);

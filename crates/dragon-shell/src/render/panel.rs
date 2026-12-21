@@ -1,6 +1,7 @@
 //! Dragon Floating Bar, Classic Taskbar & Dock Cairo rendering (chrome, workspace pills, slots, tray).
 
 use super::common::{draw_icon_with_color, resolve_panel_icon_path};
+use super::panel_chrome::draw_panel_background_chrome;
 use super::panel_windows::draw_panel_window_strip;
 use super::panel_workspaces::{draw_workspace_pills, WorkspacePillRect};
 use super::tray_cluster::{draw_tray_cluster, measure_tray_width};
@@ -9,7 +10,7 @@ use super::tray_glyphs::{
 };
 use crate::config::{
     get_panel_slot_rect_full, BesTaskbarState, BesThemeState, PanelDimensions, TrayHitRects,
-    BES_MODE_DOCK, BES_MODE_FLOATING, BES_POS_BOTTOM, BES_POS_LEFT, BES_POS_TOP,
+    BES_POS_BOTTOM, BES_POS_TOP,
 };
 use crate::status::LiveStatus;
 use crate::wallpaper::WallpaperImageApi;
@@ -20,7 +21,7 @@ use dragon_common::cairo::{
 use dragon_common::desktop_actions::PinnedAppEntry;
 use dragon_common::icon_color::AronnaxIconColor;
 use dragon_common::window_layout::{TaskbarWindowEntry, WorkspaceStateSnapshot};
-use std::ffi::{c_void, CString};
+use std::ffi::CString;
 
 /// Hit-test rectangle for a single running taskbar window button `(dsurf, x0, y0, x1, y1)`.
 pub type PanelWindowRect = (usize, f64, f64, f64, f64);
@@ -32,109 +33,6 @@ pub struct PanelRenderLayout {
     pub windows: Vec<PanelWindowRect>,
     pub ws_pills: Vec<WorkspacePillRect>,
     pub ws_strip: Option<(f64, f64, f64, f64)>,
-}
-
-/// Draws detached Floating Bar chrome with soft shadow, rounded pill body, 1px top specular
-/// highlight, and crisp hairline border.
-unsafe fn draw_floating_bar_chrome(
-    api: &CairoApi,
-    cr: *mut c_void,
-    dim: PanelDimensions,
-    theme: &BesThemeState,
-    taskbar: &BesTaskbarState,
-    horiz: bool,
-) {
-    let s = taskbar.scale;
-    let bar_thick = if horiz { dim.dh } else { dim.dw } as f64;
-    let base_r = if taskbar.corner_radius > 0 {
-        taskbar.corner_radius as f64
-    } else {
-        14.0
-    };
-    let rad = (base_r * s).min(bar_thick * 0.45);
-    let is_light = theme.taskbar_bg.luma() > 140.0;
-    let panel_alpha = if theme.is_glass {
-        (taskbar.opacity * 0.72).clamp(0.60, 0.78)
-    } else {
-        taskbar.opacity
-    };
-
-    let (Some(rgba), Some(fill), Some(fill_p), Some(lw), Some(stroke)) = (
-        api.set_source_rgba,
-        api.fill,
-        api.fill_preserve,
-        api.set_line_width,
-        api.stroke,
-    ) else {
-        return;
-    };
-
-    // Soft layered drop shadow within the 8px outer floating margin
-    let base_shadow_a = if is_light { 0.06 } else { 0.15 };
-    for step in (1..=3).rev() {
-        let spread = step as f64 * 1.4 * s;
-        let dy = step as f64 * 1.35 * s;
-        rgba(cr, 0.0, 0.0, 0.0, base_shadow_a / (step as f64));
-        api.rounded_rect_path(
-            cr,
-            dim.px as f64 - spread * 0.4,
-            dim.py as f64 + dy,
-            dim.dw as f64 + spread * 0.8,
-            dim.dh as f64,
-            rad + spread * 0.35,
-        );
-        fill(cr);
-    }
-
-    // Floating bar body + outer border
-    rgba(cr, theme.taskbar_bg.r, theme.taskbar_bg.g, theme.taskbar_bg.b, panel_alpha);
-    api.rounded_rect_path(
-        cr,
-        dim.px as f64 + 0.5,
-        dim.py as f64 + 0.5,
-        dim.dw as f64 - 1.0,
-        dim.dh as f64 - 1.0,
-        rad,
-    );
-    fill_p(cr);
-
-    if theme.is_glass {
-        let rim_a = if is_light { 0.68 } else { 0.22 };
-        rgba(cr, 1.0, 1.0, 1.0, rim_a);
-    } else {
-        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.90);
-    }
-    lw(cr, 1.0);
-    stroke(cr);
-
-    // Subtle 1px top specular inner rim clipped inside the rounded silhouette
-    if let (Some(save), Some(clip), Some(mto), Some(lto), Some(restore)) =
-        (api.save, api.clip, api.move_to, api.line_to, api.restore)
-    {
-        save(cr);
-        api.rounded_rect_path(
-            cr,
-            dim.px as f64 + 1.0,
-            dim.py as f64 + 1.0,
-            dim.dw as f64 - 2.0,
-            dim.dh as f64 - 2.0,
-            (rad - 1.0).max(0.0),
-        );
-        clip(cr);
-        let spec_a = if theme.is_glass {
-            if is_light { 0.72 } else { 0.22 }
-        } else if is_light {
-            0.60
-        } else {
-            0.12
-        };
-        rgba(cr, 1.0, 1.0, 1.0, spec_a);
-        lw(cr, 1.0);
-        mto(cr, dim.px as f64 + 1.0, dim.py as f64 + 1.5);
-        lto(cr, dim.px as f64 + dim.dw as f64 - 1.0, dim.py as f64 + 1.5);
-        stroke(cr);
-        restore(cr);
-    }
 }
 
 /// Renders the Dragon floating bar, classic taskbar, or dock surface into a shared-memory buffer.
@@ -164,6 +62,8 @@ pub unsafe fn render_panel_buffer(
     hover_window_dsurf: usize,
     ws_state: &WorkspaceStateSnapshot,
     hover_ws_pill: Option<usize>,
+    tray_pill_hovered: bool,
+    quick_settings_open: bool,
 ) -> PanelRenderLayout {
     let mut layout = PanelRenderLayout::default();
     let (Some(cs_data), Some(c_create), Some(c_destroy), Some(s_destroy), Some(flush)) = (
@@ -214,127 +114,31 @@ pub unsafe fn render_panel_buffer(
 
     let win_count = windows.len();
     let num_ws = ws_state.num_workspaces.clamp(1, 8);
+    let pinned_count = pinned_apps.len().min(15);
 
-    if taskbar.mode == BES_MODE_DOCK {
-        let base_r = if taskbar.corner_radius > 0 {
-            taskbar.corner_radius as f64
-        } else {
-            18.0
-        };
-        let rad = (if horiz { dim.dh } else { dim.dw } as f64 * 0.45).min(base_r * s);
-        if let (Some(rgba), Some(fill_p), Some(lw), Some(stroke), Some(mto), Some(lto)) = (
-            api.set_source_rgba,
-            api.fill_preserve,
-            api.set_line_width,
-            api.stroke,
-            api.move_to,
-            api.line_to,
-        ) {
-            let panel_alpha = if theme.is_glass {
-                (taskbar.opacity * 0.68).clamp(0.55, 0.72)
-            } else {
-                taskbar.opacity
-            };
-            rgba(cr, theme.taskbar_bg.r, theme.taskbar_bg.g, theme.taskbar_bg.b, panel_alpha);
-            api.rounded_rect_path(
-                cr,
-                dim.px as f64 + 0.5,
-                dim.py as f64 + 0.5,
-                dim.dw as f64 - 1.0,
-                dim.dh as f64 - 1.0,
-                rad,
-            );
-            fill_p(cr);
-            if theme.is_glass {
-                let rim_a = if theme.taskbar_bg.luma() > 140.0 { 0.62 } else { 0.24 };
-                rgba(cr, 1.0, 1.0, 1.0, rim_a);
-            } else {
-                rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.92);
-            }
-            lw(cr, (1.4 * s).max(1.2));
-            stroke(cr);
-
-            let (sx0, sy0, sw0, sh0) = get_panel_slot_rect_full(
-                taskbar, desktop_w, desktop_h, pointer_on_panel, menu_open, pinned_apps.len(),
-                win_count, docked, num_ws, 0,
-            );
-            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.85);
-            lw(cr, s.max(1.0));
-            if horiz {
-                let lx = sx0 + sw0 + 6.0 * s;
-                mto(cr, lx, dim.py as f64 + 10.0 * s);
-                lto(cr, lx, dim.py as f64 + dim.dh as f64 - 10.0 * s);
-            } else {
-                let ly = sy0 + sh0 + 6.0 * s;
-                mto(cr, dim.px as f64 + 10.0 * s, ly);
-                lto(cr, dim.px as f64 + dim.dw as f64 - 10.0 * s, ly);
-            }
-            stroke(cr);
-        }
-    } else if taskbar.mode == BES_MODE_FLOATING && !docked {
-        draw_floating_bar_chrome(api, cr, dim, theme, taskbar, horiz);
-    } else if let (Some(rgba), Some(rect), Some(fill), Some(lw), Some(stroke), Some(mto), Some(lto)) =
-        (
-            api.set_source_rgba,
-            api.rectangle,
-            api.fill,
-            api.set_line_width,
-            api.stroke,
-            api.move_to,
-            api.line_to,
-        )
-    {
-        let panel_alpha = if theme.is_glass {
-            (taskbar.opacity * 0.72).clamp(0.60, 0.78)
-        } else {
-            taskbar.opacity
-        };
-        rgba(cr, theme.taskbar_bg.r, theme.taskbar_bg.g, theme.taskbar_bg.b, panel_alpha);
-        rect(cr, 0.0, 0.0, dim.pw as f64, dim.ph as f64);
-        fill(cr);
-
-        if theme.is_glass {
-            let sheen_a = if theme.taskbar_bg.luma() > 140.0 { 0.22 } else { 0.07 };
-            rgba(cr, 1.0, 1.0, 1.0, sheen_a);
-            if horiz {
-                rect(cr, 0.0, 0.0, dim.pw as f64, (dim.ph as f64 * 0.48).max(2.0));
-            } else {
-                rect(cr, 0.0, 0.0, (dim.pw as f64 * 0.48).max(2.0), dim.ph as f64);
-            }
-            fill(cr);
-            let rim_a = if theme.taskbar_bg.luma() > 140.0 { 0.64 } else { 0.24 };
-            rgba(cr, 1.0, 1.0, 1.0, rim_a);
-        } else {
-            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.90);
-        }
-        lw(cr, 1.0);
-        match taskbar.position {
-            BES_POS_BOTTOM => {
-                mto(cr, 0.0, 0.5);
-                lto(cr, dim.pw as f64, 0.5);
-            }
-            BES_POS_TOP => {
-                mto(cr, 0.0, dim.ph as f64 - 0.5);
-                lto(cr, dim.pw as f64, dim.ph as f64 - 0.5);
-            }
-            BES_POS_LEFT => {
-                mto(cr, dim.pw as f64 - 0.5, 0.0);
-                lto(cr, dim.pw as f64 - 0.5, dim.ph as f64);
-            }
-            _ => {
-                mto(cr, 0.5, 0.0);
-                lto(cr, 0.5, dim.ph as f64);
-            }
-        }
-        stroke(cr);
-    }
+    draw_panel_background_chrome(
+        api,
+        wp_api,
+        cr,
+        dim,
+        desktop_w,
+        desktop_h,
+        theme,
+        taskbar,
+        docked,
+        horiz,
+        pointer_on_panel,
+        menu_open,
+        pinned_count,
+        win_count,
+        num_ws,
+    );
 
     let logo_base = if theme.taskbar_bg.luma() > 140.0 {
         "besos-logo-light"
     } else {
         "besos-logo-dark"
     };
-    let pinned_count = pinned_apps.len().min(15);
     let total_fixed = 1 + pinned_count;
 
     let mut start_slot_rect = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
@@ -402,8 +206,8 @@ pub unsafe fn render_panel_buffer(
             let tray_w = measure_tray_width(
                 api, cr, s, status.bt_on, &vol_txt, &net_txt, &pwr_txt, &time_txt,
             );
-            let tray_x = bar_right - tray_w - 14.0 * s;
-            tray_left_bound = tray_x - 10.0 * s;
+            let tray_x = bar_right - tray_w - 18.0 * s;
+            tray_left_bound = tray_x - 16.0 * s;
             layout.tray = draw_tray_cluster(
                 api,
                 cr,
@@ -418,6 +222,7 @@ pub unsafe fn render_panel_buffer(
                 &net_txt,
                 &pwr_txt,
                 &time_txt,
+                Some((tray_pill_hovered, quick_settings_open)),
             );
         } else {
             let cx = dim.px as f64 + dim.dw as f64 * 0.5;
@@ -456,6 +261,7 @@ pub unsafe fn render_panel_buffer(
                 layout.tray.bt = Some((dim.px as f64, bt_cy - 10.0 * s, bar_right, bt_cy + 10.0 * s));
                 tray_top_bound = bt_cy - 18.0 * s;
             }
+            layout.tray.pill = Some((dim.px as f64, tray_top_bound, bar_right, bar_bottom));
         }
     }
 

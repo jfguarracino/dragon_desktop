@@ -68,6 +68,14 @@ pub struct Cli {
     #[arg(long)]
     pub glass: Option<bool>,
 
+    /// Flip Light <-> Dark color mode while preserving Solid/Glass surface and active-border state
+    #[arg(long)]
+    pub toggle_mode: bool,
+
+    /// Flip Solid <-> Frosted Glass surface style while preserving Light/Dark mode and active-border state
+    #[arg(long)]
+    pub toggle_glass: bool,
+
     /// Toggle opt-in 2px teal active-window focus border (disabled by default)
     #[arg(long)]
     pub active_border: Option<bool>,

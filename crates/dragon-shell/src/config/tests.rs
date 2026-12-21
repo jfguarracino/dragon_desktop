@@ -73,10 +73,13 @@ fn test_panel_slot_hit_test_covers_launch_aronnax_terminal() {
     assert!(is_in_dock_transparent_panel_bluetooth_tray(&dock, 1280, true, 940, 30));
 
     let rects = TrayHitRects {
+        pill: Some((895.0, 4.0, 1260.0, 44.0)),
         bt: Some((900.0, 6.0, 930.0, 42.0)),
         vol: Some((935.0, 6.0, 990.0, 42.0)),
         net: Some((995.0, 6.0, 1070.0, 42.0)),
     };
+    assert!(rects.hit_pill(1150, 24));
+    assert!(rects.hit_any(1150, 24));
     assert!(rects.hit_bt(915, 24));
     assert!(!rects.hit_vol(915, 24));
     assert!(rects.hit_vol(960, 24));

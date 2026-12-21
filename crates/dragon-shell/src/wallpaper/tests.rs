@@ -231,3 +231,113 @@ fn test_render_svg_bytes_scaled_recolored_aronnax_and_folder() {
         (api.surface_destroy.unwrap())(cs);
     }
 }
+
+#[test]
+fn test_box_blur_smooths_sharp_step_and_preserves_uniform_color() {
+    // 1. Uniform surface remains exact (zero color drift).
+    let (w, h) = (32, 24);
+    let mut flat = vec![0u8; w * h * 4];
+    for px in flat.as_chunks_mut::<4>().0 {
+        *px = [120, 180, 45, 255];
+    }
+    box_blur_argb32(&mut flat, w, h, 4, 3);
+    assert_eq!(&flat[0..4], &[120, 180, 45, 255]);
+    assert_eq!(&flat[(h / 2 * w + w / 2) * 4..(h / 2 * w + w / 2) * 4 + 4], &[120, 180, 45, 255]);
+
+    // 2. Odd-dimension 2x downscale + 3-pass blur across a stark red/blue vertical split produces
+    //    smooth purple bokeh right at the seam.
+    let (sw, sh) = (65, 33);
+    let mut split = vec![0u8; sw * sh * 4];
+    for y in 0..sh {
+        for x in 0..sw {
+            let off = (y * sw + x) * 4;
+            if x < sw / 2 {
+                split[off..off + 4].copy_from_slice(&[0, 0, 240, 255]); // Red (BGRA)
+            } else {
+                split[off..off + 4].copy_from_slice(&[240, 0, 0, 255]); // Blue (BGRA)
+            }
+        }
+    }
+    let (mut ds, bw, bh) = downscale_2x_argb32(&split, sw, sh, sw * 4);
+    assert_eq!((bw, bh), (33, 17));
+    box_blur_argb32(&mut ds, bw, bh, 5, 3);
+
+    let seam = (bh / 2 * bw + bw / 2) * 4;
+    let (sb, sg, sr, sa) = (ds[seam], ds[seam + 1], ds[seam + 2], ds[seam + 3]);
+    assert_eq!(sa, 255);
+    assert_eq!(sg, 0);
+    assert!(
+        sr > 70 && sb > 70,
+        "expected blurred red+blue mix at seam, got rgb=({sr},{sg},{sb})"
+    );
+}
+
+#[test]
+fn test_paint_frosted_backdrop_crop_blits_blurred_wallpaper() {
+    unsafe {
+        let Some(api) = load_cairo_api() else {
+            return;
+        };
+        let cs_create = api.image_surface_create.unwrap();
+        let create = api.create.unwrap();
+        let destroy = api.destroy.unwrap();
+        let s_destroy = api.surface_destroy.unwrap();
+        let s_flush = api.surface_flush.unwrap();
+        let rgba = api.set_source_rgba.unwrap();
+        let rect = api.rectangle.unwrap();
+        let fill = api.fill.unwrap();
+
+        // Synthetic 320x200 wallpaper: vivid red left half, vivid blue right half.
+        let bg = cs_create(CAIRO_FORMAT_ARGB32, 320, 200);
+        let bg_cr = create(bg);
+        rgba(bg_cr, 0.95, 0.10, 0.10, 1.0);
+        rect(bg_cr, 0.0, 0.0, 160.0, 200.0);
+        fill(bg_cr);
+        rgba(bg_cr, 0.10, 0.25, 0.95, 1.0);
+        rect(bg_cr, 160.0, 0.0, 160.0, 200.0);
+        fill(bg_cr);
+        destroy(bg_cr);
+
+        let mut wp_api = WallpaperImageApi::empty();
+        assert!(wp_api.refresh_blurred_backdrop(&api, bg, 320, 200));
+
+        // Paint a frosted glass card positioned across the red/blue seam at desktop x=110..210.
+        let card = cs_create(CAIRO_FORMAT_ARGB32, 100, 60);
+        let card_cr = create(card);
+        let used = paint_frosted_backdrop(
+            &api,
+            &wp_api,
+            card_cr,
+            0.0,
+            0.0,
+            100.0,
+            60.0,
+            12.0,
+            110.0,
+            70.0,
+            Rgb::new(0.96, 0.97, 0.98),
+            0.55,
+            (1.0, 1.0, 1.0, 0.65),
+            0.70,
+        );
+        assert!(used, "expected cached blurred wallpaper to be composited");
+        s_flush(card);
+
+        let ptr = (api.image_surface_get_data.unwrap())(card);
+        let stride = (api.image_surface_get_stride.unwrap())(card) as usize;
+        let sample = |x: usize, y: usize| {
+            let p = ptr.add(y * stride + x * 4);
+            (*p.add(2), *p.add(1), *p, *p.add(3)) // (R, G, B, A)
+        };
+        let (lr, _, lb, la) = sample(12, 30); // over red left half
+        let (rr, _, rb, ra) = sample(88, 30); // over blue right half
+        assert_eq!(la, 255);
+        assert_eq!(ra, 255);
+        assert!(lr > lb + 25, "left frosted glass must carry red wallpaper bleed: rgb=({lr},_,{lb})");
+        assert!(rb > rr + 25, "right frosted glass must carry blue wallpaper bleed: rgb=({rr},_,{rb})");
+
+        destroy(card_cr);
+        s_destroy(card);
+        s_destroy(bg);
+    }
+}

@@ -7,7 +7,7 @@ use crate::spotlight::{
     SPOTLIGHT_INPUT_X, SPOTLIGHT_INPUT_Y, SPOTLIGHT_LIST_Y, SPOTLIGHT_MAX_ROWS, SPOTLIGHT_RADIUS,
     SPOTLIGHT_ROW_H, SPOTLIGHT_ROW_STEP, SPOTLIGHT_W,
 };
-use crate::wallpaper::WallpaperImageApi;
+use crate::wallpaper::{paint_frosted_backdrop, WallpaperImageApi};
 use dragon_common::cairo::{
     CairoApi, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD, CAIRO_FONT_WEIGHT_NORMAL,
     CAIRO_OPERATOR_CLEAR, CAIRO_OPERATOR_OVER,
@@ -34,6 +34,7 @@ pub unsafe fn render_spotlight_surface(
     scroll_offset: usize,
     selected_row: usize,
     hover: SpotlightHit,
+    screen_origin: (i32, i32),
 ) {
     let (Some(cs_data), Some(c_create), Some(c_destroy), Some(s_destroy), Some(flush)) = (
         api.image_surface_create_for_data,
@@ -89,7 +90,7 @@ pub unsafe fn render_spotlight_surface(
         let main_fg = theme.menu_bg.contrasting_fg();
         let acc_fg = theme.menu_accent.contrasting_fg();
 
-        // Ambient shadow & 16px-rounded floating Spotlight card.
+        // Ambient shadow & 16px-rounded floating Spotlight card (frosted backdrop in Glass mode).
         rgba(cr, 0.0, 0.0, 0.0, if is_light { 0.11 } else { 0.30 });
         api.rounded_rect_path(
             cr,
@@ -101,40 +102,53 @@ pub unsafe fn render_spotlight_surface(
         );
         fill(cr);
 
-        let bg_a = if theme.is_glass { 0.84 } else { 0.98 };
-        rgba(cr, theme.menu_bg.r, theme.menu_bg.g, theme.menu_bg.b, bg_a);
-        api.rounded_rect_path(
-            cr,
-            1.5,
-            1.5,
-            SPOTLIGHT_W as f64 - 3.0,
-            SPOTLIGHT_H as f64 - 3.0,
-            SPOTLIGHT_RADIUS,
-        );
-        fill(cr);
-
         if theme.is_glass {
-            rgba(cr, 1.0, 1.0, 1.0, if is_light { 0.70 } else { 0.26 });
+            paint_frosted_backdrop(
+                api,
+                wp_api,
+                cr,
+                1.5,
+                1.5,
+                SPOTLIGHT_W as f64 - 3.0,
+                SPOTLIGHT_H as f64 - 3.0,
+                SPOTLIGHT_RADIUS,
+                screen_origin.0 as f64 + 1.5,
+                screen_origin.1 as f64 + 1.5,
+                theme.menu_bg,
+                0.78,
+                (1.0, 1.0, 1.0, if is_light { 0.70 } else { 0.26 }),
+                if is_light { 0.74 } else { 0.22 },
+            );
         } else {
-            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.90);
-        }
-        lw(cr, 1.1);
-        api.rounded_rect_path(
-            cr,
-            1.5,
-            1.5,
-            SPOTLIGHT_W as f64 - 3.0,
-            SPOTLIGHT_H as f64 - 3.0,
-            SPOTLIGHT_RADIUS,
-        );
-        stroke(cr);
+            rgba(cr, theme.menu_bg.r, theme.menu_bg.g, theme.menu_bg.b, 0.98);
+            api.rounded_rect_path(
+                cr,
+                1.5,
+                1.5,
+                SPOTLIGHT_W as f64 - 3.0,
+                SPOTLIGHT_H as f64 - 3.0,
+                SPOTLIGHT_RADIUS,
+            );
+            fill(cr);
 
-        // Top specular rim.
-        rgba(cr, 1.0, 1.0, 1.0, if is_light { 0.70 } else { 0.14 });
-        lw(cr, 1.0);
-        mto(cr, SPOTLIGHT_RADIUS + 2.0, 2.5);
-        lto(cr, SPOTLIGHT_W as f64 - SPOTLIGHT_RADIUS - 2.0, 2.5);
-        stroke(cr);
+            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.90);
+            lw(cr, 1.1);
+            api.rounded_rect_path(
+                cr,
+                1.5,
+                1.5,
+                SPOTLIGHT_W as f64 - 3.0,
+                SPOTLIGHT_H as f64 - 3.0,
+                SPOTLIGHT_RADIUS,
+            );
+            stroke(cr);
+
+            rgba(cr, 1.0, 1.0, 1.0, if is_light { 0.70 } else { 0.14 });
+            lw(cr, 1.0);
+            mto(cr, SPOTLIGHT_RADIUS + 2.0, 2.5);
+            lto(cr, SPOTLIGHT_W as f64 - SPOTLIGHT_RADIUS - 2.0, 2.5);
+            stroke(cr);
+        }
 
         // Prominent borderless search pill.
         let sx = SPOTLIGHT_INPUT_X as f64;

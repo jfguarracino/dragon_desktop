@@ -12,6 +12,8 @@ use crate::render::blit_clean_bg_to_context;
 #[cfg(not(test))]
 use crate::render::occupied_workspace_mask;
 #[cfg(not(test))]
+use crate::quick_settings::hook::{close_quick_settings, render_and_commit_quick_settings};
+#[cfg(not(test))]
 use crate::spotlight_hook::{render_and_commit_spotlight, sync_spotlight_trigger_from_wm};
 use crate::start_menu_hook::on_xdg_wm_base_ping;
 #[cfg(not(test))]
@@ -242,6 +244,9 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
             if st.ws_ov_open {
                 close_workspace_overview(st);
             }
+            if st.qs.open {
+                close_quick_settings(st);
+            }
             trigger_start_menu_toggle(st);
             flushed_work = true;
         }
@@ -330,13 +335,17 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
             }
             flushed_work = true;
         }
-        if st.menu_open && theme_changed {
+        if st.menu_open && (theme_changed || bg_changed) {
             render_and_commit_menu(st);
+            flushed_work = true;
+        }
+        if st.qs.open && (theme_changed || bg_changed || displays_changed || status_stale) {
+            render_and_commit_quick_settings(st);
             flushed_work = true;
         }
         if sync_spotlight_trigger_from_wm(st) {
             flushed_work = true;
-        } else if st.spotlight.open && (theme_changed || displays_changed) {
+        } else if st.spotlight.open && (theme_changed || bg_changed || displays_changed) {
             render_and_commit_spotlight(st);
             flushed_work = true;
         }

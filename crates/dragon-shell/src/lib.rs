@@ -7,6 +7,7 @@ pub mod desktop_items;
 pub mod icon_cache;
 pub mod menu;
 pub mod menu_cache;
+pub mod quick_settings;
 pub mod render;
 pub mod spotlight;
 pub mod status;

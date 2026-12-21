@@ -189,10 +189,25 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
-    // 5b. Toggle Glass surface style while preserving current Light/Dark palette and border preference
+    // 5b. Toggle Glass surface style or Light/Dark mode while preserving user preferences
     if let Some(glass_enabled) = cli.glass {
         let active = load_active_theme();
         let next = BesTheme::for_mode(active.is_dark(), glass_enabled)
+            .with_active_window_border(active.active_window_border);
+        apply_theme(&next)?;
+        println!(
+            "✓ Switched theme to '{}' [{}] (Surface: {}).",
+            next.name,
+            next.id,
+            if next.is_glass() { "Glass" } else { "Solid" }
+        );
+        return Ok(());
+    }
+    if cli.toggle_mode || cli.toggle_glass {
+        let active = load_active_theme();
+        let next_dark = if cli.toggle_mode { !active.is_dark() } else { active.is_dark() };
+        let next_glass = if cli.toggle_glass { !active.is_glass() } else { active.is_glass() };
+        let next = BesTheme::for_mode(next_dark, next_glass)
             .with_active_window_border(active.active_window_border);
         apply_theme(&next)?;
         println!(

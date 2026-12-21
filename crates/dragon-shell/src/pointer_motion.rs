@@ -12,6 +12,9 @@ use crate::menu::{hit_test_ctx_layout, CTX_HIT_NONE, MAX_VISIBLE_ROWS};
 use crate::panel_sync::{
     hit_test_window_slot, is_panel_auto_docked, render_and_commit_panel_fast,
 };
+use crate::quick_settings::hook::{
+    handle_qs_axis, handle_qs_enter, handle_qs_leave, handle_qs_motion,
+};
 use crate::render::{hit_test_workspace_pill, point_in_rect, step_workspace_index};
 use crate::spotlight_hook::{
     handle_spotlight_axis, handle_spotlight_enter, handle_spotlight_leave, handle_spotlight_motion,
@@ -83,6 +86,11 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         return;
     }
 
+    if st.qs.open && !st.qs.surface.is_null() && surface == st.qs.surface {
+        handle_qs_enter(st, pointer, serial);
+        return;
+    }
+
     if !st.menu_surface.is_null() && surface == st.menu_surface {
         st.menu_hover_idx = rollout_hit_for_cursor(st);
         render_and_commit_menu(st);
@@ -107,6 +115,7 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         );
         st.hover_window_dsurf = hit_test_window_slot(st, st.cur_x, st.cur_y);
         st.ws_pills.hover_ws = hit_test_workspace_pill(&st.ws_pills.rects, st.cur_x, st.cur_y);
+        st.qs.tray_pill_hovered = st.panel_tray_rects.hit_any(st.cur_x, st.cur_y);
         render_and_commit_panel_fast(st);
         flush_wl_display(st);
         if apply_saved_cursor(st, pointer, serial) {
@@ -117,6 +126,7 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         && surface != st.ws_osd_surface
         && surface != st.dnd_icon_surface
         && surface != st.spotlight.surface
+        && surface != st.qs.surface
     {
         st.bg_surface = surface;
     }
@@ -184,6 +194,11 @@ pub(crate) unsafe extern "C" fn my_pointer_leave(
         return;
     }
 
+    if !st.qs.surface.is_null() && surface == st.qs.surface {
+        handle_qs_leave(st);
+        return;
+    }
+
     if !st.menu_surface.is_null() && surface == st.menu_surface {
         st.menu_hover_idx = -1;
         render_and_commit_menu(st);
@@ -196,6 +211,7 @@ pub(crate) unsafe extern "C" fn my_pointer_leave(
         st.hover_window_dsurf = 0;
         st.ws_pills.hover_ws = None;
         st.ws_pills.scroll_accum = 0;
+        st.qs.tray_pill_hovered = false;
         render_and_commit_panel_fast(st);
         flush_wl_display(st);
         return;
@@ -287,6 +303,11 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
         return;
     }
 
+    if st.qs.open && !st.qs.surface.is_null() && st.active_surface == st.qs.surface {
+        handle_qs_motion(st);
+        return;
+    }
+
     if !st.menu_surface.is_null() && st.active_surface == st.menu_surface {
         let nh = rollout_hit_for_cursor(st);
         if nh != st.menu_hover_idx {
@@ -312,10 +333,16 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
         );
         let nw = hit_test_window_slot(st, st.cur_x, st.cur_y);
         let nws = hit_test_workspace_pill(&st.ws_pills.rects, st.cur_x, st.cur_y);
-        if ns != st.hover_panel_slot || nw != st.hover_window_dsurf || nws != st.ws_pills.hover_ws {
+        let ntray = st.panel_tray_rects.hit_any(st.cur_x, st.cur_y);
+        if ns != st.hover_panel_slot
+            || nw != st.hover_window_dsurf
+            || nws != st.ws_pills.hover_ws
+            || ntray != st.qs.tray_pill_hovered
+        {
             st.hover_panel_slot = ns;
             st.hover_window_dsurf = nw;
             st.ws_pills.hover_ws = nws;
+            st.qs.tray_pill_hovered = ntray;
             render_and_commit_panel_fast(st);
             flush_wl_display(st);
         }
@@ -381,6 +408,11 @@ pub(crate) unsafe extern "C" fn my_pointer_axis(
 
     if st.spotlight.open && !st.spotlight.surface.is_null() && st.active_surface == st.spotlight.surface {
         handle_spotlight_axis(st, axis, value);
+        return;
+    }
+
+    if st.qs.open && !st.qs.surface.is_null() && st.active_surface == st.qs.surface {
+        handle_qs_axis(st, axis, value);
         return;
     }
 

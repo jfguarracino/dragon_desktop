@@ -163,6 +163,8 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         st.hover_window_dsurf,
         &st.ws_state,
         st.ws_pills.hover_ws,
+        st.qs.tray_pill_hovered,
+        st.qs.open,
     );
     st.panel_tray_rects = layout.tray;
     st.window_slot_rects = layout.windows;

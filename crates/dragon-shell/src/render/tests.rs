@@ -302,7 +302,7 @@ fn test_floating_bar_auto_docks_and_renders_morphing_workspace_pills() {
         let layout_fl = render_panel_buffer(
             &api, &mut wp_api, buf_fl.as_mut_ptr(), stride_fl, dim_fl, 1, 1280, 800,
             &theme, AronnaxIconColor::Default, &taskbar, false, status, -1, false, false,
-            &[], &[], 0, &ws, None,
+            &[], &[], 0, &ws, None, false, false,
         );
         let alpha_fl = |x: i32, y: i32| buf_fl[(y * stride_fl + x * 4 + 3) as usize];
         assert_eq!(alpha_fl(0, 48), 0, "floating outer margin corner must remain transparent");
@@ -356,8 +356,9 @@ fn test_floating_bar_auto_docks_and_renders_morphing_workspace_pills() {
         let layout_dk = render_panel_buffer(
             &api, &mut wp_api, buf_dk.as_mut_ptr(), stride_dk, dim_dk, 1, 1280, 800,
             &theme, AronnaxIconColor::Default, &taskbar, true, status, -1, false, false,
-            &[], &windows, 0, &ws, None,
+            &[], &windows, 0, &ws, None, true, false,
         );
+        assert!(layout_dk.tray.pill.is_some(), "horizontal panel must expose unified status pill rect");
         let px_dk = |x: i32, y: i32| {
             let off = (y * stride_dk + x * 4) as usize;
             (buf_dk[off + 2], buf_dk[off + 1], buf_dk[off], buf_dk[off + 3])
@@ -439,6 +440,7 @@ fn test_floating_start_menu_and_spotlight_cairo_rendering() {
             Some(0),
             MenuFocusPane::Apps,
             true,
+            (8, 222),
         );
         let m_px = |x: i32, y: i32| {
             let off = (y * m_stride + x * 4) as usize;
@@ -466,6 +468,7 @@ fn test_floating_start_menu_and_spotlight_cairo_rendering() {
             0,
             0,
             SpotlightHit::None,
+            (360, 138),
         );
         let s_px = |x: i32, y: i32| {
             let off = (y * s_stride + x * 4) as usize;

@@ -6,6 +6,7 @@ mod ctx_menu;
 mod desktop_overlay;
 mod desktop_tiles;
 mod panel;
+mod panel_chrome;
 mod panel_windows;
 pub(crate) mod panel_workspaces;
 mod rollout_menu;
@@ -14,7 +15,7 @@ mod spotlight_render;
 #[cfg(test)]
 mod tests;
 mod tray_cluster;
-mod tray_glyphs;
+pub(crate) mod tray_glyphs;
 
 pub use ctx_menu::{
     render_desktop_ctx_menu_surface, render_dynamic_ctx_menu_surface, rollout_menu_palette,

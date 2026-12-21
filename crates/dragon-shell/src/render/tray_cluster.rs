@@ -247,13 +247,14 @@ pub(super) unsafe fn draw_tray_cluster(
     net_txt: &str,
     pwr_txt: &str,
     time_txt: &str,
+    pill_chrome: Option<(bool, bool)>,
 ) -> TrayHitRects {
     let fsz = 12.0 * scale_f;
     let glyph_sz = 16.0 * scale_f;
     let gap = 10.0 * scale_f;
     let mut rects = TrayHitRects::empty();
-    let hit_y0 = cy - 18.0 * scale_f;
-    let hit_y1 = cy + 18.0 * scale_f;
+    let hit_y0 = cy - 17.0 * scale_f;
+    let hit_y1 = cy + 17.0 * scale_f;
     let (
         Some(sel_font),
         Some(font_sz),
@@ -278,6 +279,43 @@ pub(super) unsafe fn draw_tray_cluster(
     else {
         return rects;
     };
+
+    if let Some((hovered, active)) = pill_chrome {
+        let content_w = measure_tray_width(
+            api, cr, scale_f, status.bt_on, vol_txt, net_txt, pwr_txt, time_txt,
+        );
+        let pad_x = 10.0 * scale_f;
+        let px0 = start_x - pad_x;
+        let pw = content_w + pad_x * 2.0;
+        let ph = 30.0 * scale_f;
+        let py0 = cy - ph * 0.5;
+        let rad = 10.0 * scale_f;
+        rects.pill = Some((px0, py0 - 3.0 * scale_f, px0 + pw, py0 + ph + 3.0 * scale_f));
+        if let Some(fill) = api.fill {
+            let is_dark_fg = fg.luma() < 120.0;
+            if active {
+                rgba(cr, accent.r, accent.g, accent.b, 0.18);
+            } else if hovered {
+                if is_dark_fg {
+                    rgba(cr, fg.r, fg.g, fg.b, 0.10);
+                } else {
+                    rgba(cr, 1.0, 1.0, 1.0, 0.12);
+                }
+            } else if is_dark_fg {
+                rgba(cr, fg.r, fg.g, fg.b, 0.045);
+            } else {
+                rgba(cr, 1.0, 1.0, 1.0, 0.055);
+            }
+            api.rounded_rect_path(cr, px0, py0, pw, ph, rad);
+            fill(cr);
+            if active {
+                rgba(cr, accent.r, accent.g, accent.b, 0.55);
+                lw(cr, 1.0);
+                api.rounded_rect_path(cr, px0 + 0.5, py0 + 0.5, pw - 1.0, ph - 1.0, rad);
+                stroke(cr);
+            }
+        }
+    }
 
     sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     font_sz(cr, fsz);

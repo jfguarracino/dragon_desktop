@@ -242,7 +242,9 @@ pub unsafe fn draw_desktop_overlays(
             &net_txt,
             &pwr_txt,
             &time_txt,
+            None,
         );
+        dock_rects.pill = Some((pill_x, pill_y, pill_x + pill_w, pill_y + pill_h));
     }
 
     restore(cr);

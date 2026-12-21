@@ -12,6 +12,7 @@ use crate::desktop_drag::step_desktop_selection;
 use crate::menu::{
     apply_rollout_menu_nav, CtxAction, MenuFocusPane, MenuNavOutcome, CTX_HIT_NONE,
 };
+use crate::quick_settings::hook::{close_quick_settings, handle_qs_key};
 use crate::spotlight_hook::{close_spotlight, handle_spotlight_key};
 use crate::start_menu_hook::{
     close_start_menu, destroy_focus_toplevel, launch_menu_entry, refresh_menu_entries,
@@ -108,6 +109,9 @@ pub(crate) unsafe extern "C" fn my_kbd_leave(
             st.spotlight.closed_by_leave_at = Some(Instant::now());
             close_spotlight(st);
         }
+        if was_entered && st.qs.open && st.active_surface != st.qs.surface {
+            close_quick_settings(st);
+        }
         if was_entered && st.ws_ov_open && st.active_surface != st.ws_ov_surface {
             st.ws_ov_closed_by_leave_at = Some(Instant::now());
             close_workspace_overview(st);
@@ -115,6 +119,7 @@ pub(crate) unsafe extern "C" fn my_kbd_leave(
         if was_entered
             && !st.menu_open
             && !st.spotlight.open
+            && !st.qs.open
             && !st.ctx_menu_open
             && !st.ws_ov_open
             && st.selected_desktop_id.is_some()
@@ -234,6 +239,10 @@ pub(crate) unsafe extern "C" fn my_kbd_key(
 
     if st.spotlight.open {
         handle_spotlight_key(st, key, state);
+        return;
+    }
+    if st.qs.open {
+        handle_qs_key(st, key, state);
         return;
     }
 

@@ -10,7 +10,10 @@ use crate::menu::{
     hit_test_rollout_menu, MenuFocusPane, HIT_CAT_BASE, HIT_LOCK_SCREEN, HIT_OPEN_BES_STORE,
     HIT_POWER, HIT_SEARCH_BOX, HIT_SEARCH_CLEAR, MAX_VISIBLE_ROWS, MENU_H, MENU_W,
 };
-use crate::panel_sync::{is_panel_auto_docked, render_and_commit_panel_fast};
+use crate::panel_sync::{
+    is_panel_auto_docked, panel_screen_origin, render_and_commit_panel_fast,
+};
+use crate::quick_settings::hook::close_quick_settings;
 use crate::render::render_rollout_menu_surface;
 use crate::spotlight_hook::close_spotlight;
 use crate::state::{state_ptr, InternalCairoGuard, ShellHookState, BES_REAL_MARSHAL_FLAGS};
@@ -64,6 +67,8 @@ pub(crate) unsafe fn render_and_commit_menu(st: &mut ShellHookState) {
     let _cairo_guard = InternalCairoGuard::enter();
     let theme = st.ensure_theme().clone();
     let icon_color = st.icon_color;
+    let (px, py) = panel_screen_origin(st);
+    let menu_origin = (px + st.menu_x_pos, py + st.menu_y_pos);
     render_rollout_menu_surface(
         &st.api,
         &mut st.wp_api,
@@ -81,6 +86,7 @@ pub(crate) unsafe fn render_and_commit_menu(st: &mut ShellHookState) {
         st.menu_kbd_row,
         st.menu_focus_pane,
         st.menu_search_focused || st.focus_has_kbd_enter,
+        menu_origin,
     );
 
     surface_attach_damage_commit(st, st.menu_surface, buf_proxy, MENU_W, MENU_H);
@@ -108,6 +114,7 @@ unsafe extern "C" fn on_focus_xdg_surface_configure(
     mf1(xdg_surface, 4 /* ack_configure */, std::ptr::null(), 1, 0, serial);
     if (!st.menu_open
         && !st.spotlight.open
+        && !st.qs.open
         && !st.ctx_menu_open
         && !st.ws_ov_open
         && st.selected_desktop_id.is_none())
@@ -146,6 +153,9 @@ unsafe extern "C" fn on_focus_xdg_toplevel_close(_data: *mut c_void, _toplevel: 
     if st.spotlight.open {
         close_spotlight(st);
     }
+    if st.qs.open {
+        close_quick_settings(st);
+    }
     if st.ctx_menu_open {
         close_desktop_ctx_menu(st);
     }
@@ -154,6 +164,7 @@ unsafe extern "C" fn on_focus_xdg_toplevel_close(_data: *mut c_void, _toplevel: 
     }
     if !st.menu_open
         && !st.spotlight.open
+        && !st.qs.open
         && !st.ctx_menu_open
         && !st.ws_ov_open
         && st.selected_desktop_id.is_some()
@@ -286,6 +297,9 @@ pub(crate) unsafe fn close_start_menu(st: &mut ShellHookState) {
 pub(crate) unsafe fn toggle_rollout_start_menu(st: &mut ShellHookState) {
     if st.spotlight.open {
         close_spotlight(st);
+    }
+    if st.qs.open {
+        close_quick_settings(st);
     }
     if st.ctx_menu_open {
         close_desktop_ctx_menu(st);

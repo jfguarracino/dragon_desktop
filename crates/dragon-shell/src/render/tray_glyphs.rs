@@ -8,7 +8,7 @@ use std::ffi::c_void;
 
 /// Draws a crisp geometric Bluetooth bind-rune glyph for the status tray (shown only when ON).
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn draw_bluetooth_glyph(
+pub(crate) unsafe fn draw_bluetooth_glyph(
     api: &CairoApi,
     cr: *mut c_void,
     cx: f64,
@@ -89,7 +89,7 @@ pub(super) unsafe fn draw_bluetooth_glyph(
 
 /// Draws a crisp geometric Speaker + acoustic wave glyph for the status tray.
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn draw_volume_glyph(
+pub(crate) unsafe fn draw_volume_glyph(
     api: &CairoApi,
     cr: *mut c_void,
     cx: f64,
@@ -188,7 +188,7 @@ pub(super) unsafe fn draw_volume_glyph(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn draw_network_glyph(
+pub(crate) unsafe fn draw_network_glyph(
     api: &CairoApi,
     cr: *mut c_void,
     cx: f64,
@@ -281,7 +281,7 @@ pub(super) unsafe fn draw_network_glyph(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn draw_battery_glyph(
+pub(crate) unsafe fn draw_battery_glyph(
     api: &CairoApi,
     cr: *mut c_void,
     cx: f64,

@@ -6,6 +6,8 @@ use crate::ctx_menu_hook::close_desktop_ctx_menu;
 #[cfg(not(test))]
 use crate::desktop_bg::reload_config_state;
 use crate::panel_sync::{commit_panel_parent, panel_screen_origin};
+#[cfg(not(test))]
+use crate::quick_settings::hook::close_quick_settings;
 use crate::render::render_spotlight_surface;
 #[cfg(not(test))]
 use crate::spotlight::parse_spotlight_trigger_seq;
@@ -78,6 +80,7 @@ pub(crate) unsafe fn render_and_commit_spotlight(st: &mut ShellHookState) {
     let _cairo_guard = InternalCairoGuard::enter();
     let theme = st.ensure_theme().clone();
     let icon_color = st.icon_color;
+    let origin = compute_spotlight_origin(st.desktop_w, st.desktop_h);
     render_spotlight_surface(
         &st.api,
         &mut st.wp_api,
@@ -90,10 +93,11 @@ pub(crate) unsafe fn render_and_commit_spotlight(st: &mut ShellHookState) {
         st.spotlight.scroll,
         st.spotlight.selected_row,
         st.spotlight.hover,
+        origin,
     );
 
     let (px, py) = panel_screen_origin(st);
-    let (screen_x, screen_y) = compute_spotlight_origin(st.desktop_w, st.desktop_h);
+    let (screen_x, screen_y) = origin;
     mf2(
         st.spotlight.subsurface,
         1, /* set_position */
@@ -127,6 +131,9 @@ pub(crate) unsafe fn close_spotlight(st: &mut ShellHookState) {
 pub(crate) unsafe fn toggle_spotlight(st: &mut ShellHookState) {
     if st.menu_open {
         close_start_menu(st);
+    }
+    if st.qs.open {
+        close_quick_settings(st);
     }
     if st.ctx_menu_open {
         close_desktop_ctx_menu(st);

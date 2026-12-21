@@ -1,10 +1,13 @@
 //! Native Vector SVG (`librsvg-2.so.2`) and Raster Photo (`libgdk_pixbuf-2.0.so.0`)
 //! Desktop Wallpaper Renderer for BesOS (`libbesos-desktop-icons.so`).
 
+pub mod blur;
 mod pixbuf;
 mod rsvg;
 #[cfg(test)]
 mod tests;
+
+pub use blur::{box_blur_argb32, downscale_2x_argb32, paint_frosted_backdrop, FROSTED_BLUR_RADIUS};
 
 use crate::icon_cache::{normalize_icon_px, IconCacheKey, IconSurfaceCache};
 use dragon_common::cairo::{CairoApi, CAIRO_FORMAT_ARGB32, CAIRO_STATUS_SUCCESS};
@@ -125,6 +128,11 @@ pub struct WallpaperImageApi {
     pixbuf_get_pixels: Option<pixbuf::GdkPixbufPixelsFn>,
     g_object_unref: Option<GObjectUnrefFn>,
     icon_cache: Option<IconSurfaceCache>,
+    blurred_bg_surface: *mut c_void,
+    blurred_bg_w: i32,
+    blurred_bg_h: i32,
+    blurred_log_w: i32,
+    blurred_log_h: i32,
 }
 
 impl WallpaperImageApi {
@@ -146,6 +154,61 @@ impl WallpaperImageApi {
             pixbuf_get_pixels: None,
             g_object_unref: None,
             icon_cache: None,
+            blurred_bg_surface: std::ptr::null_mut(),
+            blurred_bg_w: 0,
+            blurred_bg_h: 0,
+            blurred_log_w: 0,
+            blurred_log_h: 0,
+        }
+    }
+
+    /// Rebuilds the cached pre-blurred wallpaper surface from `clean_bg` for logical desktop
+    /// size `(log_w, log_h)`. One-time CPU work on wallpaper load or display resize; 0ms/frame after.
+    ///
+    /// # Safety
+    /// `clean_bg` must be a valid Cairo image surface pointer.
+    pub unsafe fn refresh_blurred_backdrop(
+        &mut self,
+        api: &CairoApi,
+        clean_bg: *mut c_void,
+        log_w: i32,
+        log_h: i32,
+    ) -> bool {
+        if !self.blurred_bg_surface.is_null() {
+            if let Some(destroy_surf) = api.surface_destroy {
+                destroy_surf(self.blurred_bg_surface);
+            }
+            self.blurred_bg_surface = std::ptr::null_mut();
+            self.blurred_bg_w = 0;
+            self.blurred_bg_h = 0;
+        }
+        if let Some((surf, bw, bh)) =
+            blur::build_blurred_cairo_surface(api, clean_bg, FROSTED_BLUR_RADIUS)
+        {
+            self.blurred_bg_surface = surf;
+            self.blurred_bg_w = bw;
+            self.blurred_bg_h = bh;
+            self.blurred_log_w = log_w.max(1);
+            self.blurred_log_h = log_h.max(1);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Returns `(blurred_surface, bw, bh, logical_desktop_w, logical_desktop_h)` if cached.
+    #[inline]
+    pub fn blurred_backdrop(&self) -> Option<(*mut c_void, i32, i32, i32, i32)> {
+        if self.blurred_bg_surface.is_null() || self.blurred_bg_w <= 0 || self.blurred_bg_h <= 0 {
+            None
+        } else {
+            Some((
+                self.blurred_bg_surface,
+                self.blurred_bg_w,
+                self.blurred_bg_h,
+                self.blurred_log_w,
+                self.blurred_log_h,
+            ))
         }
     }
 

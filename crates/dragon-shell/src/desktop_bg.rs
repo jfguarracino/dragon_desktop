@@ -163,6 +163,8 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
             .render_svg_to_surface(&st.api, st.clean_bg_surface, w, h, bg.color, &wp_path)
     {
         st.bg_luma = sample_surface_luma(&st.api, st.clean_bg_surface, bg.color.luma());
+        st.wp_api
+            .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
         st.last_wallpaper_loaded = cache_key;
         return;
     }
@@ -221,6 +223,8 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
             }
             s_destroy(wp);
             st.bg_luma = sample_surface_luma(&st.api, st.clean_bg_surface, bg.color.luma());
+            st.wp_api
+                .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
             st.last_wallpaper_loaded = cache_key;
             return;
         }
@@ -237,6 +241,8 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
         c_destroy(cr);
         st.bg_luma = bg.color.luma();
     }
+    st.wp_api
+        .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
     st.last_wallpaper_loaded = cache_key;
 }
 
