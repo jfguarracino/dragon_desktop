@@ -120,6 +120,7 @@ pub(crate) const ACT_TOGGLE_START_MENU: usize = 43;
 pub(crate) const ACT_MINIMIZE_WINDOW: usize = 44;
 pub(crate) const ACT_CYCLE_IMMEDIATE_NEXT: usize = 45;
 pub(crate) const ACT_CYCLE_IMMEDIATE_PREV: usize = 46;
+pub(crate) const ACT_TOGGLE_SPOTLIGHT: usize = 47;
 
 pub(crate) type KeyBindingHandler =
     unsafe extern "C" fn(*mut c_void, *const c_void, u32, *mut c_void);

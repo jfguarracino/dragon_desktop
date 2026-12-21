@@ -3,16 +3,15 @@
 
 use crate::state::{compositor_event_loop, damage_compositor, wm_mut, WmState};
 use crate::views::{
-    compute_output_work_area, compute_output_work_area_for_zone, dsurf_geometry,
-    is_tileable_window, move_view_pos_dirty, pick_output_for_point, read_view_pos_safe,
-    refresh_tracked_view, resolve_window_output,
+    compute_output_work_area_for_zone, dsurf_geometry, is_tileable_window, move_view_pos_dirty,
+    pick_output_for_point, read_view_pos_safe, refresh_tracked_view, resolve_window_output,
 };
 use crate::windows::publish_taskbar_windows;
 use dragon_common::tiling_solver::{
     compute_adaptive_tile_rects, compute_paired_anchor_rect, WindowMinSize,
 };
 use dragon_common::window_layout::{
-    compute_anchor_rect, compute_clamped_window_pos, AnchorZone, WmRect,
+    compute_anchor_rect, compute_clamped_window_pos, effective_anchor_gap, AnchorZone, WmRect,
 };
 use std::ffi::{c_int, c_void};
 use std::ptr;
@@ -175,12 +174,13 @@ pub(crate) unsafe fn anchor_window_on_output(
     let Some((_, work)) = compute_output_work_area_for_zone(st, out, Some(zone)) else {
         return;
     };
+    let gap = effective_anchor_gap(zone, st.cfg.tile_gap);
     let own_min = query_window_min_size(st, dsurf);
-    let opp_edge = find_opposite_anchored_edge(st, dsurf, zone, 0);
+    let opp_edge = find_opposite_anchored_edge(st, dsurf, zone, gap);
     let rect = if opp_edge.is_some() {
-        compute_paired_anchor_rect(zone, work, 0, opp_edge, own_min)
+        compute_paired_anchor_rect(zone, work, gap, opp_edge, own_min)
     } else {
-        compute_anchor_rect(zone, work, 0)
+        compute_anchor_rect(zone, work, gap)
     };
     apply_rect_to_window(st, dsurf, rect, work, Some(zone), false);
     if let Some(entry) = st.windows.get_mut(&dsurf) {
@@ -329,7 +329,8 @@ unsafe fn tile_all_windows_inner(st: &mut WmState, is_rebalance: bool) {
     if out.is_null() {
         out = pick_output_for_point(st, 0.0, 0.0);
     }
-    let Some((_, work)) = compute_output_work_area(st, out) else {
+    let single_zone = (tile_ids.len() == 1).then_some(AnchorZone::Maximize);
+    let Some((_, work)) = compute_output_work_area_for_zone(st, out, single_zone) else {
         return;
     };
 
@@ -341,7 +342,7 @@ unsafe fn tile_all_windows_inner(st: &mut WmState, is_rebalance: bool) {
     let rects = compute_adaptive_tile_rects(&min_sizes, work, st.cfg.tile_gap);
 
     for ((_, dsurf), rect) in tile_ids.into_iter().zip(rects) {
-        apply_rect_to_window(st, dsurf, rect, work, None, true);
+        apply_rect_to_window(st, dsurf, rect, work, single_zone, true);
     }
 
     if !is_rebalance || st.tile_rebalance_pass < MAX_TILE_REBALANCE_PASSES {

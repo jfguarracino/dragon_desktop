@@ -2,6 +2,7 @@
 //! and `taskbar.toml` / `tiling.toml` config loading.
 
 use crate::config::{besos_user_config_dir, find_besos_config_file, parse_toml_kv};
+use crate::paths::runtime_file_path_any;
 use std::fs;
 use std::path::PathBuf;
 
@@ -107,15 +108,41 @@ impl PanelReserve {
 pub struct WmConfig {
     pub auto_tile: bool,
     pub tile_gap: i32,
+    /// Opt-in centered Dragon Spotlight launcher on `Super+Space` (disabled by default).
+    pub spotlight_enabled: bool,
 }
 
 impl Default for WmConfig {
     fn default() -> Self {
         Self {
             auto_tile: false,
-            tile_gap: 6,
+            tile_gap: 8,
+            spotlight_enabled: false,
         }
     }
+}
+
+/// Returns the effective window gap for `zone`: `0px` for `AnchorZone::Maximize` (flush
+/// edge-to-edge), otherwise `tile_gap` clamped to `0..=32`.
+pub const fn effective_anchor_gap(zone: AnchorZone, tile_gap: i32) -> i32 {
+    if matches!(zone, AnchorZone::Maximize) {
+        return 0;
+    }
+    if tile_gap < 0 {
+        0
+    } else if tile_gap > 32 {
+        32
+    } else {
+        tile_gap
+    }
+}
+
+/// Runtime sequence file bumped by `dragon-wm` when `Super+Space` triggers Dragon Spotlight.
+pub fn spotlight_trigger_path() -> PathBuf {
+    runtime_file_path_any(
+        &["DRAGON_SPOTLIGHT_PATH", "BESOS_SPOTLIGHT_PATH"],
+        "dragon-spotlight.seq",
+    )
 }
 
 /// Parses panel reservation `(top, bottom, left, right)` from `taskbar.toml` text.
@@ -230,7 +257,7 @@ pub fn compute_work_area(
     }
 }
 
-/// Loads `tiling.toml` (defaults to `auto_tile = false`, `tile_gap = 6`).
+/// Loads `tiling.toml` (defaults to `auto_tile = false`, `tile_gap = 8`, `spotlight_enabled = false`).
 pub fn load_wm_config() -> WmConfig {
     let Some((path, _)) = find_besos_config_file("tiling.toml") else {
         return WmConfig::default();
@@ -252,6 +279,7 @@ pub fn parse_wm_config_toml(txt: &str) -> WmConfig {
                     cfg.tile_gap = g.clamp(0, 32);
                 }
             }
+            "spotlight_enabled" => cfg.spotlight_enabled = vl == "true",
             _ => {}
         }
     }
@@ -260,9 +288,10 @@ pub fn parse_wm_config_toml(txt: &str) -> WmConfig {
 
 pub fn serialize_wm_config_toml(cfg: &WmConfig) -> String {
     format!(
-        "auto_tile = {}\ntile_gap = {}\n",
+        "auto_tile = {}\ntile_gap = {}\nspotlight_enabled = {}\n",
         if cfg.auto_tile { "true" } else { "false" },
-        cfg.tile_gap.clamp(0, 32)
+        cfg.tile_gap.clamp(0, 32),
+        if cfg.spotlight_enabled { "true" } else { "false" },
     )
 }
 

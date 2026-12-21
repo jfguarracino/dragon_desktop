@@ -50,6 +50,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 | `DRAGON_CONFIG_DIR` | Overrides the configuration directory (takes priority over `BESOS_CONFIG_DIR`). |
 | `DRAGON_DATA_DIR` | Overrides icon and wallpaper search root (checks `icons/` and `backgrounds/`). |
 | `DRAGON_WM_SOCK` | Overrides the compositor IPC datagram socket path. |
+| `DRAGON_SPOTLIGHT_PATH` | Overrides the runtime Spotlight trigger sequence file path. |
 | `DRAGON_WM_LIB` / `DRAGON_SHELL_LIB` | Explicit paths to `libdragon_wm.so` and `libdragon_shell.so`. |
 
 ---
@@ -69,10 +70,14 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
     - `dragon-panel --mode floating|taskbar|dock --position bottom|top|left|right` — apply panel mode & placement live.
     - `dragon-panel --reset` — reset to the default `42px` Floating Bottom Bar.
   - Panel workspace pills (`[ ━━ • • • ]`): click an inactive dot to switch workspaces, click the active capsule (or middle-click the pill strip) to toggle the panoramic Workspace Overview, or scroll the mouse wheel over the pills to step between workspaces.
-- **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, and adjusting tile gaps.
+- **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, adjusting breathable tile/snap gaps (`8px` default; automatically `0px` flush when maximized), and enabling/disabling the opt-in `Super+Space` centered **Dragon Spotlight** launcher (disabled by default — also toggleable inside `dragon-panel`'s **Window Anchoring & Tiling** tab).
+  - CLI examples:
+    - `dragon-tile status` — inspect `auto_tile`, `tile_gap`, `spotlight_enabled`, and compositor socket state.
+    - `dragon-tile gap 8` — set tiling & snap gap in pixels (`0..32`; maximized windows always collapse to `0px`).
+    - `dragon-tile spotlight on|off|toggle|open` — enable, disable, toggle, or immediately open Dragon Spotlight.
 - **`dragon-power`**: Session power dialog (Suspend, Hibernate, Restart, Shut Down) using `loginctl`/`systemctl` with seamless BesOS `bes-sys-op` support when present.
 - **`dragon-lock`**: Native Wayland session lock screen.
-- **`dragon-start-menu`**: Application launcher trigger / fallback overview.
+- **`dragon-start-menu`**: Application launcher trigger / fallback overview. In Floating Bar and Taskbar modes, `Super` opens the detached `16px`-rounded **Floating Start Menu** with a full-width top pill search bar, unified tonal surfaces, active teal category pills, and a minimalist Lock/Power footer.
 
 ### Optional Utility Applets (`dragon-applets`)
 - `dragon-terminal` (GTK3 + VTE opaque Bash terminal)

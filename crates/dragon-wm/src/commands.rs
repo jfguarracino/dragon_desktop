@@ -6,7 +6,7 @@ use crate::abi::{
 use crate::display_control;
 use crate::redshift_filter;
 use crate::state::{
-    compositor_event_loop, log_wm, signal_desktop_shell, wm_mut, WmState,
+    atomic_write_file, compositor_event_loop, log_wm, signal_desktop_shell, wm_mut, WmState,
 };
 use crate::switcher::{cancel_window_switcher, commit_window_switcher, step_window_switcher};
 use crate::tiling::tile_all_windows;
@@ -26,8 +26,8 @@ use dragon_common::color_temp::{BRIGHTNESS_MAX_PCT, BRIGHTNESS_MIN_PCT};
 use dragon_common::process::spawn_detached;
 use dragon_common::sys::{SIGUSR1, SIGUSR2};
 use dragon_common::window_layout::{
-    load_wm_config, parse_wm_command, save_wm_config, wm_socket_path, AnchorZone, WmCommand,
-    WorkspaceEventKind,
+    load_wm_config, parse_wm_command, save_wm_config, spotlight_trigger_path, wm_socket_path,
+    AnchorZone, WmCommand, WorkspaceEventKind,
 };
 use std::ffi::{c_int, c_void};
 use std::os::fd::AsRawFd;
@@ -166,6 +166,34 @@ pub(crate) unsafe fn toggle_start_menu(st: &mut WmState) {
     );
 }
 
+/// Signals `dragon-shell` (`SIGUSR1` + monotonic sequence file) to toggle centered Dragon Spotlight.
+pub(crate) unsafe fn trigger_spotlight(st: &mut WmState) {
+    if is_lock_screen_active(st) {
+        return;
+    }
+    st.spotlight_seq = st.spotlight_seq.wrapping_add(1).max(1);
+    let seq_txt = format!("{}\n", st.spotlight_seq);
+    let _ = atomic_write_file(&spotlight_trigger_path(), "tmp", seq_txt.as_bytes());
+    let _ = signal_desktop_shell(st, SIGUSR1);
+}
+
+unsafe fn reanchor_visible_windows(st: &mut WmState) {
+    let reanchor: Vec<(usize, AnchorZone)> = st
+        .windows
+        .values()
+        .filter_map(|w| {
+            if !w.is_minimized_or_hidden() && !w.hidden_for_workspace {
+                w.anchor.map(|z| (w.dsurf, z))
+            } else {
+                None
+            }
+        })
+        .collect();
+    for (dsurf, zone) in reanchor {
+        anchor_window(st, dsurf, zone);
+    }
+}
+
 pub(crate) unsafe fn execute_command(st: &mut WmState, cmd: WmCommand, kbd_hint: *mut c_void) {
     match cmd {
         WmCommand::Anchor(zone) => {
@@ -202,8 +230,19 @@ pub(crate) unsafe fn execute_command(st: &mut WmState, cmd: WmCommand, kbd_hint:
             let _ = save_wm_config(&st.cfg);
             if st.cfg.auto_tile {
                 tile_all_windows(st);
+            } else {
+                reanchor_visible_windows(st);
             }
         }
+        WmCommand::SetSpotlight(enabled) => {
+            st.cfg.spotlight_enabled = enabled;
+            let _ = save_wm_config(&st.cfg);
+        }
+        WmCommand::ToggleSpotlightFeature => {
+            st.cfg.spotlight_enabled = !st.cfg.spotlight_enabled;
+            let _ = save_wm_config(&st.cfg);
+        }
+        WmCommand::TriggerSpotlight => trigger_spotlight(st),
         WmCommand::SetColorTemp(kelvin) => {
             let mode = redshift_filter::apply_color_temp(kelvin);
             log_wm(st, &format!("Redshift color temperature -> {}K ({})", kelvin, mode));
@@ -270,20 +309,7 @@ pub(crate) unsafe fn execute_command(st: &mut WmState, cmd: WmCommand, kbd_hint:
         WmCommand::ApplyDisplays => {
             let summary = display_control::apply_saved_display_plan();
             log_wm(st, &format!("Display apply -> {}", summary));
-            let reanchor: Vec<(usize, AnchorZone)> = st
-                .windows
-                .values()
-                .filter_map(|w| {
-                    if !w.is_minimized_or_hidden() && !w.hidden_for_workspace {
-                        w.anchor.map(|z| (w.dsurf, z))
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            for (dsurf, zone) in reanchor {
-                anchor_window(st, dsurf, zone);
-            }
+            reanchor_visible_windows(st);
             if st.cfg.auto_tile {
                 tile_all_windows(st);
             }

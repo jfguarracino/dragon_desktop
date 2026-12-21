@@ -3,30 +3,32 @@
 use crate::xdg_kbd::MenuKeyAction;
 use dragon_common::menu_catalog::MenuCategory;
 
-pub const MENU_W: i32 = 472;
-pub const MENU_H: i32 = 492;
-pub const LEFT_PANE_W: i32 = 176;
-pub const SEARCH_X: i32 = 188;
+pub const MENU_W: i32 = 500;
+pub const MENU_H: i32 = 520;
+pub const MENU_RADIUS: f64 = 16.0;
+pub const LEFT_PANE_W: i32 = 172;
+pub const SEARCH_X: i32 = 16;
 pub const SEARCH_Y: i32 = 14;
-pub const SEARCH_W: i32 = MENU_W - SEARCH_X - 12;
-pub const SEARCH_H: i32 = 32;
-pub const SEARCH_CLEAR_X: i32 = SEARCH_X + SEARCH_W - 26;
+pub const SEARCH_W: i32 = MENU_W - 32;
+pub const SEARCH_H: i32 = 36;
+pub const SEARCH_CLEAR_X: i32 = SEARCH_X + SEARCH_W - 30;
 
-pub const LIST_START_Y: i32 = 82;
-pub const ROW_STEP_Y: i32 = 39;
-pub const ROW_H: i32 = 36;
+pub const LIST_START_Y: i32 = 84;
+pub const ROW_STEP_Y: i32 = 37;
+pub const ROW_H: i32 = 34;
 pub const MAX_VISIBLE_ROWS: usize = 10;
 
-pub const CAT_START_Y: i32 = 54;
-pub const CAT_STEP_Y: i32 = 33;
+pub const CAT_START_Y: i32 = 66;
+pub const CAT_STEP_Y: i32 = 34;
 pub const CAT_H: i32 = 30;
 
-pub const BOTTOM_BTN_Y: i32 = MENU_H - 48;
-pub const BOTTOM_BTN_H: i32 = 36;
-pub const LOCK_BTN_X: i32 = 10;
-pub const LOCK_BTN_W: i32 = 38;
-pub const POWER_BTN_X: i32 = LOCK_BTN_X + LOCK_BTN_W + 4;
-pub const POWER_BTN_W: i32 = LEFT_PANE_W - 10 - POWER_BTN_X;
+pub const FOOTER_Y: i32 = MENU_H - 54;
+pub const BOTTOM_BTN_Y: i32 = MENU_H - 44;
+pub const BOTTOM_BTN_H: i32 = 34;
+pub const POWER_BTN_W: i32 = 92;
+pub const POWER_BTN_X: i32 = MENU_W - 16 - POWER_BTN_W;
+pub const LOCK_BTN_W: i32 = 36;
+pub const LOCK_BTN_X: i32 = POWER_BTN_X - 8 - LOCK_BTN_W;
 
 pub const HIT_NONE: i32 = -1;
 pub const HIT_CAT_BASE: i32 = 100;
@@ -267,33 +269,36 @@ pub fn hit_test_rollout_menu(
         return HIT_NONE;
     }
 
-    if (10..=LEFT_PANE_W - 10).contains(&x) {
+    // Full-width top pill search bar spans above both panes.
+    if (SEARCH_X..=SEARCH_X + SEARCH_W).contains(&x)
+        && (SEARCH_Y..=SEARCH_Y + SEARCH_H).contains(&y)
+    {
+        if has_query && x >= SEARCH_CLEAR_X {
+            return HIT_SEARCH_CLEAR;
+        }
+        return HIT_SEARCH_BOX;
+    }
+
+    // Minimalist footer row (Lock & Power controls).
+    if (BOTTOM_BTN_Y..=BOTTOM_BTN_Y + BOTTOM_BTN_H).contains(&y) {
+        if (LOCK_BTN_X..=LOCK_BTN_X + LOCK_BTN_W).contains(&x) {
+            return HIT_LOCK_SCREEN;
+        }
+        if (POWER_BTN_X..=POWER_BTN_X + POWER_BTN_W).contains(&x) {
+            return HIT_POWER;
+        }
+    }
+
+    if (12..=LEFT_PANE_W - 8).contains(&x) {
         for i in 0..MenuCategory::ALL.len() {
             let cy = CAT_START_Y + (i as i32) * CAT_STEP_Y;
             if y >= cy && y < cy + CAT_STEP_Y {
                 return HIT_CAT_BASE + i as i32;
             }
         }
-        if (BOTTOM_BTN_Y..=BOTTOM_BTN_Y + BOTTOM_BTN_H).contains(&y) {
-            if (LOCK_BTN_X..=LOCK_BTN_X + LOCK_BTN_W).contains(&x) {
-                return HIT_LOCK_SCREEN;
-            }
-            if (POWER_BTN_X..=POWER_BTN_X + POWER_BTN_W).contains(&x) {
-                return HIT_POWER;
-            }
-        }
     }
 
-    if (LEFT_PANE_W + 6..=MENU_W - 10).contains(&x) {
-        if (SEARCH_X..=SEARCH_X + SEARCH_W).contains(&x)
-            && (SEARCH_Y..=SEARCH_Y + SEARCH_H).contains(&y)
-        {
-            if has_query && x >= SEARCH_CLEAR_X {
-                return HIT_SEARCH_CLEAR;
-            }
-            return HIT_SEARCH_BOX;
-        }
-
+    if (LEFT_PANE_W + 6..=MENU_W - 12).contains(&x) {
         if visible_rows == 0 && selected_cat != MenuCategory::RecentFiles && !has_query {
             let empty_btn_y = LIST_START_Y + 52;
             if y >= empty_btn_y && y <= empty_btn_y + ROW_H {

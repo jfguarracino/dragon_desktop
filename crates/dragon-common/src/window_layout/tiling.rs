@@ -1,10 +1,11 @@
 //! Window anchoring, viewport clamping, multi-window tiling grids, and drag-snap detection.
 
-use super::geometry::{AnchorZone, StepDir, WmRect};
+use super::geometry::{effective_anchor_gap, AnchorZone, StepDir, WmRect};
 
 /// Computes target `(x, y, width, height)` for an [`AnchorZone`] inside `work` with `gap` spacing.
+/// `AnchorZone::Maximize` always collapses `gap` to `0` so maximized windows sit flush edge-to-edge.
 pub fn compute_anchor_rect(zone: AnchorZone, work: WmRect, gap: i32) -> WmRect {
-    let g = gap.clamp(0, 32);
+    let g = effective_anchor_gap(zone, gap);
     let inner_x = work.x + g;
     let inner_y = work.y + g;
     let inner_w = (work.width - 2 * g).max(160);

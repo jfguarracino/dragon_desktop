@@ -4,10 +4,10 @@ use super::common::{draw_png_cached, truncate_chars};
 use super::tray_cluster::{draw_lock_button_squircle, draw_power_button_squircle};
 use crate::config::BesThemeState;
 use crate::menu::{
-    MenuFocusPane, BOTTOM_BTN_H, BOTTOM_BTN_Y, CAT_H, CAT_START_Y, CAT_STEP_Y, HIT_CAT_BASE,
-    HIT_LOCK_SCREEN, HIT_POWER, HIT_SEARCH_BOX, HIT_SEARCH_CLEAR, LEFT_PANE_W, LOCK_BTN_W,
-    LOCK_BTN_X, MENU_H, POWER_BTN_W, POWER_BTN_X, SEARCH_CLEAR_X, SEARCH_H, SEARCH_W, SEARCH_X,
-    SEARCH_Y,
+    MenuFocusPane, BOTTOM_BTN_H, BOTTOM_BTN_Y, CAT_H, CAT_START_Y, CAT_STEP_Y, FOOTER_Y,
+    HIT_CAT_BASE, HIT_LOCK_SCREEN, HIT_POWER, HIT_SEARCH_BOX, HIT_SEARCH_CLEAR, LEFT_PANE_W,
+    LOCK_BTN_W, LOCK_BTN_X, MENU_W, POWER_BTN_W, POWER_BTN_X, SEARCH_CLEAR_X, SEARCH_H, SEARCH_W,
+    SEARCH_X, SEARCH_Y,
 };
 use crate::wallpaper::WallpaperImageApi;
 use dragon_common::cairo::{
@@ -51,55 +51,43 @@ pub(super) unsafe fn draw_rollout_categories_pane(
         return;
     };
 
-    let side_fg = theme.taskbar_bg.contrasting_fg();
+    let side_fg = theme.menu_bg.contrasting_fg();
     let acc_fg = theme.menu_accent.contrasting_fg();
-
-    let logo_stem = if theme.taskbar_bg.luma() > 140.0 {
-        "besos-logo-light"
-    } else {
-        "besos-logo-dark"
-    };
-    let logo_path = dragon_common::paths::resolve_icon_png(logo_stem);
-    draw_png_cached(api, wp_api, cr, &logo_path, 14.0, 11.0, 28.0);
-    sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-    font_sz(cr, 13.0);
-    rgba(cr, side_fg.r, side_fg.g, side_fg.b, 0.98);
-    mto(cr, 50.0, 30.0);
-    show(cr, c"BesOS".as_ptr());
-
-    rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.55);
-    lw(cr, 1.0);
-    mto(cr, 12.0, 45.0);
-    lto(cr, LEFT_PANE_W as f64 - 12.0, 45.0);
-    stroke(cr);
+    let is_light = theme.menu_bg.luma() > 140.0;
 
     for (i, &cat) in MenuCategory::ALL.iter().enumerate() {
         let by = CAT_START_Y as f64 + i as f64 * CAT_STEP_Y as f64;
         let active = cat == selected_cat;
         let hovered = hover_idx == HIT_CAT_BASE + i as i32;
         if active || hovered {
-            let alpha = if hovered || (active && focus_pane == MenuFocusPane::Categories) {
-                0.98
+            let alpha = if active {
+                0.96
             } else {
-                0.86
+                0.16
             };
-            rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, alpha);
-            api.rounded_rect_path(cr, 10.0, by, (LEFT_PANE_W - 20) as f64, CAT_H as f64, 7.0);
+            if active {
+                rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, alpha);
+            } else if is_light {
+                rgba(cr, side_fg.r, side_fg.g, side_fg.b, 0.08);
+            } else {
+                rgba(cr, 1.0, 1.0, 1.0, 0.09);
+            }
+            api.rounded_rect_path(cr, 16.0, by, (LEFT_PANE_W - 26) as f64, CAT_H as f64, 9.0);
             fill(cr);
             if active && focus_pane == MenuFocusPane::Categories {
-                rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.88);
-                lw(cr, 1.5);
+                rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.85);
+                lw(cr, 1.4);
                 api.rounded_rect_path(
-                    cr, 11.0, by + 1.0, (LEFT_PANE_W - 22) as f64, CAT_H as f64 - 2.0, 6.0,
+                    cr, 17.0, by + 1.0, (LEFT_PANE_W - 28) as f64, CAT_H as f64 - 2.0, 8.0,
                 );
                 stroke(cr);
             }
         }
 
         let cat_png = dragon_common::paths::resolve_icon_png(cat.icon_stem());
-        draw_png_cached(api, wp_api, cr, &cat_png, 16.0, by + 7.0, 16.0);
+        draw_png_cached(api, wp_api, cr, &cat_png, 22.0, by + 7.0, 16.0);
 
-        let tfg = if active || hovered { acc_fg } else { side_fg };
+        let tfg = if active { acc_fg } else { side_fg };
         sel_font(
             cr,
             c"Bes Sans Serif".as_ptr(),
@@ -110,65 +98,83 @@ pub(super) unsafe fn draw_rollout_categories_pane(
                 CAIRO_FONT_WEIGHT_NORMAL
             },
         );
-        font_sz(cr, 11.5);
+        font_sz(cr, 11.4);
         rgba(cr, tfg.r, tfg.g, tfg.b, 0.96);
-        mto(cr, 38.0, by + 19.0);
+        mto(cr, 44.0, by + 19.0);
         if let Ok(c_lbl) = CString::new(cat.label()) {
             show(cr, c_lbl.as_ptr());
         }
     }
 
-    rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.55);
+    // Minimalist full-width footer bar: brand mark on left, Lock & Power pills on right.
+    rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.35);
     lw(cr, 1.0);
-    mto(cr, 12.0, (MENU_H - 58) as f64);
-    lto(cr, LEFT_PANE_W as f64 - 12.0, (MENU_H - 58) as f64);
+    mto(cr, 16.0, FOOTER_Y as f64);
+    lto(cr, MENU_W as f64 - 16.0, FOOTER_Y as f64);
     stroke(cr);
 
     let by = BOTTOM_BTN_Y as f64;
     let bh = BOTTOM_BTN_H as f64;
 
+    let logo_stem = if is_light {
+        "besos-logo-light"
+    } else {
+        "besos-logo-dark"
+    };
+    let logo_path = dragon_common::paths::resolve_icon_png(logo_stem);
+    draw_png_cached(api, wp_api, cr, &logo_path, 18.0, by + 6.0, 22.0);
+    sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    font_sz(cr, 12.0);
+    rgba(cr, side_fg.r, side_fg.g, side_fg.b, 0.80);
+    mto(cr, 46.0, by + 21.5);
+    show(cr, c"Dragon".as_ptr());
+
     let l_hovered = hover_idx == HIT_LOCK_SCREEN || focus_pane == MenuFocusPane::LockButton;
     if l_hovered {
-        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.95);
+        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.94);
+    } else if is_light {
+        rgba(cr, side_fg.r, side_fg.g, side_fg.b, 0.06);
     } else {
-        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.30);
+        rgba(cr, 1.0, 1.0, 1.0, 0.07);
     }
-    api.rounded_rect_path(cr, LOCK_BTN_X as f64, by, LOCK_BTN_W as f64, bh, 8.0);
+    api.rounded_rect_path(cr, LOCK_BTN_X as f64, by, LOCK_BTN_W as f64, bh, 10.0);
     fill(cr);
     if focus_pane == MenuFocusPane::LockButton {
-        rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.90);
-        lw(cr, 1.5);
+        rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.88);
+        lw(cr, 1.4);
         api.rounded_rect_path(
-            cr, LOCK_BTN_X as f64 + 1.0, by + 1.0, LOCK_BTN_W as f64 - 2.0, bh - 2.0, 7.0,
+            cr, LOCK_BTN_X as f64 + 1.0, by + 1.0, LOCK_BTN_W as f64 - 2.0, bh - 2.0, 9.0,
         );
         stroke(cr);
     }
     draw_lock_button_squircle(
-        api, cr, LOCK_BTN_X as f64 + LOCK_BTN_W as f64 * 0.5, by + bh * 0.5, 22.0, l_hovered,
+        api, cr, LOCK_BTN_X as f64 + LOCK_BTN_W as f64 * 0.5, by + bh * 0.5, 20.0, l_hovered,
     );
 
     let p_hovered = hover_idx == HIT_POWER || focus_pane == MenuFocusPane::PowerButton;
     if p_hovered {
-        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.95);
+        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.94);
+    } else if is_light {
+        rgba(cr, side_fg.r, side_fg.g, side_fg.b, 0.06);
     } else {
-        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.30);
+        rgba(cr, 1.0, 1.0, 1.0, 0.07);
     }
-    api.rounded_rect_path(cr, POWER_BTN_X as f64, by, POWER_BTN_W as f64, bh, 8.0);
+    api.rounded_rect_path(cr, POWER_BTN_X as f64, by, POWER_BTN_W as f64, bh, 10.0);
     fill(cr);
     if focus_pane == MenuFocusPane::PowerButton {
-        rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.90);
-        lw(cr, 1.5);
+        rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.88);
+        lw(cr, 1.4);
         api.rounded_rect_path(
-            cr, POWER_BTN_X as f64 + 1.0, by + 1.0, POWER_BTN_W as f64 - 2.0, bh - 2.0, 7.0,
+            cr, POWER_BTN_X as f64 + 1.0, by + 1.0, POWER_BTN_W as f64 - 2.0, bh - 2.0, 9.0,
         );
         stroke(cr);
     }
-    draw_power_button_squircle(api, cr, POWER_BTN_X as f64 + 17.0, by + bh * 0.5, 22.0, p_hovered);
+    draw_power_button_squircle(api, cr, POWER_BTN_X as f64 + 18.0, by + bh * 0.5, 20.0, p_hovered);
     let tfg = if p_hovered { acc_fg } else { side_fg };
-    rgba(cr, tfg.r, tfg.g, tfg.b, 0.98);
+    rgba(cr, tfg.r, tfg.g, tfg.b, 0.96);
     sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-    font_sz(cr, 12.0);
-    mto(cr, POWER_BTN_X as f64 + 34.0, by + 22.0);
+    font_sz(cr, 11.6);
+    mto(cr, POWER_BTN_X as f64 + 34.0, by + 21.5);
     show(cr, c"Power".as_ptr());
 }
 
@@ -213,54 +219,53 @@ pub(super) unsafe fn draw_rollout_search_bar(
     let sy = SEARCH_Y as f64;
     let sw = SEARCH_W as f64;
     let sh = SEARCH_H as f64;
+    let pill_r = sh * 0.5;
 
+    // Borderless full-width tonal pill search bar across the top of the sheet.
     if is_light {
-        rgba(cr, 0.96, 0.97, 0.99, 0.95);
+        rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.065);
     } else {
-        rgba(cr, 0.16, 0.19, 0.23, 0.95);
+        rgba(cr, 1.0, 1.0, 1.0, 0.085);
     }
-    api.rounded_rect_path(cr, sx, sy, sw, sh, 8.0);
+    api.rounded_rect_path(cr, sx, sy, sw, sh, pill_r);
     fill(cr);
 
     if search_focused || hover_idx == HIT_SEARCH_BOX {
-        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.95);
-        lw(cr, 1.5);
-    } else {
-        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.85);
-        lw(cr, 1.0);
+        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.78);
+        lw(cr, 1.4);
+        api.rounded_rect_path(cr, sx + 0.5, sy + 0.5, sw - 1.0, sh - 1.0, pill_r - 0.5);
+        stroke(cr);
     }
-    api.rounded_rect_path(cr, sx, sy, sw, sh, 8.0);
-    stroke(cr);
 
-    let mx = sx + 14.0;
-    let my = sy + 14.5;
-    rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.65);
+    let mx = sx + 18.0;
+    let my = sy + sh * 0.5 - 1.0;
+    rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.62);
     lw(cr, 1.5);
-    arc(cr, mx, my, 4.5, 0.0, 2.0 * PI);
+    arc(cr, mx, my, 4.8, 0.0, 2.0 * PI);
     stroke(cr);
-    mto(cr, mx + 3.2, my + 3.2);
-    lto(cr, mx + 6.8, my + 6.8);
+    mto(cr, mx + 3.4, my + 3.4);
+    lto(cr, mx + 7.2, my + 7.2);
     stroke(cr);
 
     sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
-    font_sz(cr, 11.5);
+    font_sz(cr, 12.0);
     let shown_text = if search_query.is_empty() {
-        rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.50);
+        rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.48);
         if search_focused {
-            "Type to search apps & files...".to_string()
+            "Type to search apps & recent files...".to_string()
         } else {
-            "Search apps & files...".to_string()
+            "Search apps & recent files...".to_string()
         }
     } else {
         rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.98);
-        let trimmed = truncate_chars(search_query, 28);
+        let trimmed = truncate_chars(search_query, 44);
         if search_focused {
             format!("{}|", trimmed)
         } else {
             trimmed
         }
     };
-    mto(cr, sx + 28.0, sy + 20.0);
+    mto(cr, sx + 34.0, sy + sh * 0.5 + 4.2);
     if let Ok(cs) = CString::new(shown_text) {
         show(cr, cs.as_ptr());
     }
@@ -269,13 +274,13 @@ pub(super) unsafe fn draw_rollout_search_bar(
         let cx = (SEARCH_CLEAR_X + 12) as f64;
         let cy = sy + sh * 0.5;
         if hover_idx == HIT_SEARCH_CLEAR {
-            rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.90);
-            api.rounded_rect_path(cr, SEARCH_CLEAR_X as f64 + 2.0, sy + 5.0, 21.0, 22.0, 6.0);
+            rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.92);
+            api.rounded_rect_path(cr, SEARCH_CLEAR_X as f64 + 1.0, cy - 11.0, 22.0, 22.0, 11.0);
             fill(cr);
             let acc_fg = theme.menu_accent.contrasting_fg();
             rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.98);
         } else {
-            rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.65);
+            rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.62);
         }
         lw(cr, 1.6);
         mto(cr, cx - 3.5, cy - 3.5);

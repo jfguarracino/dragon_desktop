@@ -269,3 +269,42 @@ fn test_compute_clamped_window_pos_keeps_right_buttons_accessible() {
     assert!(t2x + 820 <= work.x + work.width);
     assert!(t2x >= work.x);
 }
+
+#[test]
+fn test_breathable_gap_defaults_maximize_auto_zero_and_spotlight_config() {
+    let def = WmConfig::default();
+    assert!(!def.auto_tile);
+    assert_eq!(def.tile_gap, 8);
+    assert!(!def.spotlight_enabled, "Dragon Spotlight must be disabled by default");
+
+    // Legacy config without spotlight_enabled preserves default false.
+    let legacy = parse_wm_config_toml("auto_tile = true\ntile_gap = 10\n");
+    assert!(legacy.auto_tile);
+    assert_eq!(legacy.tile_gap, 10);
+    assert!(!legacy.spotlight_enabled);
+
+    let full = WmConfig {
+        auto_tile: false,
+        tile_gap: 8,
+        spotlight_enabled: true,
+    };
+    assert_eq!(parse_wm_config_toml(&serialize_wm_config_toml(&full)), full);
+
+    let work = compute_work_area(0, 0, 1280, 800, PanelReserve::default_floating_bar(false));
+    assert_eq!(effective_anchor_gap(AnchorZone::Maximize, 8), 0);
+    assert_eq!(effective_anchor_gap(AnchorZone::Left, 8), 8);
+    assert_eq!(effective_anchor_gap(AnchorZone::TopRight, 99), 32);
+
+    // Single maximized tile collapses gap to 0px flush; two-window split preserves 8px gap.
+    assert_eq!(compute_anchor_rect(AnchorZone::Maximize, work, 8), work);
+    assert_eq!(compute_tile_rects(1, work, 8), vec![work]);
+    let pair = compute_tile_rects(2, work, 8);
+    assert_eq!(pair[0].x, work.x + 8);
+    assert_eq!(pair[1].x - (pair[0].x + pair[0].width), 8);
+
+    assert_eq!(parse_wm_command("spotlight on"), Some(WmCommand::SetSpotlight(true)));
+    assert_eq!(parse_wm_command("spotlight off"), Some(WmCommand::SetSpotlight(false)));
+    assert_eq!(parse_wm_command("spotlight toggle"), Some(WmCommand::ToggleSpotlightFeature));
+    assert_eq!(parse_wm_command("spotlight open"), Some(WmCommand::TriggerSpotlight));
+    assert_eq!(parse_wm_command("spotlight-trigger"), Some(WmCommand::TriggerSpotlight));
+}

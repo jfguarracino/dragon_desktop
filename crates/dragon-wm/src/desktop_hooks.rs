@@ -15,7 +15,7 @@ use crate::windows::{
     schedule_retile, should_publish_on_commit,
 };
 use dragon_common::window_layout::{
-    compute_anchor_rect, compute_clamped_window_pos, AnchorZone, WmRect,
+    compute_anchor_rect, compute_clamped_window_pos, effective_anchor_gap, AnchorZone, WmRect,
 };
 use std::ffi::c_void;
 use std::ptr;
@@ -248,7 +248,8 @@ unsafe extern "C" fn wrapped_committed(
         let (eff_rect, eff_work) = if let Some(z) = zone {
             let out = resolve_window_output(st, key);
             if let Some((_, live_work)) = compute_output_work_area_for_zone(st, out, Some(z)) {
-                let live_rect = compute_anchor_rect(z, live_work, 0);
+                let gap = effective_anchor_gap(z, st.cfg.tile_gap);
+                let live_rect = compute_anchor_rect(z, live_work, gap);
                 if let Some(win) = st.windows.get_mut(&key) {
                     win.target_rect = Some(live_rect);
                     win.target_work = Some(live_work);

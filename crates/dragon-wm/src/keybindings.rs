@@ -8,7 +8,8 @@ use crate::abi::{
     ACT_CYCLE_NEXT, ACT_CYCLE_PREV, ACT_FLOAT, ACT_LAUNCH_FILES, ACT_LAUNCH_TERMINAL,
     ACT_LOCK_SCREEN, ACT_MINIMIZE_WINDOW, ACT_MOVE_WS_NEXT, ACT_MOVE_WS_PREV, ACT_POWER_MENU,
     ACT_SCREENSHOT, ACT_SHOW_DESKTOP, ACT_STEP_DOWN, ACT_STEP_LEFT, ACT_STEP_RIGHT, ACT_STEP_UP,
-    ACT_SYSTEM_MONITOR, ACT_TILE_ALL, ACT_TOGGLE_MAXIMIZE, ACT_TOGGLE_START_MENU, ACT_VOLUME_DOWN,
+    ACT_SYSTEM_MONITOR, ACT_TILE_ALL, ACT_TOGGLE_MAXIMIZE, ACT_TOGGLE_SPOTLIGHT,
+    ACT_TOGGLE_START_MENU, ACT_VOLUME_DOWN,
     ACT_VOLUME_MIC_MUTE, ACT_VOLUME_MUTE, ACT_VOLUME_UP, ACT_WS_1, ACT_WS_2, ACT_WS_3, ACT_WS_4,
     ACT_WS_NEXT, ACT_WS_OVERVIEW_CLOSE, ACT_WS_OVERVIEW_TOGGLE, ACT_WS_PREV, KEY_0, KEY_1, KEY_2,
     KEY_3, KEY_4, KEY_BACKSPACE, KEY_BRIGHTNESSDOWN, KEY_BRIGHTNESSUP, KEY_COFFEE, KEY_D,
@@ -19,7 +20,7 @@ use crate::abi::{
 };
 use crate::commands::{
     execute_command, setup_ipc_socket, spawn_besos_app, toggle_start_menu,
-    trigger_brightness_step, trigger_screenshot, trigger_volume_action,
+    trigger_brightness_step, trigger_screenshot, trigger_spotlight, trigger_volume_action,
 };
 use crate::state::{
     log_wm, wm_mut, WmState, INSTALLING_OWN_BINDINGS, KEYBINDINGS_INSTALLED,
@@ -125,6 +126,13 @@ unsafe extern "C" fn on_key_binding(
         ACT_SCREENSHOT => trigger_screenshot(st, keyboard, time, key),
         ACT_SHOW_DESKTOP => toggle_show_desktop(st, keyboard),
         ACT_TOGGLE_START_MENU => toggle_start_menu(st),
+        ACT_TOGGLE_SPOTLIGHT => {
+            if st.cfg.spotlight_enabled {
+                trigger_spotlight(st);
+            } else {
+                toggle_start_menu(st);
+            }
+        }
         ACT_CYCLE_NEXT => cycle_windows(st, keyboard, true),
         ACT_CYCLE_PREV => cycle_windows(st, keyboard, false),
         ACT_CYCLE_IMMEDIATE_NEXT => cycle_windows_immediate(st, keyboard, true),
@@ -194,7 +202,7 @@ unsafe extern "C" fn on_key_binding(
 const KEY_BINDING_TABLE: &[(u32, u32, usize)] = &[
     // App launchers & system controls (matches layout/shortcuts.ron)
     // Includes standard VM-safe non-Super aliases for nested/third-party VMs
-    (KEY_SPACE, MODIFIER_SUPER, ACT_TOGGLE_START_MENU),
+    (KEY_SPACE, MODIFIER_SUPER, ACT_TOGGLE_SPOTLIGHT),
     (KEY_ESC, MODIFIER_CTRL, ACT_TOGGLE_START_MENU),
     (KEY_F1, MODIFIER_ALT, ACT_TOGGLE_START_MENU),
     (KEY_E, MODIFIER_SUPER, ACT_LAUNCH_FILES),

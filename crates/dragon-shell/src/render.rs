@@ -10,6 +10,7 @@ mod panel_windows;
 pub(crate) mod panel_workspaces;
 mod rollout_menu;
 mod rollout_panes;
+mod spotlight_render;
 #[cfg(test)]
 mod tests;
 mod tray_cluster;
@@ -29,4 +30,5 @@ pub use panel_workspaces::{
     WorkspacePillRect,
 };
 pub use rollout_menu::render_rollout_menu_surface;
+pub use spotlight_render::render_spotlight_surface;
 pub use tray_cluster::{draw_lock_button_squircle, draw_power_button_squircle};

@@ -13,6 +13,9 @@ use crate::panel_sync::{
     hit_test_window_slot, is_panel_auto_docked, render_and_commit_panel_fast,
 };
 use crate::render::{hit_test_workspace_pill, point_in_rect, step_workspace_index};
+use crate::spotlight_hook::{
+    handle_spotlight_axis, handle_spotlight_enter, handle_spotlight_leave, handle_spotlight_motion,
+};
 use crate::start_menu_hook::{render_and_commit_menu, rollout_hit_for_cursor};
 use crate::state::state_ptr;
 use crate::wl_call::{apply_saved_cursor, flush_wl_display};
@@ -75,6 +78,11 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         return;
     }
 
+    if st.spotlight.open && !st.spotlight.surface.is_null() && surface == st.spotlight.surface {
+        handle_spotlight_enter(st, pointer, serial);
+        return;
+    }
+
     if !st.menu_surface.is_null() && surface == st.menu_surface {
         st.menu_hover_idx = rollout_hit_for_cursor(st);
         render_and_commit_menu(st);
@@ -108,6 +116,7 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         && surface != st.focus_surface
         && surface != st.ws_osd_surface
         && surface != st.dnd_icon_surface
+        && surface != st.spotlight.surface
     {
         st.bg_surface = surface;
     }
@@ -167,6 +176,11 @@ pub(crate) unsafe extern "C" fn my_pointer_leave(
         if st.ctx_menu_open {
             render_and_commit_desktop_ctx_menu(st);
         }
+        return;
+    }
+
+    if !st.spotlight.surface.is_null() && surface == st.spotlight.surface {
+        handle_spotlight_leave(st);
         return;
     }
 
@@ -268,6 +282,11 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
         return;
     }
 
+    if st.spotlight.open && !st.spotlight.surface.is_null() && st.active_surface == st.spotlight.surface {
+        handle_spotlight_motion(st);
+        return;
+    }
+
     if !st.menu_surface.is_null() && st.active_surface == st.menu_surface {
         let nh = rollout_hit_for_cursor(st);
         if nh != st.menu_hover_idx {
@@ -357,6 +376,11 @@ pub(crate) unsafe extern "C" fn my_pointer_axis(
                 let _ = send_wm_command("switcher-step -1");
             }
         }
+        return;
+    }
+
+    if st.spotlight.open && !st.spotlight.surface.is_null() && st.active_surface == st.spotlight.surface {
+        handle_spotlight_axis(st, axis, value);
         return;
     }
 

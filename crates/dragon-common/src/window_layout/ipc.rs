@@ -15,6 +15,9 @@ pub enum WmCommand {
     AutoTileOff,
     AutoTileToggle,
     SetGap(i32),
+    SetSpotlight(bool),
+    ToggleSpotlightFeature,
+    TriggerSpotlight,
     SetColorTemp(u32),
     SetBrightness(u32),
     StepBrightness(i32),
@@ -55,6 +58,13 @@ pub fn parse_wm_command(raw: &str) -> Option<WmCommand> {
             _ => Some(WmCommand::AutoTileToggle),
         },
         "gap" => Some(WmCommand::SetGap(parts.next()?.parse::<i32>().ok()?.clamp(0, 32))),
+        "spotlight" => match parts.next().unwrap_or("toggle") {
+            "on" | "true" | "1" | "enable" => Some(WmCommand::SetSpotlight(true)),
+            "off" | "false" | "0" | "disable" => Some(WmCommand::SetSpotlight(false)),
+            "open" | "trigger" | "show" => Some(WmCommand::TriggerSpotlight),
+            _ => Some(WmCommand::ToggleSpotlightFeature),
+        },
+        "spotlight-trigger" | "open-spotlight" => Some(WmCommand::TriggerSpotlight),
         "colortemp" | "color-temp" | "redshift" => match parts.next()? {
             "off" | "reset" | "neutral" | "none" => Some(WmCommand::SetColorTemp(KELVIN_NEUTRAL)),
             raw_k => {

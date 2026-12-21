@@ -378,3 +378,103 @@ fn test_floating_bar_auto_docks_and_renders_morphing_workspace_pills() {
         let _ = ay0;
     }
 }
+
+#[test]
+fn test_floating_start_menu_and_spotlight_cairo_rendering() {
+    use crate::menu::{MenuFocusPane, CAT_START_Y, MENU_H, MENU_W, SEARCH_X, SEARCH_Y};
+    use crate::spotlight::{SpotlightHit, SPOTLIGHT_H, SPOTLIGHT_LIST_Y, SPOTLIGHT_W};
+    use dragon_common::menu_catalog::{MenuAppEntry, MenuCategory};
+
+    unsafe {
+        let Some(api) = load_cairo_api() else {
+            return;
+        };
+        let mut wp_api = WallpaperImageApi::empty();
+        let light = BesThemeState::light_default();
+        let dark = BesThemeState::dark_default();
+        let sample = vec![
+            MenuAppEntry {
+                app_id: "dragon-terminal".to_string(),
+                title: "Dragon Terminal".to_string(),
+                subtitle: "Wayland command prompt".to_string(),
+                command: "/usr/local/bin/dragon-terminal".to_string(),
+                args: vec![],
+                icon_stem: "icon-terminal".to_string(),
+                categories: vec![MenuCategory::Accessories],
+                is_favourite: true,
+                is_recent_file: false,
+                live_only: false,
+            },
+            MenuAppEntry {
+                app_id: "aronnax".to_string(),
+                title: "Aronnax".to_string(),
+                subtitle: "File Manager".to_string(),
+                command: "/usr/local/bin/aronnax".to_string(),
+                args: vec![],
+                icon_stem: "icon-aronnax".to_string(),
+                categories: vec![MenuCategory::Accessories],
+                is_favourite: true,
+                is_recent_file: false,
+                live_only: false,
+            },
+        ];
+
+        // 1. Modernized 16px-rounded Floating Start Menu (Light).
+        let m_stride = MENU_W * 4;
+        let mut m_buf = vec![0u8; (m_stride * MENU_H) as usize];
+        render_rollout_menu_surface(
+            &api,
+            &mut wp_api,
+            m_buf.as_mut_ptr(),
+            m_stride,
+            &light,
+            AronnaxIconColor::Default,
+            crate::config::BES_POS_BOTTOM,
+            1.0,
+            -1,
+            MenuCategory::AllApplications,
+            "",
+            &sample,
+            0,
+            Some(0),
+            MenuFocusPane::Apps,
+            true,
+        );
+        let m_px = |x: i32, y: i32| {
+            let off = (y * m_stride + x * 4) as usize;
+            (m_buf[off + 2], m_buf[off + 1], m_buf[off], m_buf[off + 3])
+        };
+        assert_eq!(m_px(0, 0).3, 0, "16px rounded start menu top-left corner must be transparent");
+        assert_eq!(m_px(MENU_W - 1, 0).3, 0, "16px rounded start menu top-right corner must be transparent");
+        assert!(m_px(SEARCH_X + 60, SEARCH_Y + 18).3 > 230, "top pill search bar must be painted");
+        // Active category pill (index 0) carries Pine-Teal accent chroma (#014D4E).
+        let (cr, cg, cb, ca) = m_px(130, CAT_START_Y + 14);
+        assert!(ca > 220 && cg > cr + 40 && cb > cr + 40, "expected Pine-Teal active category pill, got rgba=({cr},{cg},{cb},{ca})");
+
+        // 2. Centered Dragon Spotlight card (Dark theme).
+        let s_stride = SPOTLIGHT_W * 4;
+        let mut s_buf = vec![0u8; (s_stride * SPOTLIGHT_H) as usize];
+        render_spotlight_surface(
+            &api,
+            &mut wp_api,
+            s_buf.as_mut_ptr(),
+            s_stride,
+            &dark,
+            AronnaxIconColor::Default,
+            "term",
+            &sample,
+            0,
+            0,
+            SpotlightHit::None,
+        );
+        let s_px = |x: i32, y: i32| {
+            let off = (y * s_stride + x * 4) as usize;
+            (s_buf[off + 2], s_buf[off + 1], s_buf[off], s_buf[off + 3])
+        };
+        assert_eq!(s_px(0, 0).3, 0, "16px rounded Spotlight corner must be transparent");
+        assert!(s_px(SPOTLIGHT_W / 2, SPOTLIGHT_H / 2).3 > 230, "Spotlight card body must be painted");
+        // First selected result row carries Mint-Teal highlight (#00A896) in Dark theme.
+        let (sr, sg, sb, sa) = s_px(SPOTLIGHT_W - 80, SPOTLIGHT_LIST_Y + 20);
+        assert!(sa > 220 && sg > sr + 80 && sb > sr + 60, "expected Mint-Teal Spotlight selection pill, got rgba=({sr},{sg},{sb},{sa})");
+    }
+}

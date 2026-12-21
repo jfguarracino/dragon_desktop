@@ -32,6 +32,11 @@ fn parse_cli_args(args: &[String]) -> Result<CliAction, String> {
     if first.eq_ignore_ascii_case("gap") && (args.len() == 1 || args[1].eq_ignore_ascii_case("status")) {
         return Ok(CliAction::GapStatus);
     }
+    if first.eq_ignore_ascii_case("spotlight")
+        && args.get(1).is_some_and(|s| s.eq_ignore_ascii_case("status"))
+    {
+        return Ok(CliAction::Status);
+    }
 
     let joined = args.join(" ");
     parse_wm_command(&joined)
@@ -41,27 +46,29 @@ fn parse_cli_args(args: &[String]) -> Result<CliAction, String> {
 
 fn format_status(cfg: &WmConfig, socket_present: bool) -> String {
     format!(
-        "auto_tile = {}\ntile_gap = {}\nsocket = {}\n",
+        "auto_tile = {}\ntile_gap = {}\nspotlight_enabled = {}\nsocket = {}\n",
         cfg.auto_tile,
         cfg.tile_gap,
+        cfg.spotlight_enabled,
         if socket_present { "connected" } else { "offline" }
     )
 }
 
 fn print_usage() {
     println!(
-        "Usage: bes-tile <command>\n\
+        "Usage: dragon-tile <command>\n\
          \n\
          Commands:\n\
-           anchor <zone>   Snap active window (left, right, top, bottom,\n\
-                           top-left, top-right, bottom-left, bottom-right,\n\
-                           maximize, float)\n\
-           float           Restore active window to floating size\n\
-           tile-all        Arrange all open windows in a non-overlapping grid\n\
-           auto [mode]     Control auto-tiling (on, off, toggle, status)\n\
-           gap [px]        Get or set tiling gap in pixels (0..32)\n\
-           reload          Reload tiling configuration in compositor\n\
-           status          Print current tiling state"
+           anchor <zone>     Snap active window (left, right, top, bottom,\n\
+                             top-left, top-right, bottom-left, bottom-right,\n\
+                             maximize, float)\n\
+           float             Restore active window to floating size\n\
+           tile-all          Arrange all open windows in a non-overlapping grid\n\
+           auto [mode]       Control auto-tiling (on, off, toggle, status)\n\
+           gap [px]          Get or set tiling gap in pixels (0..32, default 8; 0 when maximized)\n\
+           spotlight [mode]  Control opt-in Super+Space Spotlight (on, off, toggle, open, status)\n\
+           reload            Reload tiling configuration in compositor\n\
+           status            Print current tiling state"
     );
 }
 
@@ -99,6 +106,24 @@ fn wire_string(cmd: WmCommand, cfg: &mut WmConfig) -> (&'static str, Option<Stri
             let _ = save_wm_config(cfg);
             ("gap", Some(format!("gap {}", cfg.tile_gap)))
         }
+        WmCommand::SetSpotlight(enabled) => {
+            cfg.spotlight_enabled = enabled;
+            let _ = save_wm_config(cfg);
+            (if enabled { "spotlight on" } else { "spotlight off" }, None)
+        }
+        WmCommand::ToggleSpotlightFeature => {
+            cfg.spotlight_enabled = !cfg.spotlight_enabled;
+            let _ = save_wm_config(cfg);
+            (
+                if cfg.spotlight_enabled {
+                    "spotlight on"
+                } else {
+                    "spotlight off"
+                },
+                None,
+            )
+        }
+        WmCommand::TriggerSpotlight => ("spotlight-trigger", None),
         WmCommand::SetColorTemp(k) => ("colortemp", Some(format!("colortemp {k}"))),
         WmCommand::SetBrightness(pct) => ("brightness", Some(format!("brightness {pct}"))),
         WmCommand::StepBrightness(delta) => ("brightness-step", Some(format!("brightness-step {delta}"))),
@@ -131,6 +156,8 @@ fn is_config_only_persistent(cmd: WmCommand) -> bool {
             | WmCommand::AutoTileOff
             | WmCommand::AutoTileToggle
             | WmCommand::SetGap(_)
+            | WmCommand::SetSpotlight(_)
+            | WmCommand::ToggleSpotlightFeature
     )
 }
 
@@ -214,6 +241,14 @@ mod tests {
             parse_cli_args(&vec_args(&["gap", "12"])).unwrap(),
             CliAction::Command(WmCommand::SetGap(12))
         );
+        assert_eq!(
+            parse_cli_args(&vec_args(&["spotlight", "on"])).unwrap(),
+            CliAction::Command(WmCommand::SetSpotlight(true))
+        );
+        assert_eq!(
+            parse_cli_args(&vec_args(&["spotlight", "status"])).unwrap(),
+            CliAction::Status
+        );
         assert!(parse_cli_args(&vec_args(&["anchor", "diagonal-center"])).is_err());
     }
 
@@ -221,11 +256,12 @@ mod tests {
     fn test_status_formatting_and_wire_strings() {
         let mut cfg = WmConfig {
             auto_tile: false,
-            tile_gap: 6,
+            tile_gap: 8,
+            spotlight_enabled: false,
         };
         assert_eq!(
             format_status(&cfg, true),
-            "auto_tile = false\ntile_gap = 6\nsocket = connected\n"
+            "auto_tile = false\ntile_gap = 8\nspotlight_enabled = false\nsocket = connected\n"
         );
         let (base, owned) = wire_string(WmCommand::Anchor(AnchorZone::BottomLeft), &mut cfg);
         assert_eq!(owned.as_deref().unwrap_or(base), "anchor bottom-left");

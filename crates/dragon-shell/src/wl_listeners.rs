@@ -11,6 +11,8 @@ use crate::panel_sync::{render_and_commit_panel, render_and_commit_panel_fast};
 use crate::render::blit_clean_bg_to_context;
 #[cfg(not(test))]
 use crate::render::occupied_workspace_mask;
+#[cfg(not(test))]
+use crate::spotlight_hook::{render_and_commit_spotlight, sync_spotlight_trigger_from_wm};
 use crate::start_menu_hook::on_xdg_wm_base_ping;
 #[cfg(not(test))]
 use crate::start_menu_hook::{render_and_commit_menu, trigger_start_menu_toggle};
@@ -330,6 +332,12 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
         }
         if st.menu_open && theme_changed {
             render_and_commit_menu(st);
+            flushed_work = true;
+        }
+        if sync_spotlight_trigger_from_wm(st) {
+            flushed_work = true;
+        } else if st.spotlight.open && (theme_changed || displays_changed) {
+            render_and_commit_spotlight(st);
             flushed_work = true;
         }
         if sync_switcher_state_from_wm(st) {

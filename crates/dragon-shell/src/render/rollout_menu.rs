@@ -4,8 +4,8 @@ use super::common::{draw_icon_with_color, draw_png_cached, resolve_app_png_path,
 use super::rollout_panes::{draw_rollout_categories_pane, draw_rollout_search_bar};
 use crate::config::{BesThemeState, BES_POS_BOTTOM};
 use crate::menu::{
-    MenuFocusPane, HIT_OPEN_BES_STORE, LEFT_PANE_W, LIST_START_Y, MAX_VISIBLE_ROWS, MENU_H,
-    MENU_W, ROW_H, ROW_STEP_Y,
+    MenuFocusPane, FOOTER_Y, HIT_OPEN_BES_STORE, LEFT_PANE_W, LIST_START_Y, MAX_VISIBLE_ROWS,
+    MENU_H, MENU_RADIUS, MENU_W, ROW_H, ROW_STEP_Y,
 };
 use crate::wallpaper::WallpaperImageApi;
 use dragon_common::cairo::{
@@ -107,59 +107,81 @@ pub unsafe fn render_rollout_menu_surface(
         rect(cr, 0.0, clip_y, MENU_W as f64, vis_h);
         clip(cr);
 
-        let menu_alpha = if theme.is_glass { 0.78 } else { 0.98 };
-        rgba(cr, theme.menu_bg.r, theme.menu_bg.g, theme.menu_bg.b, menu_alpha);
-        api.rounded_rect_path(cr, 1.0, 1.0, MENU_W as f64 - 2.0, MENU_H as f64 - 2.0, 12.0);
+        // Unified 16px-rounded floating sheet with subtle tonal sidebar recess (no harsh split box).
+        let is_light = theme.menu_bg.luma() > 140.0;
+        let menu_alpha = if theme.is_glass { 0.82 } else { 0.98 };
+        rgba(cr, 0.0, 0.0, 0.0, if is_light { 0.08 } else { 0.24 });
+        api.rounded_rect_path(
+            cr,
+            0.5,
+            1.5,
+            MENU_W as f64 - 1.0,
+            MENU_H as f64 - 1.5,
+            MENU_RADIUS + 0.5,
+        );
         fill(cr);
 
-        let left_alpha = if theme.is_glass { 0.34 } else { 0.98 };
-        rgba(cr, theme.taskbar_bg.r, theme.taskbar_bg.g, theme.taskbar_bg.b, left_alpha);
-        api.rounded_rect_path(cr, 1.0, 1.0, LEFT_PANE_W as f64, MENU_H as f64 - 2.0, 12.0);
+        rgba(cr, theme.menu_bg.r, theme.menu_bg.g, theme.menu_bg.b, menu_alpha);
+        api.rounded_rect_path(cr, 1.5, 1.5, MENU_W as f64 - 3.0, MENU_H as f64 - 3.0, MENU_RADIUS);
         fill(cr);
-        rect(cr, LEFT_PANE_W as f64 - 14.0, 1.0, 15.0, MENU_H as f64 - 2.0);
+
+        let main_fg = theme.menu_bg.contrasting_fg();
+        // Gentle tonal category rail recess instead of stark two-box gray/white split.
+        if is_light {
+            rgba(cr, main_fg.r, main_fg.g, main_fg.b, 0.032);
+        } else {
+            rgba(cr, 1.0, 1.0, 1.0, 0.036);
+        }
+        api.rounded_rect_path(
+            cr,
+            12.0,
+            60.0,
+            (LEFT_PANE_W - 18) as f64,
+            (FOOTER_Y - 68) as f64,
+            12.0,
+        );
         fill(cr);
 
         if theme.is_glass {
-            let rim_a = if theme.menu_bg.luma() > 140.0 { 0.68 } else { 0.28 };
+            let rim_a = if is_light { 0.68 } else { 0.24 };
             rgba(cr, 1.0, 1.0, 1.0, rim_a);
         } else {
-            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.95);
+            rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.88);
         }
-        lw(cr, 1.2);
-        api.rounded_rect_path(cr, 1.0, 1.0, MENU_W as f64 - 2.0, MENU_H as f64 - 2.0, 12.0);
+        lw(cr, 1.0);
+        api.rounded_rect_path(cr, 1.5, 1.5, MENU_W as f64 - 3.0, MENU_H as f64 - 3.0, MENU_RADIUS);
         stroke(cr);
-        if theme.is_glass {
-            let div_a = if theme.menu_bg.luma() > 140.0 { 0.42 } else { 0.22 };
-            rgba(cr, 1.0, 1.0, 1.0, div_a);
-        }
-        mto(cr, LEFT_PANE_W as f64 + 1.0, 4.0);
-        lto(cr, LEFT_PANE_W as f64 + 1.0, MENU_H as f64 - 4.0);
+
+        // Subtle 1px top specular highlight along the floating sheet crown.
+        rgba(cr, 1.0, 1.0, 1.0, if is_light { 0.65 } else { 0.12 });
+        lw(cr, 1.0);
+        mto(cr, MENU_RADIUS + 2.0, 2.5);
+        lto(cr, MENU_W as f64 - MENU_RADIUS - 2.0, 2.5);
         stroke(cr);
 
         draw_rollout_categories_pane(api, wp_api, cr, theme, selected_cat, hover_idx, focus_pane);
         draw_rollout_search_bar(api, cr, theme, search_query, hover_idx, search_focused);
 
-        let main_fg = theme.menu_bg.contrasting_fg();
         let acc_fg = theme.menu_accent.contrasting_fg();
-        let right_x = (LEFT_PANE_W + 12) as f64;
+        let right_x = (LEFT_PANE_W + 14) as f64;
 
         sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 1.0);
-        font_sz(cr, 11.5);
+        rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.95);
+        font_sz(cr, 11.2);
         let section_hdr = if search_query.trim().is_empty() {
             format!("{} ({})", selected_cat.label(), entries.len())
         } else {
             format!("Search Results ({})", entries.len())
         };
-        mto(cr, right_x, 67.0);
+        mto(cr, right_x + 4.0, 72.0);
         if let Ok(chdr) = CString::new(section_hdr) {
             show(cr, chdr.as_ptr());
         }
 
-        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.65);
+        rgba(cr, theme.border.r, theme.border.g, theme.border.b, 0.35);
         lw(cr, 1.0);
-        mto(cr, right_x, 75.0);
-        lto(cr, MENU_W as f64 - 12.0, 75.0);
+        mto(cr, right_x + 4.0, 79.0);
+        lto(cr, MENU_W as f64 - 16.0, 79.0);
         stroke(cr);
 
         let start = scroll_offset.min(entries.len());
@@ -212,9 +234,9 @@ pub unsafe fn render_rollout_menu_surface(
             }
         } else {
             let row_w = if entries.len() > MAX_VISIBLE_ROWS {
-                (MENU_W - LEFT_PANE_W - 30) as f64
+                (MENU_W - LEFT_PANE_W - 34) as f64
             } else {
-                (MENU_W - LEFT_PANE_W - 24) as f64
+                (MENU_W - LEFT_PANE_W - 28) as f64
             };
             for (r, item) in visible.iter().enumerate() {
                 let ry = LIST_START_Y as f64 + r as f64 * ROW_STEP_Y as f64;
@@ -222,13 +244,13 @@ pub unsafe fn render_rollout_menu_surface(
                 let hovered = hover_idx == r as i32 || kbd_sel;
                 if hovered {
                     rgba(cr, theme.menu_accent.r, theme.menu_accent.g, theme.menu_accent.b, 0.94);
-                    api.rounded_rect_path(cr, right_x, ry, row_w, ROW_H as f64, 8.0);
+                    api.rounded_rect_path(cr, right_x, ry, row_w, ROW_H as f64, 10.0);
                     fill(cr);
                     if kbd_sel {
-                        rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.85);
-                        lw(cr, 1.4);
+                        rgba(cr, acc_fg.r, acc_fg.g, acc_fg.b, 0.78);
+                        lw(cr, 1.2);
                         api.rounded_rect_path(
-                            cr, right_x + 1.0, ry + 1.0, row_w - 2.0, ROW_H as f64 - 2.0, 7.0,
+                            cr, right_x + 1.0, ry + 1.0, row_w - 2.0, ROW_H as f64 - 2.0, 9.0,
                         );
                         stroke(cr);
                     }
@@ -236,24 +258,24 @@ pub unsafe fn render_rollout_menu_surface(
 
                 let icon_path = resolve_app_png_path(wp_api, item);
                 draw_icon_with_color(
-                    api, wp_api, cr, &item.icon_stem, &icon_path, icon_color, right_x + 6.0, ry + 5.0,
-                    26.0,
+                    api, wp_api, cr, &item.icon_stem, &icon_path, icon_color, right_x + 7.0, ry + 5.0,
+                    24.0,
                 );
 
                 let tfg = if hovered { acc_fg } else { main_fg };
                 sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
                 font_sz(cr, 11.5);
                 rgba(cr, tfg.r, tfg.g, tfg.b, 0.98);
-                mto(cr, right_x + 40.0, ry + 15.0);
-                if let Ok(c_t) = CString::new(truncate_chars(&item.title, 28)) {
+                mto(cr, right_x + 39.0, ry + 15.0);
+                if let Ok(c_t) = CString::new(truncate_chars(&item.title, 32)) {
                     show(cr, c_t.as_ptr());
                 }
 
                 sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
-                font_sz(cr, 9.8);
+                font_sz(cr, 9.6);
                 rgba(cr, tfg.r, tfg.g, tfg.b, 0.72);
-                mto(cr, right_x + 40.0, ry + 29.0);
-                if let Ok(c_s) = CString::new(truncate_chars(&item.subtitle, 34)) {
+                mto(cr, right_x + 39.0, ry + 28.0);
+                if let Ok(c_s) = CString::new(truncate_chars(&item.subtitle, 38)) {
                     show(cr, c_s.as_ptr());
                 }
             }

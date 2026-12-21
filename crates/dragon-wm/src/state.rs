@@ -147,6 +147,7 @@ pub(crate) struct WmState {
     pub(crate) last_ws_from: usize,
     pub(crate) last_ws_slide_dir: i32,
     pub(crate) last_published_ws: String,
+    pub(crate) spotlight_seq: u64,
     pub(crate) switcher: AltTabSwitcherState,
     pub(crate) switcher_grab: WestonKeyboardGrab,
 }
@@ -176,10 +177,7 @@ impl WmState {
             show_desktop_active: false,
             screenshooter_cb: None,
             screenshooter_data: ptr::null_mut(),
-            cfg: WmConfig {
-                auto_tile: false,
-                tile_gap: 6,
-            },
+            cfg: WmConfig::default(),
             retile_pending: false,
             tile_verify_timer: 0,
             tile_rebalance_pass: 0,
@@ -194,6 +192,7 @@ impl WmState {
             last_ws_from: 0,
             last_ws_slide_dir: 0,
             last_published_ws: String::new(),
+            spotlight_seq: 0,
             switcher: AltTabSwitcherState::default(),
             switcher_grab: WestonKeyboardGrab {
                 interface: ptr::null(),

@@ -6,10 +6,13 @@ use crate::abi::{
 };
 use crate::state::{damage_compositor, wm_mut, write_c_label, DragState, WmState};
 use crate::tiling::{anchor_window_on_output, maybe_swap_tiled_slot_at_point};
-use crate::views::{compute_output_work_area, dsurf_geometry, pick_output_for_point};
+use crate::views::{
+    compute_output_work_area, compute_output_work_area_for_zone, dsurf_geometry,
+    pick_output_for_point,
+};
 use crate::windows::{restore_window_floating, schedule_retile};
 use dragon_common::window_layout::{
-    compute_anchor_rect, detect_drag_snap_zone, AnchorZone,
+    compute_anchor_rect, detect_drag_snap_zone, effective_anchor_gap, AnchorZone,
 };
 use std::ffi::{c_char, c_int, c_uint, c_void};
 use std::ptr;
@@ -45,11 +48,12 @@ unsafe fn update_drag_curtain(st: &mut WmState, zone: Option<AnchorZone>, output
     let Some(z) = zone else {
         return;
     };
-    let Some((_, work)) = compute_output_work_area(st, output) else {
+    let Some((_, work)) = compute_output_work_area_for_zone(st, output, Some(z)) else {
         return;
     };
-    let rect = compute_anchor_rect(z, work, 0);
-    let pad = 4;
+    let gap = effective_anchor_gap(z, st.cfg.tile_gap);
+    let rect = compute_anchor_rect(z, work, gap);
+    let pad = if gap == 0 { 4 } else { 2 };
     let params = WestonCurtainParams {
         get_label: Some(snap_curtain_label),
         surface_committed: None,

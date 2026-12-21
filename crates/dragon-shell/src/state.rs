@@ -8,6 +8,7 @@ use crate::menu::{
 };
 use crate::menu_cache::MenuCatalogCache;
 use crate::render::panel_workspaces::WorkspacePillState;
+use crate::spotlight::SpotlightState;
 use crate::status::LiveStatus;
 use crate::wallpaper::WallpaperImageApi;
 use crate::wl_call::{BesShmBuf, TrackedWlBuf, WlCoreSyms, MAX_TRACKED_WL_BUFS};
@@ -267,6 +268,7 @@ pub(crate) struct ShellHookState {
     pub(crate) ws_sw_last_seq: u64,
     pub(crate) ws_sw_hover_dsurf: usize,
     pub(crate) ws_sw_scroll_accum: i32,
+    pub(crate) spotlight: SpotlightState,
 }
 
 impl ShellHookState {
@@ -462,6 +464,7 @@ impl ShellHookState {
             ws_sw_last_seq: 0,
             ws_sw_hover_dsurf: 0,
             ws_sw_scroll_accum: 0,
+            spotlight: SpotlightState::empty(),
         }
     }
 

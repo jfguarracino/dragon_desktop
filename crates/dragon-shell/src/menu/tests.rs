@@ -48,6 +48,17 @@ fn test_rollout_menu_categories_search_power_and_rows() {
         ),
         HIT_SEARCH_BOX
     );
+    // Full-width top search bar spans across both the left category rail and right app list.
+    assert_eq!(
+        hit_test_rollout_menu(
+            MenuCategory::AllApplications,
+            false,
+            8,
+            LEFT_PANE_W / 2,
+            SEARCH_Y + 16
+        ),
+        HIT_SEARCH_BOX
+    );
     assert_eq!(
         hit_test_rollout_menu(
             MenuCategory::AllApplications,
@@ -312,4 +323,73 @@ fn test_dynamic_ctx_menu_builders_and_hit_testing() {
 
     let (sx, _sy) = compute_submenu_origin(1060, 200, DYN_CTX_W, 36, DYN_SUB_W, 120, 1280, 800);
     assert!(sx < 1060);
+}
+
+#[test]
+fn test_spotlight_origin_hit_testing_and_keyboard_navigation() {
+    use crate::spotlight::{
+        apply_spotlight_key, compute_spotlight_origin, hit_test_spotlight,
+        parse_spotlight_trigger_seq, SpotlightHit, SpotlightNavOutcome, SPOTLIGHT_CLEAR_X,
+        SPOTLIGHT_INPUT_X, SPOTLIGHT_INPUT_Y, SPOTLIGHT_LIST_Y, SPOTLIGHT_MAX_ROWS,
+        SPOTLIGHT_ROW_STEP, SPOTLIGHT_W,
+    };
+
+    let (ox, oy) = compute_spotlight_origin(1280, 800);
+    assert_eq!(ox, (1280 - SPOTLIGHT_W) / 2);
+    assert!(
+        (40..220).contains(&oy),
+        "Spotlight should sit in optical upper-center: y={oy}"
+    );
+    assert_eq!(parse_spotlight_trigger_seq("42\n"), 42);
+    assert_eq!(parse_spotlight_trigger_seq("invalid"), 0);
+
+    assert_eq!(
+        hit_test_spotlight(5, false, SPOTLIGHT_INPUT_X + 20, SPOTLIGHT_INPUT_Y + 20),
+        SpotlightHit::Input
+    );
+    assert_eq!(
+        hit_test_spotlight(5, true, SPOTLIGHT_CLEAR_X + 8, SPOTLIGHT_INPUT_Y + 20),
+        SpotlightHit::Clear
+    );
+    assert_eq!(
+        hit_test_spotlight(5, false, 120, SPOTLIGHT_LIST_Y + 10),
+        SpotlightHit::Row(0)
+    );
+    assert_eq!(
+        hit_test_spotlight(5, false, 120, SPOTLIGHT_LIST_Y + 2 * SPOTLIGHT_ROW_STEP + 10),
+        SpotlightHit::Row(2)
+    );
+    assert_eq!(hit_test_spotlight(2, false, 120, SPOTLIGHT_LIST_Y + 3 * SPOTLIGHT_ROW_STEP + 10), SpotlightHit::None);
+
+    let mut q = String::new();
+    let mut scroll = 0usize;
+    let mut sel = 0usize;
+    assert_eq!(
+        apply_spotlight_key(&mut q, &mut scroll, &mut sel, 10, MenuKeyAction::InputChar('t')),
+        SpotlightNavOutcome::QueryChanged
+    );
+    assert_eq!(q, "t");
+    for _ in 0..8 {
+        assert_eq!(
+            apply_spotlight_key(&mut q, &mut scroll, &mut sel, 10, MenuKeyAction::MoveDown),
+            SpotlightNavOutcome::Redraw
+        );
+    }
+    assert_eq!(scroll, 2);
+    assert_eq!(sel, SPOTLIGHT_MAX_ROWS - 1);
+    assert_eq!(
+        apply_spotlight_key(&mut q, &mut scroll, &mut sel, 10, MenuKeyAction::Confirm),
+        SpotlightNavOutcome::Activate(8)
+    );
+    assert_eq!(
+        apply_spotlight_key(&mut q, &mut scroll, &mut sel, 10, MenuKeyAction::Backspace),
+        SpotlightNavOutcome::QueryChanged
+    );
+    assert!(q.is_empty());
+    assert_eq!(scroll, 0);
+    assert_eq!(sel, 0);
+    assert_eq!(
+        apply_spotlight_key(&mut q, &mut scroll, &mut sel, 10, MenuKeyAction::CloseMenu),
+        SpotlightNavOutcome::Close
+    );
 }

@@ -24,6 +24,7 @@ use crate::menu::{
 };
 use crate::panel_sync::{hit_test_window_slot, is_panel_auto_docked, panel_screen_origin};
 use crate::render::{hit_test_workspace_pill, point_in_rect};
+use crate::spotlight_hook::{close_spotlight, handle_spotlight_button};
 use crate::start_menu_hook::{
     close_start_menu, handle_rollout_menu_click, rollout_hit_for_cursor, trigger_start_menu_toggle,
 };
@@ -134,6 +135,9 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
     }
     if st.ctx_menu_open && state == 1 {
         close_desktop_ctx_menu(st);
+    }
+    if st.spotlight.open && state == 1 {
+        close_spotlight(st);
     }
     if button == 0x110
         && state == 1
@@ -280,6 +284,9 @@ unsafe fn handle_desktop_bg_left_button(
     if st.menu_open {
         close_start_menu(st);
     }
+    if st.spotlight.open {
+        close_spotlight(st);
+    }
 
     if st.taskbar.mode == BES_MODE_DOCK
         && st.status.bt_on
@@ -402,6 +409,11 @@ pub(crate) unsafe extern "C" fn my_pointer_button(
         } else if button == 0x111 && state == 1 {
             close_desktop_ctx_menu(st);
         }
+        return;
+    }
+
+    if st.spotlight.open && !st.spotlight.surface.is_null() && st.active_surface == st.spotlight.surface {
+        handle_spotlight_button(st, button, state);
         return;
     }
 
