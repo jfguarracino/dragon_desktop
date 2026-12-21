@@ -1,14 +1,9 @@
-//! ==============================================================================
-//! BesOS Theme Deployment & Export Routines (`deploy.rs`)
-//! ==============================================================================
-//!
-//! Deploys dark theme, light theme, active mode, wallpaper, and terminal profile
-//! directly into the desktop configuration directory, and exports templates.
-//! ==============================================================================
+//! Dragon Desktop theme deployment and canonical template export routines.
 
 use std::fs;
 use std::path::Path;
 
+use crate::system_status::generate_besos_gtk_css;
 use crate::theme_model::generator::{generate_bes_background_ron, generate_bes_terminal_toml};
 use crate::theme_model::theme::BesTheme;
 
@@ -59,6 +54,10 @@ pub fn export_bes_theme_templates(themes_dir: &Path, layout_dir: &Path) -> std::
     fs::write(themes_dir.join("light.toml"), light_theme.to_bes_theme_toml())?;
     fs::write(themes_dir.join("glass-dark.toml"), glass_dark_theme.to_bes_theme_toml())?;
     fs::write(themes_dir.join("glass-light.toml"), glass_light_theme.to_bes_theme_toml())?;
+    fs::write(themes_dir.join("gtk-light.css"), generate_besos_gtk_css(&light_theme))?;
+    fs::write(themes_dir.join("gtk-dark.css"), generate_besos_gtk_css(&dark_theme))?;
+    fs::write(themes_dir.join("gtk-glass-light.css"), generate_besos_gtk_css(&glass_light_theme))?;
+    fs::write(themes_dir.join("gtk-glass-dark.css"), generate_besos_gtk_css(&glass_dark_theme))?;
 
     fs::write(layout_dir.join("terminal.default.toml"), generate_bes_terminal_toml())?;
     fs::write(layout_dir.join("background.ron"), generate_bes_background_ron(None))?;

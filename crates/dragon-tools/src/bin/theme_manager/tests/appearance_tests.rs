@@ -170,30 +170,36 @@ fn test_appearance_preview_cancel_apply_and_save_workflow() {
     assert!(!state.can_apply(), "Apply starts disabled when nothing changed");
     assert!(state.can_save(), "Save stays enabled for valid selection");
 
-    // 1. Selecting a new image and toggling Dark+Glass only updates preview/pending state — NO live update!
+    // 1. Selecting a new image and toggling Dark+Glass+ActiveBorder only updates preview/pending state — NO live update!
     state.selected_image = Some(wp_b.clone());
     state.pending_dark = true;
     state.pending_glass = true;
+    state.pending_active_border = true;
     assert!(state.can_apply());
     assert!(state.can_save());
     assert_eq!(load_active_background().wallpaper, wp_a.to_string_lossy());
     assert_eq!(load_active_theme().id, "solid-light");
+    assert!(!load_active_theme().active_window_border);
 
-    // 2. Clicking Apply writes live theme + wallpaper while preserving saved baseline for Cancel
+    // 2. Clicking Apply writes live theme + active border + wallpaper while preserving saved baseline for Cancel
     assert!(state.apply_pending().unwrap());
     assert_eq!(load_active_background().wallpaper, wp_b.to_string_lossy());
     assert_eq!(load_active_theme().id, "glass-dark");
+    assert!(load_active_theme().active_window_border);
     assert!(!state.can_apply(), "Apply disables once pending changes are live");
     assert!(state.can_save(), "Save stays enabled to commit live Apply");
     assert_eq!(state.saved.wallpaper, wp_a.to_string_lossy());
     assert_eq!(state.saved.theme.id, "solid-light");
+    assert!(!state.saved.theme.active_window_border);
 
-    // 3. Clicking Cancel after Apply reverts live desktop background & theme back to saved baseline
+    // 3. Clicking Cancel after Apply reverts live desktop background, theme & active border back to saved baseline
     assert!(state.cancel_and_revert().unwrap());
     assert_eq!(load_active_background().wallpaper, wp_a.to_string_lossy());
     assert_eq!(load_active_theme().id, "solid-light");
+    assert!(!load_active_theme().active_window_border);
     assert!(!state.pending_dark);
     assert!(!state.pending_glass);
+    assert!(!state.pending_active_border);
 
     // 4. Selecting a new background & theme and clicking Save directly applies and commits both
     state.selected_image = Some(wp_c.clone());
@@ -220,4 +226,18 @@ fn test_appearance_preview_cancel_apply_and_save_workflow() {
 
     std::env::remove_var("BESOS_CONFIG_DIR");
     let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn test_appearance_segmented_pill_css_uses_dragon_tonal_palette() {
+    let light_css = crate::ui_appearance::build_appearance_css(false, false);
+    assert!(light_css.contains(".dragon-seg-track"));
+    assert!(light_css.contains("button.dragon-seg-btn.dragon-seg-btn-active"));
+    assert!(light_css.contains("background-color: #E7ECF2;"));
+    assert!(light_css.contains("background-color: #014D4E;"));
+
+    let dark_css = crate::ui_appearance::build_appearance_css(true, false);
+    assert!(dark_css.contains("background-color: #1A1F26;"));
+    assert!(dark_css.contains("background-color: #00A896;"));
+    assert!(dark_css.contains("color: #000000;"));
 }

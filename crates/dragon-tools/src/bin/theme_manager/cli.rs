@@ -68,6 +68,10 @@ pub struct Cli {
     #[arg(long)]
     pub glass: Option<bool>,
 
+    /// Toggle opt-in 2px teal active-window focus border (disabled by default)
+    #[arg(long)]
+    pub active_border: Option<bool>,
+
     /// Change color of a specific component: "window", "taskbar", "menu", "terminal", or "accent"
     #[arg(long)]
     pub component: Option<String>,

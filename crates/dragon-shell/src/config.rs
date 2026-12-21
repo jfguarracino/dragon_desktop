@@ -47,28 +47,28 @@ pub struct BesThemeState {
 
 impl BesThemeState {
     pub fn light_default() -> Self {
-        let fb = Rgb::new(0.64, 0.67, 0.75);
+        let fb = Rgb::new(0.96, 0.96, 0.98);
         Self {
             id: "solid-light".to_string(),
             is_glass: false,
-            window_bg: parse_hex_rgb("#A3AABE", fb),
-            taskbar_bg: parse_hex_rgb("#B4BACB", fb),
-            menu_bg: parse_hex_rgb("#E8EAEF", fb),
-            border: parse_hex_rgb("#8B92A6", fb),
+            window_bg: parse_hex_rgb("#F4F6F9", fb),
+            taskbar_bg: parse_hex_rgb("#E7ECF2", fb),
+            menu_bg: parse_hex_rgb("#FFFFFF", fb),
+            border: parse_hex_rgb("#D4DCE6", fb),
             accent: parse_hex_rgb("#014D4E", fb),
             menu_accent: parse_hex_rgb("#014D4E", fb),
         }
     }
 
     pub fn dark_default() -> Self {
-        let fb = Rgb::new(0.26, 0.29, 0.32);
+        let fb = Rgb::new(0.10, 0.12, 0.15);
         Self {
             id: "solid-dark".to_string(),
             is_glass: false,
-            window_bg: parse_hex_rgb("#424952", fb),
-            taskbar_bg: parse_hex_rgb("#363C44", fb),
-            menu_bg: parse_hex_rgb("#2C323A", fb),
-            border: parse_hex_rgb("#525A65", fb),
+            window_bg: parse_hex_rgb("#1A1F26", fb),
+            taskbar_bg: parse_hex_rgb("#222832", fb),
+            menu_bg: parse_hex_rgb("#2B3340", fb),
+            border: parse_hex_rgb("#343D4B", fb),
             accent: parse_hex_rgb("#00A896", fb),
             menu_accent: parse_hex_rgb("#00A896", fb),
         }

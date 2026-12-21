@@ -156,16 +156,16 @@ pub fn build_lock_css(theme: &BesTheme) -> String {
     let accent_fg = theme
         .get_component_color(ComponentType::Accent)
         .contrasting_text_hex();
-    let card_bg = if theme.is_dark() { "#363C44" } else { "#D8DCE6" };
-    let card_fg = if theme.is_dark() { "#F3F4F6" } else { "#1E293B" };
+    let card_bg = if theme.is_dark() { "#222832" } else { "#FFFFFF" };
+    let card_fg = if theme.is_dark() { "#F8FAFC" } else { "#0F172A" };
     let border = &theme.window_border;
 
     format!(
         r#"
         {base_css}
         window.lock-backdrop {{
-            background-color: #2B313A;
-            background-image: linear-gradient(145deg, #272D36, #3B424D);
+            background-color: #1A1F26;
+            background-image: linear-gradient(145deg, #181C23, #222832);
         }}
         .lock-card {{
             background-color: {card_bg};

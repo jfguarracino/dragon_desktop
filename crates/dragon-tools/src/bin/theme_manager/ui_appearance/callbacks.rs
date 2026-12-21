@@ -17,36 +17,52 @@ use super::model::{
     home_shortcut_dir, pictures_shortcut_dir, wallpapers_shortcut_dir, BrowserItemKind,
 };
 
-pub(super) unsafe extern "C" fn on_theme_switch_state_set(
+pub(super) unsafe extern "C" fn on_color_mode_clicked(
     _widget: *mut c_void,
-    state: gboolean,
-    _data: *mut c_void,
-) -> gboolean {
+    user_data: *mut c_void,
+) {
     let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
-        return 0;
+        return;
     };
     if s.is_syncing {
-        return 0;
+        return;
     }
+    let dark = (user_data as usize) != 0;
     let glass = s.session.pending_glass;
-    stage_appearance_toggles(s, state != 0, glass);
-    0 // Let GTK update the visual toggle switch position
+    let border = s.session.pending_active_border;
+    stage_appearance_toggles(s, dark, glass, border);
 }
 
-pub(super) unsafe extern "C" fn on_glass_switch_state_set(
+pub(super) unsafe extern "C" fn on_surface_style_clicked(
     _widget: *mut c_void,
-    state: gboolean,
-    _data: *mut c_void,
-) -> gboolean {
+    user_data: *mut c_void,
+) {
     let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
-        return 0;
+        return;
     };
     if s.is_syncing {
-        return 0;
+        return;
     }
     let dark = s.session.pending_dark;
-    stage_appearance_toggles(s, dark, state != 0);
-    0 // Let GTK update the visual toggle switch position
+    let glass = (user_data as usize) != 0;
+    let border = s.session.pending_active_border;
+    stage_appearance_toggles(s, dark, glass, border);
+}
+
+pub(super) unsafe extern "C" fn on_active_border_clicked(
+    _widget: *mut c_void,
+    user_data: *mut c_void,
+) {
+    let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
+        return;
+    };
+    if s.is_syncing {
+        return;
+    }
+    let dark = s.session.pending_dark;
+    let glass = s.session.pending_glass;
+    let border = (user_data as usize) != 0;
+    stage_appearance_toggles(s, dark, glass, border);
 }
 
 pub(super) unsafe extern "C" fn on_search_changed(_entry: *mut c_void, _data: *mut c_void) {
@@ -217,15 +233,16 @@ pub(super) fn on_external_theme_changed(theme: &BesTheme) {
         };
         let dark = theme.is_dark();
         let glass = theme.is_glass();
-        if s.session.applied.is_dark() != dark || s.session.applied.is_glass() != glass {
+        let border = theme.active_window_border;
+        if s.session.applied.is_dark() != dark
+            || s.session.applied.is_glass() != glass
+            || s.session.applied.has_active_window_border() != border
+        {
             s.session.applied.theme = theme.clone();
             s.session.saved.theme = theme.clone();
             s.session.pending_dark = dark;
             s.session.pending_glass = glass;
-            s.is_syncing = true;
-            gtk_switch_set_active(s.switch_dark_mode, i32::from(dark));
-            gtk_switch_set_active(s.switch_glass_mode, i32::from(glass));
-            s.is_syncing = false;
+            s.session.pending_active_border = border;
         }
         let ext_bg = load_active_background();
         if normalize_wallpaper_path(&ext_bg.wallpaper)

@@ -1,10 +1,10 @@
-//! Appearance UI state, theme label sync, background preview rendering, and file browser list rebuild.
+//! Appearance UI state, segmented pill sync, background preview rendering, and file browser list.
 
 use std::ffi::c_void;
 use std::path::PathBuf;
 
-use dragon_ui::gtk_sys::*;
 use dragon_common::icon_color::AronnaxIconColor;
+use dragon_ui::gtk_sys::*;
 
 use super::callbacks::on_browser_item_clicked;
 use super::model::{
@@ -21,12 +21,12 @@ pub(super) struct AppearanceUiState {
     pub(super) items: Vec<BrowserItem>,
 
     pub(super) window: *mut c_void,
-    pub(super) switch_dark_mode: *mut c_void,
-    pub(super) switch_glass_mode: *mut c_void,
-    pub(super) lbl_light: *mut c_void,
-    pub(super) lbl_dark: *mut c_void,
-    pub(super) lbl_solid: *mut c_void,
-    pub(super) lbl_glass: *mut c_void,
+    pub(super) btn_light: *mut c_void,
+    pub(super) btn_dark: *mut c_void,
+    pub(super) btn_solid: *mut c_void,
+    pub(super) btn_glass: *mut c_void,
+    pub(super) btn_border_off: *mut c_void,
+    pub(super) btn_border_on: *mut c_void,
     pub(super) lbl_active_theme_badge: *mut c_void,
     pub(super) lbl_current_dir: *mut c_void,
     pub(super) lbl_item_count: *mut c_void,
@@ -52,16 +52,19 @@ pub(super) unsafe fn sync_action_buttons(s: &AppearanceUiState) {
     gtk_widget_set_sensitive(s.btn_save, i32::from(s.session.can_save()));
 }
 
-unsafe fn set_toggle_pair_classes(off_lbl: *mut c_void, on_lbl: *mut c_void, on_active: bool) {
-    set_css_class(off_lbl, "appearance-theme-active", !on_active);
-    set_css_class(off_lbl, "appearance-theme-inactive", on_active);
-    set_css_class(on_lbl, "appearance-theme-active", on_active);
-    set_css_class(on_lbl, "appearance-theme-inactive", !on_active);
+unsafe fn set_segmented_pair_state(off_btn: *mut c_void, on_btn: *mut c_void, on_active: bool) {
+    set_css_class(off_btn, "dragon-seg-btn-active", !on_active);
+    set_css_class(on_btn, "dragon-seg-btn-active", on_active);
 }
 
 pub(super) unsafe fn sync_theme_labels(s: &AppearanceUiState) {
-    set_toggle_pair_classes(s.lbl_light, s.lbl_dark, s.session.pending_dark);
-    set_toggle_pair_classes(s.lbl_solid, s.lbl_glass, s.session.pending_glass);
+    set_segmented_pair_state(s.btn_light, s.btn_dark, s.session.pending_dark);
+    set_segmented_pair_state(s.btn_solid, s.btn_glass, s.session.pending_glass);
+    set_segmented_pair_state(
+        s.btn_border_off,
+        s.btn_border_on,
+        s.session.pending_active_border,
+    );
 
     let badge_text = match (s.session.pending_dark, s.session.pending_glass) {
         (false, false) => "Solid Light",
@@ -246,19 +249,26 @@ pub(super) unsafe fn stage_appearance_toggles(
     s: &mut AppearanceUiState,
     dark_enabled: bool,
     glass_enabled: bool,
+    active_border: bool,
 ) {
     s.session.pending_dark = dark_enabled;
     s.session.pending_glass = glass_enabled;
+    s.session.pending_active_border = active_border;
     sync_theme_labels(s);
     sync_action_buttons(s);
     let target_theme = theme_for_appearance_toggles(dark_enabled, glass_enabled);
+    let border_note = if active_border {
+        " · Active Focus Border On"
+    } else {
+        ""
+    };
     let msg = if s.session.has_pending_theme_change() {
         format!(
-            "Selected {} — click Apply to preview live or Save to keep.",
+            "Selected {}{border_note} — click Apply to preview live or Save to keep.",
             target_theme.name
         )
     } else {
-        format!("{} is currently active.", target_theme.name)
+        format!("{}{border_note} is currently active.", target_theme.name)
     };
     gtk_label_set_text(s.lbl_status, cstr(&msg).as_ptr());
 }

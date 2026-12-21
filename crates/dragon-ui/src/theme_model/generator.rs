@@ -1,10 +1,4 @@
-//! ==============================================================================
-//! BesOS Theme, Wallpaper & Terminal Manifest Generators (`generator.rs`)
-//! ==============================================================================
-//!
-//! Generates valid desktop theme TOML, desktop background RON, and terminal profile
-//! RON documents. Enforces flat styling and 100% solid flat opaque terminal invariants.
-//! ==============================================================================
+//! Dragon Desktop theme, wallpaper, and opaque terminal manifest generators.
 
 use std::fmt::Write;
 use crate::color::ColorRgb;
@@ -17,40 +11,23 @@ impl BesTheme {
         let is_dark = self.is_dark();
         let win_fg = self.get_component_color(ComponentType::Window).contrasting_text_hex();
 
-        let (surface_hover, text_muted, focus, close_bg, close_fg, min_bg, min_fg) = if is_dark {
-            (
-                "#4B535D",
-                "#9CA3AF",
-                "#026B6C",
-                "#00A896",
-                "#000000",
-                "#A3AABE",
-                "#000000",
-            )
+        let (surface_hover, text_muted, focus, close_hover, close_hover_fg, glyph_fg) = if is_dark {
+            ("#2B3340", "#94A3B8", "#00A896", "#00A896", "#000000", "#CBD5E1")
         } else {
-            (
-                "#C4C9D8",
-                "#4A5568",
-                "#014D4E",
-                "#014D4E",
-                "#FFFFFF",
-                "#424952",
-                "#FFFFFF",
-            )
+            ("#DCE3EC", "#475569", "#014D4E", "#014D4E", "#FFFFFF", "#334155")
         };
 
         let mut out = String::with_capacity(1200);
         let _ = write!(
             out,
-            "# ==============================================================================\n\
-            # BesOS Official {} Theme Specification\n\
-            # ==============================================================================\n\
+            "# Dragon Official {} Theme Specification\n\
             [theme]\n\
             name = \"{}\"\n\
             type = \"{}\"\n\
             style = \"flat\"\n\
             surface = \"{}\"\n\
             glass = {}\n\
+            active_window_border = {}\n\
             \n\
             [colors]\n\
             accent = \"{}\"\n\
@@ -73,23 +50,25 @@ impl BesTheme {
             [window.controls]\n\
             placement = \"right\"\n\
             order = [\"minimize\", \"maximize\", \"close\"]\n\
-            shape = \"squircle\"\n\
+            shape = \"ghost\"\n\
             dynamic_maximize_restore = true\n\
             \n\
             [window.controls.close]\n\
-            background = \"{}\"\n\
+            background = \"transparent\"\n\
+            hover_background = \"{}\"\n\
             foreground = \"{}\"\n\
+            hover_foreground = \"{}\"\n\
             \n\
             [window.controls.minimize]\n\
-            background = \"{}\"\n\
+            background = \"transparent\"\n\
             foreground = \"{}\"\n\
             \n\
             [window.controls.maximize]\n\
-            background = \"{}\"\n\
+            background = \"transparent\"\n\
             foreground = \"{}\"\n\
             \n\
             [window.controls.restore]\n\
-            background = \"{}\"\n\
+            background = \"transparent\"\n\
             foreground = \"{}\"\n\
             symbol = \"overlapping-squares\"\n",
             if is_dark { "Dark" } else { "Light" },
@@ -97,6 +76,7 @@ impl BesTheme {
             if is_dark { "dark" } else { "light" },
             if self.is_glass() { "glass" } else { "solid" },
             self.is_glass(),
+            self.active_window_border,
             self.taskbar_accent,
             self.window_color,
             self.taskbar_color,
@@ -106,14 +86,12 @@ impl BesTheme {
             text_muted,
             focus,
             self.window_border,
-            close_bg,
-            close_fg,
-            min_bg,
-            min_fg,
-            min_bg,
-            min_fg,
-            min_bg,
-            min_fg,
+            close_hover,
+            glyph_fg,
+            close_hover_fg,
+            glyph_fg,
+            glyph_fg,
+            glyph_fg,
         );
         out
     }
@@ -176,18 +154,12 @@ pub fn generate_bes_background_ron(wallpaper_path: Option<&str>) -> String {
 
 /// Returns the canonical terminal default appearance configuration TOML string.
 pub fn generate_bes_terminal_toml() -> &'static str {
-    "# ==============================================================================\n\
-    # BesOS Terminal Default Appearance Configuration\n\
-    # ==============================================================================\n\
-    # Default background color: #424952 (Red: 66, Green: 73, Blue: 82)\n\
-    # Default opacity / alpha:  100% (1.00) - Strictly opaque flat appearance\n\
-    # ==============================================================================\n\
-    \n\
+    "# Dragon Terminal Default Appearance Configuration (100% Opaque Deep Ink-Slate)\n\
     [terminal]\n\
-    background = \"#424952\"\n\
-    red = 66\n\
-    green = 73\n\
-    blue = 82\n\
+    background = \"#1A1F26\"\n\
+    red = 26\n\
+    green = 31\n\
+    blue = 38\n\
     alpha = 100\n\
     opacity = 1.00\n"
 }

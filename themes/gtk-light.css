@@ -1,30 +1,36 @@
-/* ========================================================================== */
-/* BesOS Light Theme - Window Controls, Headerbar & Seamless Corners          */
-/* ========================================================================== */
-/* Top-right Windows-style squircle buttons (:minimize,maximize,close)        */
-/* ========================================================================== */
-
-decoration,
-decoration:backdrop {
-    border-radius: 12px;
-    border: 1px solid #8B92A6;
-    background-color: #A3AABE;
-    background-image: none;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+/* Dragon Unified Active Theme GTK Stylesheet: Solid Light */
+decoration {
+border-radius: 12px;
+border: 1px solid #D4DCE6;
+background-color: #F4F6F9;
+background-image: none;
+box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
 }
-
+decoration:backdrop {
+border-radius: 12px;
+border: 1px solid #D4DCE6;
+background-color: #F4F6F9;
+background-image: none;
+box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+}
 window,
 window.background,
 window.csd,
 dialog {
-    background-color: #A3AABE;
-    background-image: none;
-    color: #1A202C;
-    border-radius: 12px;
-    border-color: #8B92A6;
-    box-shadow: none;
+background-color: #F4F6F9;
+background-image: none;
+color: #1A202C;
+border-radius: 12px;
+border-color: #D4DCE6;
+box-shadow: none;
 }
-
+window.csd,
+window.background.csd {
+border-top-left-radius: 0px;
+border-top-right-radius: 0px;
+border-bottom-left-radius: 12px;
+border-bottom-right-radius: 12px;
+}
 .background .titlebar,
 .background .titlebar:backdrop,
 headerbar,
@@ -38,38 +44,41 @@ window headerbar:last-child,
 window headerbar:only-child,
 window separator:first-child + headerbar,
 .titlebar:not(headerbar) {
-    background-color: #B4BACB;
-    background-image: none;
-    color: #1A202C;
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    border-bottom: 1px solid #8B92A6;
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
-    box-shadow: none;
-    margin: 0;
+background-color: #F4F6F9;
+background-image: none;
+color: #1A202C;
+border: none;
+border-bottom: none;
+border-top-left-radius: 12px;
+border-top-right-radius: 12px;
+border-bottom-left-radius: 0px;
+border-bottom-right-radius: 0px;
+box-shadow: none;
+margin: 0;
 }
-
 headerbar label,
 headerbar .title,
 .titlebar label,
 .titlebar .title {
-    color: #1A202C;
-    text-shadow: none;
+color: #1A202C;
+text-shadow: none;
 }
-
 window > box,
 window > grid,
 window > scrolledwindow,
 window > paned,
-window > stack {
-    border-top-left-radius: 0px;
-    border-top-right-radius: 0px;
+window > stack,
+.launcher-header,
+.header-bar,
+.aronnax-headerbar {
+border-top-left-radius: 0px;
+border-top-right-radius: 0px;
 }
-
+scrolledwindow,
+viewport {
+background-color: transparent;
+border: none;
+}
 window.maximized,
 window.maximized:backdrop,
 window.background.maximized,
@@ -106,15 +115,14 @@ window.fullscreen decoration,
 window.fullscreen decoration:backdrop,
 window.solid-csd decoration,
 window.solid-csd decoration:backdrop {
-    border-radius: 0px;
-    border-top-left-radius: 0px;
-    border-top-right-radius: 0px;
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
-    border: none;
-    box-shadow: none;
+border-radius: 0px;
+border-top-left-radius: 0px;
+border-top-right-radius: 0px;
+border-bottom-left-radius: 0px;
+border-bottom-right-radius: 0px;
+border: none;
+box-shadow: none;
 }
-
 window.maximized .titlebar,
 window.maximized .titlebar:backdrop,
 window.maximized .titlebar:not(headerbar),
@@ -170,121 +178,67 @@ window.fullscreen headerbar.titlebar,
 window.fullscreen headerbar.default-decoration,
 window.solid-csd .titlebar,
 window.solid-csd headerbar {
-    border-radius: 0px;
-    border-top-left-radius: 0px;
-    border-top-right-radius: 0px;
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
-    box-shadow: none;
+border-radius: 0px;
+border-top-left-radius: 0px;
+border-top-right-radius: 0px;
+border-bottom-left-radius: 0px;
+border-bottom-right-radius: 0px;
+box-shadow: none;
 }
-
+.taskbar-panel {
+background-color: #E7ECF2;
+color: #1A202C;
+}
+.menu-surface {
+background-color: #FFFFFF;
+color: #1A202C;
+}
+.accent-btn, .accent-color {
+background-color: #014D4E;
+background-image: none;
+color: #FFFFFF;
+}
 headerbar button.titlebutton,
 headerbar button.titlebutton:not(.appmenu),
 headerbar.default-decoration button.titlebutton,
 headerbar.default-decoration button.titlebutton:not(.appmenu),
 .titlebar button.titlebutton,
 .titlebar button.titlebutton:not(.appmenu),
-.titlebar button.titlebutton:backdrop,
+windowcontrols button {
+background-color: transparent;
+background-image: none;
+color: #334155;
+border-radius: 999px;
+min-width: 26px;
+min-height: 26px;
+margin: 3px 3px;
+padding: 0;
+border: none;
+box-shadow: none;
+outline: none;
+text-shadow: none;
+-gtk-icon-shadow: none;
+-gtk-icon-style: symbolic;
+}
 headerbar button.titlebutton:backdrop,
-windowcontrols button,
+.titlebar button.titlebutton:backdrop,
 windowcontrols button:backdrop {
-    border-radius: 7px;
-    min-width: 26px;
-    min-height: 26px;
-    margin: 3px 3px;
-    padding: 0;
-    border: none;
-    box-shadow: none;
-    outline: none;
-    background-image: none;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
-    -gtk-icon-style: symbolic;
+background-color: transparent;
+color: rgba(51, 65, 85, 0.52);
 }
-
-/* Close button: #014D4E background with white cross */
-headerbar button.titlebutton.close,
-headerbar button.titlebutton.close:not(.appmenu),
-headerbar.default-decoration button.titlebutton.close,
-.titlebar button.titlebutton.close,
-.titlebar button.titlebutton.close:not(.appmenu),
-button.titlebutton.close,
-button.titlebutton.close:backdrop,
-headerbar button.titlebutton.close:backdrop,
-windowcontrols button.close,
-windowcontrols button.close:backdrop {
-    background-color: #014D4E;
-    background-image: none;
-    color: #FFFFFF;
-    border-radius: 7px;
+headerbar button.titlebutton image,
+.titlebar button.titlebutton image,
+windowcontrols button image {
+color: #334155;
+-gtk-icon-shadow: none;
 }
-
-headerbar button.titlebutton.close image,
-.titlebar button.titlebutton.close image,
-button.titlebutton.close image,
-windowcontrols button.close image {
-    color: #FFFFFF;
-    -gtk-icon-shadow: none;
+headerbar button.titlebutton:backdrop image,
+.titlebar button.titlebutton:backdrop image,
+windowcontrols button:backdrop image {
+color: rgba(51, 65, 85, 0.52);
 }
-
-headerbar button.titlebutton.close:hover,
-headerbar button.titlebutton.close:not(.appmenu):hover,
-.titlebar button.titlebutton.close:hover,
-button.titlebutton.close:hover,
-headerbar button.titlebutton.close:backdrop:hover,
-windowcontrols button.close:hover {
-    background-color: #026B6C;
-    background-image: none;
-    color: #FFFFFF;
-}
-
-/* Minimize, Maximize & Dynamic Restore buttons: #424952 background with white icons */
-headerbar button.titlebutton.minimize,
-headerbar button.titlebutton.minimize:not(.appmenu),
-headerbar button.titlebutton.maximize,
-headerbar button.titlebutton.maximize:not(.appmenu),
-headerbar button.titlebutton.restore,
-headerbar button.titlebutton.restore:not(.appmenu),
-headerbar.default-decoration button.titlebutton.minimize,
-headerbar.default-decoration button.titlebutton.maximize,
-.titlebar button.titlebutton.minimize,
-.titlebar button.titlebutton.maximize,
-.titlebar button.titlebutton.restore,
-button.titlebutton.minimize,
-button.titlebutton.maximize,
-button.titlebutton.restore,
-headerbar button.titlebutton.minimize:backdrop,
-headerbar button.titlebutton.maximize:backdrop,
-headerbar button.titlebutton.restore:backdrop,
-window.maximized headerbar button.titlebutton.maximize,
-window.maximized windowcontrols button.maximize,
-windowcontrols button.minimize,
-windowcontrols button.maximize,
-windowcontrols button.restore,
-windowcontrols button.maximize:checked {
-    background-color: #424952;
-    background-image: none;
-    color: #FFFFFF;
-    border-radius: 7px;
-}
-
-headerbar button.titlebutton.minimize image,
-headerbar button.titlebutton.maximize image,
-headerbar button.titlebutton.restore image,
-button.titlebutton.minimize image,
-button.titlebutton.maximize image,
-button.titlebutton.restore image,
-windowcontrols button.minimize image,
-windowcontrols button.maximize image,
-windowcontrols button.restore image {
-    color: #FFFFFF;
-    -gtk-icon-shadow: none;
-}
-
 headerbar button.titlebutton.minimize:hover,
-headerbar button.titlebutton.minimize:not(.appmenu):hover,
 headerbar button.titlebutton.maximize:hover,
-headerbar button.titlebutton.maximize:not(.appmenu):hover,
 headerbar button.titlebutton.restore:hover,
 .titlebar button.titlebutton.minimize:hover,
 .titlebar button.titlebutton.maximize:hover,
@@ -292,21 +246,32 @@ headerbar button.titlebutton.restore:hover,
 button.titlebutton.minimize:hover,
 button.titlebutton.maximize:hover,
 button.titlebutton.restore:hover,
-headerbar button.titlebutton.minimize:backdrop:hover,
-headerbar button.titlebutton.maximize:backdrop:hover,
-window.maximized headerbar button.titlebutton.maximize:hover,
-window.maximized windowcontrols button.maximize:hover,
 windowcontrols button.minimize:hover,
 windowcontrols button.maximize:hover,
 windowcontrols button.restore:hover,
 windowcontrols button.maximize:checked:hover {
-    background-color: #525A65;
-    background-image: none;
-    color: #FFFFFF;
+background-color: rgba(15, 23, 42, 0.08);
+background-image: none;
+color: #334155;
+}
+headerbar button.titlebutton.close:hover,
+headerbar button.titlebutton.close:not(.appmenu):hover,
+.titlebar button.titlebutton.close:hover,
+button.titlebutton.close:hover,
+headerbar button.titlebutton.close:backdrop:hover,
+windowcontrols button.close:hover {
+background-color: #014D4E;
+background-image: none;
+color: #FFFFFF;
+}
+headerbar button.titlebutton.close:hover image,
+.titlebar button.titlebutton.close:hover image,
+button.titlebutton.close:hover image,
+windowcontrols button.close:hover image {
+color: #FFFFFF;
 }
 
-/* Very pale #A3AABE window interiors and controls (#E8EAEF / #DCDFE6) instead of white */
-.view,
+        .view,
 iconview,
 treeview.view,
 textview,
@@ -320,108 +285,114 @@ spinbutton,
 combobox button,
 combobox entry,
 .card,
-frame > border,
-.menu-surface {
-    background-color: #E8EAEF;
-    background-image: none;
-    color: #1A202C;
-    border-color: #8B92A6;
+frame > border {
+background-color: #FFFFFF;
+background-image: none;
+color: #0F172A;
+border-color: #D4DCE6;
 }
-
 .card,
 frame > border {
-    border-radius: 10px;
+border-radius: 10px;
 }
-
 entry,
 spinbutton,
 combobox button,
 combobox entry {
-    border-radius: 8px;
+border-radius: 8px;
 }
-
 progressbar trough,
 progressbar progress {
-    border-radius: 6px;
+border-radius: 6px;
 }
-
 button:not(.titlebutton) {
-    background-color: #DCDFE6;
-    background-image: none;
-    color: #1A202C;
-    border-color: #8B92A6;
-    border-radius: 8px;
-    text-shadow: none;
-    box-shadow: none;
+background-color: #E7ECF2;
+background-image: none;
+color: #1A202C;
+border-color: #D4DCE6;
+border-radius: 8px;
+text-shadow: none;
+box-shadow: none;
 }
 
-notebook {
-    background-color: #A3AABE;
-}
-
+        notebook, notebook.frame { background-color: #F4F6F9; border: none; }
 notebook > header,
 notebook > header:backdrop,
 notebook > header.top,
 notebook > header.top:backdrop {
-    background-color: #DCDFE6;
-    border-color: #8B92A6;
-    border-bottom: 2px solid #8B92A6;
-    padding: 4px 6px 0 6px;
+background-color: #E7ECF2;
+border: none;
+border-bottom: 2px solid #D4DCE6;
+padding: 4px 6px 0 6px;
 }
-
 notebook > header > tabs > tab,
 notebook > header > tabs > tab:backdrop,
 notebook > header.top > tabs > tab,
 notebook > header.top > tabs > tab:backdrop {
-    padding: 8px 18px;
-    font-size: 13px;
-    font-weight: bold;
-    color: #475569;
-    background-color: transparent;
-    background-image: none;
-    border: 1px solid transparent;
-    border-radius: 8px 8px 0 0;
-    margin-right: 4px;
-    box-shadow: none;
-    text-shadow: none;
+padding: 8px 18px;
+font-size: 13px;
+font-weight: bold;
+color: #475569;
+background-color: transparent;
+background-image: none;
+border: 1px solid transparent;
+border-radius: 8px 8px 0 0;
+margin-right: 4px;
+box-shadow: none;
+text-shadow: none;
 }
-
 notebook > header > tabs > tab:hover,
 notebook > header.top > tabs > tab:hover {
-    color: #1A202C;
-    box-shadow: none;
+color: #0F172A;
+box-shadow: none;
 }
-
 notebook > header > tabs > tab:checked,
 notebook > header > tabs > tab:checked:hover,
 notebook > header > tabs > tab:checked:backdrop,
 notebook > header.top > tabs > tab:checked,
 notebook > header.top > tabs > tab:checked:hover,
 notebook > header.top > tabs > tab:checked:backdrop {
-    background-color: #E8EAEF;
-    background-image: none;
-    color: #014D4E;
-    border: 1px solid #8B92A6;
-    border-bottom: 3px solid #014D4E;
-    box-shadow: none;
+color: #014D4E;
+background-color: #FFFFFF;
+background-image: none;
+border: 1px solid #D4DCE6;
+border-bottom: 3px solid #014D4E;
+box-shadow: none;
 }
-
-notebook > header.bottom > tabs > tab:checked,
+notebook > header.bottom > tabs > tab,
 notebook > header.bottom > tabs > tab:hover,
-notebook > header.left > tabs > tab:checked,
+notebook > header.bottom > tabs > tab:backdrop,
+notebook > header.left > tabs > tab,
 notebook > header.left > tabs > tab:hover,
+notebook > header.left > tabs > tab:backdrop,
+notebook > header.right > tabs > tab,
+notebook > header.right > tabs > tab:hover,
+notebook > header.right > tabs > tab:backdrop {
+box-shadow: none;
+}
+notebook > header.bottom > tabs > tab:checked,
+notebook > header.bottom > tabs > tab:checked:backdrop {
+color: #014D4E;
+background-color: #FFFFFF;
+border-top: 3px solid #014D4E;
+box-shadow: none;
+}
+notebook > header.left > tabs > tab:checked,
+notebook > header.left > tabs > tab:checked:backdrop {
+color: #014D4E;
+background-color: #FFFFFF;
+border-right: 3px solid #014D4E;
+box-shadow: none;
+}
 notebook > header.right > tabs > tab:checked,
-notebook > header.right > tabs > tab:hover {
-    box-shadow: none;
+notebook > header.right > tabs > tab:checked:backdrop {
+color: #014D4E;
+background-color: #FFFFFF;
+border-left: 3px solid #014D4E;
+box-shadow: none;
 }
-
-notebook > stack {
-    background-color: #A3AABE;
-    padding: 8px 0;
-}
-
-/* Rollout, dropdown, context & popover menus: black text (#000000) over white (#FFFFFF) in Light theme */
-window.popup,
+notebook > stack { background-color: #F4F6F9; border: none; padding: 8px 0; }
+        window.popup,
 window.background.popup,
 window.csd.popup,
 window.background.csd.popup,
@@ -454,65 +425,57 @@ popover.menu > contents,
 popover > arrow,
 dropdown > popover,
 dropdown > popover > contents {
-    background-color: #FFFFFF;
-    background-image: none;
-    color: #000000;
-    border: 1px solid #8B92A6;
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+background-color: #FFFFFF;
+background-image: none;
+color: #000000;
+border: 1px solid #D4DCE6;
+border-radius: 10px;
+box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
-
 window.popup > decoration,
 window.popup scrolledwindow,
 window.popup viewport,
 combobox window.popup scrolledwindow,
 combobox window.popup viewport,
 popover > arrow {
-    border: none;
-    box-shadow: none;
+border: none;
+box-shadow: none;
 }
-
 menubar,
 menubar:backdrop {
-    background-color: #FFFFFF;
-    background-image: none;
-    color: #000000;
-    border-bottom: 1px solid #CBD5E1;
+background-color: #FFFFFF;
+background-image: none;
+color: #000000;
+border-bottom: 1px solid #CBD5E1;
 }
-
 menubar > menuitem,
 menubar > menuitem:backdrop {
-    background-color: transparent;
-    background-image: none;
-    color: #000000;
+background-color: transparent;
+background-image: none;
+color: #000000;
 }
-
 menubar > menuitem * {
-    color: #000000;
-    text-shadow: none;
+color: #000000;
+text-shadow: none;
 }
-
 menubar > menuitem:hover,
 menubar > menuitem:selected {
-    background-color: #014D4E;
-    background-image: none;
-    color: #FFFFFF;
+background-color: #014D4E;
+background-image: none;
+color: #FFFFFF;
 }
-
 menubar > menuitem:hover *,
 menubar > menuitem:selected * {
-    color: #FFFFFF;
+color: #FFFFFF;
 }
-
 menu > arrow,
 .menu > arrow {
-    background-color: #FFFFFF;
-    background-image: none;
-    color: #000000;
-    border: none;
-    min-height: 16px;
+background-color: #FFFFFF;
+background-image: none;
+color: #000000;
+border: none;
+min-height: 16px;
 }
-
 menu menuitem,
 menu menuitem:backdrop,
 .menu menuitem,
@@ -536,14 +499,13 @@ popover listview,
 popover listview > row,
 dropdown > popover listview,
 dropdown > popover listview > row {
-    background-color: #FFFFFF;
-    background-image: none;
-    color: #000000;
-    border: none;
-    box-shadow: none;
-    text-shadow: none;
+background-color: #FFFFFF;
+background-image: none;
+color: #000000;
+border: none;
+box-shadow: none;
+text-shadow: none;
 }
-
 menu menuitem *,
 menu menuitem label,
 menu menuitem cellview,
@@ -575,11 +537,10 @@ popover list > row *,
 popover list > row label,
 popover listview > row *,
 dropdown > popover listview > row * {
-    color: #000000;
-    text-shadow: none;
-    -gtk-icon-shadow: none;
+color: #000000;
+text-shadow: none;
+-gtk-icon-shadow: none;
 }
-
 menu menuitem:hover,
 menu menuitem:selected,
 menu menuitem:active,
@@ -607,11 +568,10 @@ popover listview > row:hover,
 popover listview > row:selected,
 dropdown > popover listview > row:hover,
 dropdown > popover listview > row:selected {
-    background-color: #014D4E;
-    background-image: none;
-    color: #FFFFFF;
+background-color: #014D4E;
+background-image: none;
+color: #FFFFFF;
 }
-
 menu menuitem:hover *,
 menu menuitem:hover label,
 menu menuitem:hover cellview,
@@ -646,9 +606,8 @@ popover listview > row:hover *,
 popover listview > row:selected *,
 dropdown > popover listview > row:hover *,
 dropdown > popover listview > row:selected * {
-    color: #FFFFFF;
+color: #FFFFFF;
 }
-
 menu menuitem:disabled,
 menu menuitem:disabled *,
 menu menuitem:disabled label,
@@ -661,13 +620,12 @@ popover modelbutton:disabled *,
 popover modelbutton:disabled label,
 popover button:not(.titlebutton):disabled,
 popover button:not(.titlebutton):disabled * {
-    color: #64748B;
+color: #64748B;
 }
-
 menu separator,
 .menu separator,
 popover separator {
-    background-color: #CBD5E1;
-    min-height: 1px;
-    margin: 4px 6px;
+background-color: #CBD5E1;
+min-height: 1px;
+margin: 4px 6px;
 }

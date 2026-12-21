@@ -85,6 +85,10 @@ fn main() -> anyhow::Result<()> {
         println!("  Name:             {}", active.name);
         println!("  ID:               {}", active.id);
         println!("  Surface:          {}", if active.is_glass() { "Glass" } else { "Solid" });
+        println!(
+            "  Active Border:    {}",
+            if active.active_window_border { "On (2px teal)" } else { "Off" }
+        );
         println!("  Preset:           {}", active.is_preset);
         println!("  Windows Color:    {}", active.window_color);
         println!("  Taskbar Color:    {}", active.taskbar_color);
@@ -185,16 +189,30 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
-    // 5b. Toggle Glass surface style while preserving current Light/Dark palette
+    // 5b. Toggle Glass surface style while preserving current Light/Dark palette and border preference
     if let Some(glass_enabled) = cli.glass {
         let active = load_active_theme();
-        let next = BesTheme::for_mode(active.is_dark(), glass_enabled);
+        let next = BesTheme::for_mode(active.is_dark(), glass_enabled)
+            .with_active_window_border(active.active_window_border);
         apply_theme(&next)?;
         println!(
             "✓ Switched theme to '{}' [{}] (Surface: {}).",
             next.name,
             next.id,
             if next.is_glass() { "Glass" } else { "Solid" }
+        );
+        return Ok(());
+    }
+
+    // 5c. Toggle opt-in 2px teal active-window focus border
+    if let Some(border_enabled) = cli.active_border {
+        let mut active = load_active_theme();
+        active.active_window_border = border_enabled;
+        apply_theme(&active)?;
+        println!(
+            "✓ Active-window focus border {} for '{}'.",
+            if border_enabled { "enabled" } else { "disabled" },
+            active.name
         );
         return Ok(());
     }

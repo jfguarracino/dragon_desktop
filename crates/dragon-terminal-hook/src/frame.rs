@@ -1,4 +1,4 @@
-//! Terminal window frame layout, 12px outer silhouette, squircle controls, and corner touchups.
+//! Terminal window frame layout, 12px outer silhouette, ghost controls, and corner touchups.
 
 use crate::draw::{surface_is_ok, with_surface_canvas, Canvas};
 use crate::palette::{control_colors, TermTheme};
@@ -74,7 +74,7 @@ pub fn sort_buttons_lr(btns: &[WestonBtnRect]) -> Vec<WestonBtnRect> {
     out
 }
 
-unsafe fn draw_squircle_control(
+unsafe fn draw_ghost_control(
     c: &Canvas<'_>,
     b: WestonBtnRect,
     kind: usize,
@@ -83,17 +83,19 @@ unsafe fn draw_squircle_control(
 ) {
     let cx = b.x + b.w * 0.5;
     let cy = b.y + b.h * 0.5;
-    let (sw, sh) = (21.0, 20.0);
-    let (bg, fg) = control_colors(kind, hovered, theme.is_dark, theme.accent);
+    let (sw, sh) = (22.0, 20.0);
+    let (bg, bg_alpha, fg) = control_colors(kind, hovered, theme.is_dark, theme.accent);
 
     c.save();
-    c.new_path();
-    c.rounded_rect(cx - sw * 0.5, cy - sh * 0.5, sw, sh, 6.0);
-    c.set_rgba(bg, 1.0);
-    c.fill();
+    if bg_alpha > 0.0 {
+        c.new_path();
+        c.rounded_rect(cx - sw * 0.5, cy - sh * 0.5, sw, sh, 10.0);
+        c.set_rgba(bg, bg_alpha);
+        c.fill();
+    }
 
     c.set_rgba(fg, 1.0);
-    c.set_line_width(1.7);
+    c.set_line_width(1.6);
     c.set_round_caps();
     c.new_path();
     if kind == 2 {
@@ -238,7 +240,7 @@ pub(crate) unsafe fn draw_besos_terminal_frame(st: &mut HookState, slot_idx: usi
                 1
             };
             let hovered = b.fill_gray > 0.92 || b.fill_gray < 0.80;
-            draw_squircle_control(c, *b, kind, hovered, &theme);
+            draw_ghost_control(c, *b, kind, hovered, &theme);
         }
 
         c.restore();

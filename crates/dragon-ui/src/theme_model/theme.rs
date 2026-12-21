@@ -1,10 +1,5 @@
-//! ==============================================================================
-//! BesOS Desktop Theme Specification & Palettes (`theme.rs`)
-//! ==============================================================================
-//!
-//! Encapsulates the declarative theme specification, contrast assessment,
-//! preset definitions, and safe input slugification.
-//! ==============================================================================
+//! Declarative Dragon Desktop theme specification, contrast assessment,
+//! canonical tonal palettes, and safe input slugification.
 
 use serde::{Deserialize, Serialize};
 use crate::color::ColorRgb;
@@ -13,25 +8,25 @@ use crate::theme_model::component::ComponentType;
 /// Declarative desktop theme specification serialized to TOML.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BesTheme {
-    /// User-visible display name (e.g., "BesOS Dark", "Custom Studio Theme")
+    /// User-visible display name (e.g., "Solid Light", "Solid Dark", "Glass Light", "Glass Dark")
     pub name: String,
     /// Filesystem-safe identifier used for directory and configuration naming
     pub id: String,
     /// Flag indicating whether this is an immutable built-in system preset
     #[serde(default)]
     pub is_preset: bool,
-    /// Primary window canvas and titlebar background color (#RRGGBB)
+    /// Primary window canvas and unified borderless titlebar background color (#RRGGBB)
     pub window_color: String,
-    /// Taskbar dock background color (#RRGGBB)
+    /// Recessed chrome and panel surface background color (#RRGGBB)
     pub taskbar_color: String,
-    /// Start menu canvas background color (#RRGGBB)
+    /// Elevated card, popup, and menu surface color (#RRGGBB)
     pub menu_color: String,
     /// Terminal background color (#RRGGBB)
     pub terminal_color: String,
     /// Terminal opacity factor: strictly 1.00 (100% solid opaque)
     #[serde(default = "default_terminal_opacity")]
     pub terminal_opacity: f64,
-    /// Window frame outline border color (#RRGGBB)
+    /// Window frame hairline outline border color (#RRGGBB)
     #[serde(default = "default_window_border")]
     pub window_border: String,
     /// Taskbar running-app accent indicator color (#RRGGBB)
@@ -49,13 +44,16 @@ pub struct BesTheme {
     /// Enables translucent frosted-glass window, card, and panel surfaces (`glass-light` / `glass-dark`)
     #[serde(default)]
     pub glass: bool,
+    /// Opt-in 2px teal active-window focus border (disabled by default; quiet 1px hairline when off)
+    #[serde(default)]
+    pub active_window_border: bool,
 }
 
 fn default_terminal_opacity() -> f64 {
     1.00
 }
 fn default_window_border() -> String {
-    "#525A65".to_string()
+    "#343D4B".to_string()
 }
 fn default_taskbar_accent() -> String {
     "#00A896".to_string()
@@ -143,11 +141,17 @@ impl BesTheme {
         }
     }
 
-    /// Returns the four canonical official BesOS desktop themes:
-    /// 1. `solid-light` (default): Solid periwinkle-slate light palette with deep pine-teal accent.
-    /// 2. `solid-dark`: Solid dark slate palette with luminous pine-teal accent.
-    /// 3. `glass-light`: Translucent frosted light glass surfaces with crisp white specular highlights.
-    /// 4. `glass-dark`: Translucent smoky obsidian-slate dark glass surfaces with mint-teal accents.
+    /// Returns a copy of this theme with the opt-in 2px active-window focus border toggled.
+    pub fn with_active_window_border(mut self, enabled: bool) -> Self {
+        self.active_window_border = enabled;
+        self
+    }
+
+    /// Returns the four canonical Dragon Desktop themes:
+    /// 1. `solid-light` (default): Alabaster mist `#F4F6F9` base, `#FFFFFF` cards, `#E7ECF2` chrome, Pine Teal `#014D4E`.
+    /// 2. `solid-dark`: Deep ink-slate `#1A1F26` base, `#222832` cards, `#2B3340` controls, Mint Teal `#00A896`.
+    /// 3. `glass-light`: High-legibility translucent frosted alabaster surfaces with Pine Teal `#014D4E`.
+    /// 4. `glass-dark`: High-legibility translucent frosted ink-slate surfaces with Mint Teal `#00A896`.
     pub fn built_in_presets() -> Vec<BesTheme> {
         vec![
             Self::solid_light(),
@@ -157,83 +161,87 @@ impl BesTheme {
         ]
     }
 
-    /// Canonical default BesOS Solid Light preset (`solid-light`).
+    /// Canonical default Dragon Solid Light preset (`solid-light` / `dragon-light`).
     pub fn solid_light() -> Self {
         BesTheme {
             name: "Solid Light".to_string(),
             id: "solid-light".to_string(),
             is_preset: true,
-            window_color: "#A3AABE".to_string(),
-            taskbar_color: "#B4BACB".to_string(),
-            menu_color: "#E8EAEF".to_string(),
-            terminal_color: "#424952".to_string(),
+            window_color: "#F4F6F9".to_string(),
+            taskbar_color: "#E7ECF2".to_string(),
+            menu_color: "#FFFFFF".to_string(),
+            terminal_color: "#1A1F26".to_string(),
             terminal_opacity: 1.00,
-            window_border: "#8B92A6".to_string(),
+            window_border: "#D4DCE6".to_string(),
             taskbar_accent: "#014D4E".to_string(),
             menu_accent: "#014D4E".to_string(),
             terminal_prompt: "#00A896".to_string(),
             wallpaper: None,
             glass: false,
+            active_window_border: false,
         }
     }
 
-    /// Canonical BesOS Solid Dark preset (`solid-dark`).
+    /// Canonical Dragon Solid Dark preset (`solid-dark` / `dragon-dark`).
     pub fn solid_dark() -> Self {
         BesTheme {
             name: "Solid Dark".to_string(),
             id: "solid-dark".to_string(),
             is_preset: true,
-            window_color: "#424952".to_string(),
-            taskbar_color: "#363C44".to_string(),
-            menu_color: "#2C323A".to_string(),
-            terminal_color: "#1E242B".to_string(),
+            window_color: "#1A1F26".to_string(),
+            taskbar_color: "#222832".to_string(),
+            menu_color: "#2B3340".to_string(),
+            terminal_color: "#14181E".to_string(),
             terminal_opacity: 1.00,
-            window_border: "#525A65".to_string(),
+            window_border: "#343D4B".to_string(),
             taskbar_accent: "#00A896".to_string(),
             menu_accent: "#00A896".to_string(),
             terminal_prompt: "#00A896".to_string(),
             wallpaper: None,
             glass: false,
+            active_window_border: false,
         }
     }
 
-    /// Canonical BesOS Glass Light preset (`glass-light`).
+    /// Canonical Dragon Glass Light preset (`glass-light` / `dragon-glass-light`).
     pub fn glass_light() -> Self {
         BesTheme {
             name: "Glass Light".to_string(),
             id: "glass-light".to_string(),
             is_preset: true,
-            window_color: "#A3AABE".to_string(),
-            taskbar_color: "#B4BACB".to_string(),
-            menu_color: "#E8EAEF".to_string(),
-            terminal_color: "#424952".to_string(),
+            window_color: "#F4F6F9".to_string(),
+            taskbar_color: "#E7ECF2".to_string(),
+            menu_color: "#FFFFFF".to_string(),
+            terminal_color: "#1A1F26".to_string(),
             terminal_opacity: 1.00,
-            window_border: "#8B92A6".to_string(),
+            window_border: "#D4DCE6".to_string(),
             taskbar_accent: "#014D4E".to_string(),
             menu_accent: "#014D4E".to_string(),
             terminal_prompt: "#00A896".to_string(),
             wallpaper: None,
             glass: true,
+            active_window_border: false,
         }
     }
 
-    /// Canonical BesOS Glass Dark preset (`glass-dark`).
+    /// Canonical Dragon Glass Dark preset (`glass-dark` / `dragon-glass-dark`).
     pub fn glass_dark() -> Self {
         BesTheme {
             name: "Glass Dark".to_string(),
             id: "glass-dark".to_string(),
             is_preset: true,
-            window_color: "#424952".to_string(),
-            taskbar_color: "#363C44".to_string(),
-            menu_color: "#2C323A".to_string(),
-            terminal_color: "#1E242B".to_string(),
+            window_color: "#1A1F26".to_string(),
+            taskbar_color: "#222832".to_string(),
+            menu_color: "#2B3340".to_string(),
+            terminal_color: "#14181E".to_string(),
             terminal_opacity: 1.00,
-            window_border: "#525A65".to_string(),
+            window_border: "#343D4B".to_string(),
             taskbar_accent: "#00A896".to_string(),
             menu_accent: "#00A896".to_string(),
             terminal_prompt: "#00A896".to_string(),
             wallpaper: None,
             glass: true,
+            active_window_border: false,
         }
     }
 
@@ -248,21 +256,38 @@ impl BesTheme {
     }
 
     /// Resolves a theme preset by canonical ID (`solid-light`, `solid-dark`, `glass-light`,
-    /// `glass-dark`), display name, or legacy alias (`besos-light`, `besos-dark`, `light`, `dark`).
+    /// `glass-dark`), Dragon alias (`dragon-light`, `dragon-dark`, `dragon-glass-light`,
+    /// `dragon-glass-dark`), display name, or legacy BesOS alias.
     pub fn resolve_preset(query: &str) -> Option<Self> {
         match query.trim().to_ascii_lowercase().as_str() {
-            "solid-light" | "solid light" | "besos-light" | "besos light" | "besos solid light" | "light" => {
-                Some(Self::solid_light())
-            }
-            "solid-dark" | "solid dark" | "besos-dark" | "besos dark" | "besos solid dark" | "dark" => {
-                Some(Self::solid_dark())
-            }
-            "glass-light" | "glass light" | "besos-glass-light" | "besos glass light" => {
-                Some(Self::glass_light())
-            }
-            "glass-dark" | "glass dark" | "besos-glass-dark" | "besos glass dark" => {
-                Some(Self::glass_dark())
-            }
+            "solid-light"
+            | "solid light"
+            | "dragon-light"
+            | "dragon light"
+            | "besos-light"
+            | "besos light"
+            | "besos solid light"
+            | "light" => Some(Self::solid_light()),
+            "solid-dark"
+            | "solid dark"
+            | "dragon-dark"
+            | "dragon dark"
+            | "besos-dark"
+            | "besos dark"
+            | "besos solid dark"
+            | "dark" => Some(Self::solid_dark()),
+            "glass-light"
+            | "glass light"
+            | "dragon-glass-light"
+            | "dragon glass light"
+            | "besos-glass-light"
+            | "besos glass light" => Some(Self::glass_light()),
+            "glass-dark"
+            | "glass dark"
+            | "dragon-glass-dark"
+            | "dragon glass dark"
+            | "besos-glass-dark"
+            | "besos glass dark" => Some(Self::glass_dark()),
             _ => None,
         }
     }

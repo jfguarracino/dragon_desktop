@@ -40,8 +40,8 @@ pub fn build_power_css(theme: &BesTheme) -> String {
     } else {
         (
             theme.window_color.as_str(),
-            if is_dark { theme.taskbar_color.as_str() } else { "#E8EAEF" },
-            if is_dark { theme.menu_color.as_str() } else { "#DCDFE6" },
+            if is_dark { theme.taskbar_color.as_str() } else { theme.menu_color.as_str() },
+            if is_dark { theme.menu_color.as_str() } else { theme.taskbar_color.as_str() },
             theme.window_border.as_str(),
         )
     };
@@ -57,13 +57,13 @@ pub fn build_power_css(theme: &BesTheme) -> String {
         "#0F172A"
     };
     let accent = &theme.taskbar_accent;
-    let muted = if is_dark { "#CBD5E1" } else { "#334155" };
+    let muted = if is_dark { "#94A3B8" } else { "#475569" };
     let hover_bg = if is_dark {
-        if is_glass { "rgba(72, 84, 100, 0.80)" } else { "#4B5563" }
+        if is_glass { "rgba(72, 84, 100, 0.80)" } else { "#343E4E" }
     } else if is_glass {
-        "rgba(255, 255, 255, 0.84)"
+        "rgba(255, 255, 255, 0.88)"
     } else {
-        "#CFD4DF"
+        "#DCE3EC"
     };
 
     format!(

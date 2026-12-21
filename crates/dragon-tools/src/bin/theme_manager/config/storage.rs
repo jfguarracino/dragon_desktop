@@ -52,13 +52,7 @@ fn format_terminal_toml(header_comment: &str, theme: &BesTheme) -> String {
 }
 
 pub fn get_config_dir() -> PathBuf {
-    if let Ok(path) = std::env::var("BESOS_CONFIG_DIR") {
-        PathBuf::from(path)
-    } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home).join(".config").join("besos")
-    } else {
-        PathBuf::from("/etc/besos")
-    }
+    dragon_common::paths::user_config_dir().unwrap_or_else(|| PathBuf::from("/etc/dragon"))
 }
 
 pub fn get_themes_dir() -> PathBuf {
@@ -77,24 +71,9 @@ pub fn get_background_config_path() -> PathBuf {
     get_config_dir().join("background.toml")
 }
 
-/// Determines if execution is within an active BesOS session or explicit deploy override.
+/// Determines if execution is within an active Dragon/BesOS session or explicit deploy override.
 pub fn is_besos_environment() -> bool {
-    if std::env::var("BESOS_DEPLOY_HOST")
-        .map(|v| v == "1" || v == "true")
-        .unwrap_or(false)
-    {
-        return true;
-    }
-    let desktop = std::env::var("XDG_CURRENT_DESKTOP")
-        .unwrap_or_default()
-        .to_uppercase();
-    if desktop.contains("BESOS") {
-        return true;
-    }
-    let session = std::env::var("DESKTOP_SESSION")
-        .unwrap_or_default()
-        .to_lowercase();
-    session.contains("besos")
+    dragon_common::paths::is_dragon_session_active()
 }
 
 /// Loads all available themes (official presets plus user custom themes).

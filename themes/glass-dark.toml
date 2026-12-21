@@ -1,6 +1,4 @@
-# ==============================================================================
-# BesOS Official Glass Dark Theme Specification
-# ==============================================================================
+# Dragon Official Glass Dark Theme Specification
 [theme]
 name = "Glass Dark"
 id = "glass-dark"
@@ -8,50 +6,55 @@ type = "dark"
 style = "flat"
 surface = "glass"
 glass = true
+active_window_border = false
 
 [colors]
 accent = "#00A896"
-background = "#424952"
-surface = "#363C44"
-surface_hover = "#4B535D"
-border = "#525A65"
-text = "#FFFFFF"
+background = "#1A1F26"
+surface = "#222832"
+card = "#222832"
+control = "#2B3340"
+surface_hover = "#343E4E"
+border = "#343D4B"
+text = "#F8FAFC"
 text_muted = "#CBD5E1"
-focus = "#026B6C"
+focus = "#00A896"
 
 [window]
 corner_radius = 12
 border_width = 1
-border = "#525A65"
+border = "#343D4B"
 shadow = true
 flat = true
-opacity = 0.72
+opacity = 0.90
 
 [window.controls]
 placement = "right"
 order = ["minimize", "maximize", "close"]
-shape = "squircle"
-corner_radius = 7
+shape = "ghost"
+corner_radius = 999
 dynamic_maximize_restore = true
 
 [window.controls.close]
-background = "#00A896"
-foreground = "#000000"
+background = "transparent"
+hover_background = "#00A896"
+foreground = "#CBD5E1"
+hover_foreground = "#000000"
 symbol = "cross"
 
 [window.controls.minimize]
-background = "#A3AABE"
-foreground = "#000000"
+background = "transparent"
+foreground = "#CBD5E1"
 symbol = "minus"
 
 [window.controls.maximize]
-background = "#A3AABE"
-foreground = "#000000"
+background = "transparent"
+foreground = "#CBD5E1"
 symbol = "square"
 
 [window.controls.restore]
-background = "#A3AABE"
-foreground = "#000000"
+background = "transparent"
+foreground = "#CBD5E1"
 symbol = "overlapping-squares"
 
 [button]
@@ -66,9 +69,9 @@ flat = true
 
 [panel]
 position = "bottom"
-size = 48
-opacity = 0.68
-corner_radius = 8
+size = 42
+opacity = 0.78
+corner_radius = 14
 flat = true
 
 [typography]

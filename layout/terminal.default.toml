@@ -1,14 +1,8 @@
-# ==============================================================================
-# BesOS Terminal Default Appearance Configuration
-# ==============================================================================
-# Default background color: #424952 (Red: 66, Green: 73, Blue: 82)
-# Default opacity / alpha:  100% (1.00) - Strictly opaque flat appearance
-# ==============================================================================
-
+# Dragon Terminal Default Appearance Configuration (100% Opaque Deep Ink-Slate)
 [terminal]
-background = "#424952"
-red = 66
-green = 73
-blue = 82
+background = "#1A1F26"
+red = 26
+green = 31
+blue = 38
 alpha = 100
 opacity = 1.00

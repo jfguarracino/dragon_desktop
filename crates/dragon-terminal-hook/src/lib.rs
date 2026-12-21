@@ -1,8 +1,8 @@
-//! Pure-Rust BesOS Terminal Aesthetics & Frame Decorator (`libbesos-terminal-theme.so`).
+//! Pure-Rust Dragon Terminal Aesthetics & Frame Decorator (`libdragon_terminal_hook.so`).
 //!
 //! Runtime `LD_PRELOAD` Cairo/Pango interceptor for `weston-terminal`, enforcing
-//! active BesOS theme colors, 100% solid opaque terminal interior, continuous `12px`
-//! rounded outer silhouette, header/body continuity, and agreed squircle controls.
+//! active Dragon theme colors, 100% solid opaque terminal interior, continuous `12px`
+//! rounded outer silhouette, unified headerbar, and minimalist ghost window controls.
 
 mod cairo_hooks;
 mod draw;

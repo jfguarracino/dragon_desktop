@@ -1,13 +1,14 @@
-//! Top-level unified BesOS GTK3/GTK4 window, headerbar, corner-flattening,
-//! and squircle window-control stylesheet generator.
+//! Unified Dragon GTK3/GTK4 stylesheet generator: tonal surfaces, unified borderless
+//! headerbars, minimalist ghost window controls with BesOS-teal Close hover, opt-in
+//! 2px active-window focus border, and zero-corner maximized flattening.
 
 use crate::theme_model::{BesTheme, ComponentType};
 
 use super::menu_css::generate_rollout_menu_css;
 use super::widgets_css::{generate_notebook_tabs_css, generate_surface_css};
 
-/// Generates unified BesOS GTK3/GTK4 CSS enforcing active theme colors, continuous
-/// 12px outer window corners across headerbar and body, and agreed squircle controls.
+/// Generates unified Dragon GTK3/GTK4 CSS enforcing active tonal surfaces, continuous
+/// 12px outer corners, borderless headerbars, ghost window controls, and optional focus border.
 pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
     let is_dark = theme.is_dark();
     let is_glass = theme.is_glass();
@@ -39,6 +40,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         .get_component_color(ComponentType::Accent)
         .contrasting_text_hex();
 
+    // Glass windows use high-legibility 0.90 opacity + crisp 1px specular border (Suggestion #8).
     let (
         deco_bg,
         deco_border,
@@ -46,77 +48,97 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         win_bg,
         win_bg_img,
         win_shadow,
+        header_bg,
+        header_bg_img,
+        header_shadow,
         task_bg,
-        task_bg_img,
-        task_border,
-        task_shadow,
         menu_bg,
         border,
     ) = if is_glass {
         if is_dark {
             (
                 "transparent",
-                "rgba(255, 255, 255, 0.24)",
-                "0 4px 16px rgba(0, 0, 0, 0.40)",
-                "rgba(32, 39, 49, 0.68)",
-                "linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(66, 73, 82, 0.14) 48%, rgba(16, 20, 26, 0.34) 100%)",
-                "none",
-                "rgba(24, 30, 38, 0.76)",
-                "linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(24, 30, 38, 0.06) 100%)",
                 "rgba(255, 255, 255, 0.16)",
-                "inset 0 1px 0 rgba(255, 255, 255, 0.24)",
-                "rgba(44, 52, 64, 0.62)",
-                "rgba(255, 255, 255, 0.18)",
+                "0 8px 28px rgba(0, 0, 0, 0.45)",
+                "rgba(26, 31, 38, 0.90)",
+                "linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, rgba(26, 31, 38, 0.04) 55%, rgba(12, 16, 22, 0.18) 100%)",
+                "inset 0 1px 0 rgba(255, 255, 255, 0.14)",
+                "rgba(26, 31, 38, 0.90)",
+                "linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(26, 31, 38, 0.0) 100%)",
+                "inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+                "rgba(34, 40, 50, 0.88)",
+                "rgba(43, 51, 64, 0.86)",
+                "rgba(255, 255, 255, 0.14)",
             )
         } else {
             (
                 "transparent",
-                "rgba(255, 255, 255, 0.68)",
-                "0 4px 16px rgba(15, 23, 42, 0.26)",
-                "rgba(214, 224, 238, 0.68)",
-                "linear-gradient(155deg, rgba(255, 255, 255, 0.46) 0%, rgba(200, 212, 230, 0.16) 48%, rgba(163, 170, 190, 0.28) 100%)",
-                "none",
-                "rgba(232, 238, 248, 0.76)",
-                "linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(206, 214, 228, 0.14) 100%)",
-                "rgba(255, 255, 255, 0.54)",
-                "inset 0 1px 0 rgba(255, 255, 255, 0.84)",
-                "rgba(246, 249, 254, 0.66)",
-                "rgba(100, 116, 139, 0.36)",
+                "rgba(255, 255, 255, 0.72)",
+                "0 8px 24px rgba(15, 23, 42, 0.16)",
+                "rgba(244, 246, 249, 0.90)",
+                "linear-gradient(160deg, rgba(255, 255, 255, 0.42) 0%, rgba(244, 246, 249, 0.12) 55%, rgba(231, 236, 242, 0.22) 100%)",
+                "inset 0 1px 0 rgba(255, 255, 255, 0.82)",
+                "rgba(244, 246, 249, 0.90)",
+                "linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(244, 246, 249, 0.0) 100%)",
+                "inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+                "rgba(231, 236, 242, 0.88)",
+                "rgba(255, 255, 255, 0.88)",
+                "rgba(148, 163, 184, 0.34)",
             )
         }
     } else {
         (
             theme.window_color.as_str(),
             theme.window_border.as_str(),
-            "0 4px 16px rgba(0, 0, 0, 0.28)",
+            if is_dark {
+                "0 8px 26px rgba(0, 0, 0, 0.42)"
+            } else {
+                "0 6px 20px rgba(15, 23, 42, 0.12)"
+            },
+            theme.window_color.as_str(),
+            "none",
+            "none",
             theme.window_color.as_str(),
             "none",
             "none",
             theme.taskbar_color.as_str(),
-            "none",
-            theme.window_border.as_str(),
-            "none",
             theme.menu_color.as_str(),
             theme.window_border.as_str(),
         )
     };
 
-    let (close_bg, close_hover, close_fg, ctrl_bg, ctrl_hover, ctrl_fg) = if is_dark {
-        ("#00A896", "#2DD4BF", "#000000", "#A3AABE", "#B4BACB", "#000000")
+    // Opt-in 2px teal active-window border (default OFF -> quiet 1px hairline).
+    let active_deco_border = if theme.active_window_border {
+        format!("2px solid {accent}")
     } else {
-        ("#014D4E", "#026B6C", "#FFFFFF", "#424952", "#525A65", "#FFFFFF")
+        format!("1px solid {deco_border}")
+    };
+
+    // Minimalist ghost glyphs with soft hover pills; Close hover uses BesOS teals (Decision A3).
+    let (ctrl_fg, ctrl_backdrop_fg, ctrl_hover_bg, close_hover_bg, close_hover_fg) = if is_dark {
+        (
+            "#CBD5E1",
+            "rgba(203, 213, 225, 0.55)",
+            "rgba(255, 255, 255, 0.11)",
+            "#00A896",
+            "#000000",
+        )
+    } else {
+        (
+            "#334155",
+            "rgba(51, 65, 85, 0.52)",
+            "rgba(15, 23, 42, 0.08)",
+            "#014D4E",
+            "#FFFFFF",
+        )
     };
 
     let active_tab_bg = if is_glass {
         if is_dark {
-            "rgba(50, 58, 70, 0.78)"
+            "rgba(43, 51, 64, 0.86)"
         } else {
-            "rgba(250, 252, 255, 0.80)"
+            "rgba(255, 255, 255, 0.90)"
         }
-    } else if is_dark {
-        theme.taskbar_color.as_str()
-    } else if theme.menu_color.eq_ignore_ascii_case("#FFFFFF") {
-        "#E8EAEF"
     } else {
         theme.menu_color.as_str()
     };
@@ -136,8 +158,14 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
     let name = &theme.name;
 
     format!(
-        "/* BesOS Unified Active Theme GTK Stylesheet: {name} */\n\
-        decoration,\n\
+        "/* Dragon Unified Active Theme GTK Stylesheet: {name} */\n\
+        decoration {{\n\
+            border-radius: 12px;\n\
+            border: {active_deco_border};\n\
+            background-color: {deco_bg};\n\
+            background-image: none;\n\
+            box-shadow: {deco_shadow};\n\
+        }}\n\
         decoration:backdrop {{\n\
             border-radius: 12px;\n\
             border: 1px solid {deco_border};\n\
@@ -176,25 +204,23 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         window headerbar:only-child,\n\
         window separator:first-child + headerbar,\n\
         .titlebar:not(headerbar) {{\n\
-            background-color: {task_bg};\n\
-            background-image: {task_bg_img};\n\
-            color: {task_fg};\n\
-            border-top: none;\n\
-            border-left: none;\n\
-            border-right: none;\n\
-            border-bottom: 1px solid {task_border};\n\
+            background-color: {header_bg};\n\
+            background-image: {header_bg_img};\n\
+            color: {win_fg};\n\
+            border: none;\n\
+            border-bottom: none;\n\
             border-top-left-radius: 12px;\n\
             border-top-right-radius: 12px;\n\
             border-bottom-left-radius: 0px;\n\
             border-bottom-right-radius: 0px;\n\
-            box-shadow: {task_shadow};\n\
+            box-shadow: {header_shadow};\n\
             margin: 0;\n\
         }}\n\
         headerbar label,\n\
         headerbar .title,\n\
         .titlebar label,\n\
         .titlebar .title {{\n\
-            color: {task_fg};\n\
+            color: {win_fg};\n\
             text-shadow: none;\n\
         }}\n\
         window > box,\n\
@@ -338,11 +364,11 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         headerbar.default-decoration button.titlebutton:not(.appmenu),\n\
         .titlebar button.titlebutton,\n\
         .titlebar button.titlebutton:not(.appmenu),\n\
-        .titlebar button.titlebutton:backdrop,\n\
-        headerbar button.titlebutton:backdrop,\n\
-        windowcontrols button,\n\
-        windowcontrols button:backdrop {{\n\
-            border-radius: 7px;\n\
+        windowcontrols button {{\n\
+            background-color: transparent;\n\
+            background-image: none;\n\
+            color: {ctrl_fg};\n\
+            border-radius: 999px;\n\
             min-width: 26px;\n\
             min-height: 26px;\n\
             margin: 3px 3px;\n\
@@ -350,86 +376,29 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             border: none;\n\
             box-shadow: none;\n\
             outline: none;\n\
-            background-image: none;\n\
             text-shadow: none;\n\
             -gtk-icon-shadow: none;\n\
             -gtk-icon-style: symbolic;\n\
         }}\n\
-        headerbar button.titlebutton.close,\n\
-        headerbar button.titlebutton.close:not(.appmenu),\n\
-        headerbar.default-decoration button.titlebutton.close,\n\
-        .titlebar button.titlebutton.close,\n\
-        .titlebar button.titlebutton.close:not(.appmenu),\n\
-        button.titlebutton.close,\n\
-        button.titlebutton.close:backdrop,\n\
-        headerbar button.titlebutton.close:backdrop,\n\
-        windowcontrols button.close,\n\
-        windowcontrols button.close:backdrop {{\n\
-            background-color: {close_bg};\n\
-            background-image: none;\n\
-            color: {close_fg};\n\
-            border-radius: 7px;\n\
+        headerbar button.titlebutton:backdrop,\n\
+        .titlebar button.titlebutton:backdrop,\n\
+        windowcontrols button:backdrop {{\n\
+            background-color: transparent;\n\
+            color: {ctrl_backdrop_fg};\n\
         }}\n\
-        headerbar button.titlebutton.close image,\n\
-        .titlebar button.titlebutton.close image,\n\
-        button.titlebutton.close image,\n\
-        windowcontrols button.close image {{\n\
-            color: {close_fg};\n\
-            -gtk-icon-shadow: none;\n\
-        }}\n\
-        headerbar button.titlebutton.close:hover,\n\
-        headerbar button.titlebutton.close:not(.appmenu):hover,\n\
-        .titlebar button.titlebutton.close:hover,\n\
-        button.titlebutton.close:hover,\n\
-        headerbar button.titlebutton.close:backdrop:hover,\n\
-        windowcontrols button.close:hover {{\n\
-            background-color: {close_hover};\n\
-            background-image: none;\n\
-            color: {close_fg};\n\
-        }}\n\
-        headerbar button.titlebutton.minimize,\n\
-        headerbar button.titlebutton.minimize:not(.appmenu),\n\
-        headerbar button.titlebutton.maximize,\n\
-        headerbar button.titlebutton.maximize:not(.appmenu),\n\
-        headerbar button.titlebutton.restore,\n\
-        headerbar button.titlebutton.restore:not(.appmenu),\n\
-        headerbar.default-decoration button.titlebutton.minimize,\n\
-        headerbar.default-decoration button.titlebutton.maximize,\n\
-        .titlebar button.titlebutton.minimize,\n\
-        .titlebar button.titlebutton.maximize,\n\
-        .titlebar button.titlebutton.restore,\n\
-        button.titlebutton.minimize,\n\
-        button.titlebutton.maximize,\n\
-        button.titlebutton.restore,\n\
-        headerbar button.titlebutton.minimize:backdrop,\n\
-        headerbar button.titlebutton.maximize:backdrop,\n\
-        headerbar button.titlebutton.restore:backdrop,\n\
-        window.maximized headerbar button.titlebutton.maximize,\n\
-        windowcontrols button.minimize,\n\
-        windowcontrols button.maximize,\n\
-        windowcontrols button.restore,\n\
-        windowcontrols button.maximize:checked {{\n\
-            background-color: {ctrl_bg};\n\
-            background-image: none;\n\
-            color: {ctrl_fg};\n\
-            border-radius: 7px;\n\
-        }}\n\
-        headerbar button.titlebutton.minimize image,\n\
-        headerbar button.titlebutton.maximize image,\n\
-        headerbar button.titlebutton.restore image,\n\
-        button.titlebutton.minimize image,\n\
-        button.titlebutton.maximize image,\n\
-        button.titlebutton.restore image,\n\
-        windowcontrols button.minimize image,\n\
-        windowcontrols button.maximize image,\n\
-        windowcontrols button.restore image {{\n\
+        headerbar button.titlebutton image,\n\
+        .titlebar button.titlebutton image,\n\
+        windowcontrols button image {{\n\
             color: {ctrl_fg};\n\
             -gtk-icon-shadow: none;\n\
+        }}\n\
+        headerbar button.titlebutton:backdrop image,\n\
+        .titlebar button.titlebutton:backdrop image,\n\
+        windowcontrols button:backdrop image {{\n\
+            color: {ctrl_backdrop_fg};\n\
         }}\n\
         headerbar button.titlebutton.minimize:hover,\n\
-        headerbar button.titlebutton.minimize:not(.appmenu):hover,\n\
         headerbar button.titlebutton.maximize:hover,\n\
-        headerbar button.titlebutton.maximize:not(.appmenu):hover,\n\
         headerbar button.titlebutton.restore:hover,\n\
         .titlebar button.titlebutton.minimize:hover,\n\
         .titlebar button.titlebutton.maximize:hover,\n\
@@ -437,16 +406,29 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         button.titlebutton.minimize:hover,\n\
         button.titlebutton.maximize:hover,\n\
         button.titlebutton.restore:hover,\n\
-        headerbar button.titlebutton.minimize:backdrop:hover,\n\
-        headerbar button.titlebutton.maximize:backdrop:hover,\n\
-        window.maximized headerbar button.titlebutton.maximize:hover,\n\
         windowcontrols button.minimize:hover,\n\
         windowcontrols button.maximize:hover,\n\
         windowcontrols button.restore:hover,\n\
         windowcontrols button.maximize:checked:hover {{\n\
-            background-color: {ctrl_hover};\n\
+            background-color: {ctrl_hover_bg};\n\
             background-image: none;\n\
             color: {ctrl_fg};\n\
+        }}\n\
+        headerbar button.titlebutton.close:hover,\n\
+        headerbar button.titlebutton.close:not(.appmenu):hover,\n\
+        .titlebar button.titlebutton.close:hover,\n\
+        button.titlebutton.close:hover,\n\
+        headerbar button.titlebutton.close:backdrop:hover,\n\
+        windowcontrols button.close:hover {{\n\
+            background-color: {close_hover_bg};\n\
+            background-image: none;\n\
+            color: {close_hover_fg};\n\
+        }}\n\
+        headerbar button.titlebutton.close:hover image,\n\
+        .titlebar button.titlebutton.close:hover image,\n\
+        button.titlebutton.close:hover image,\n\
+        windowcontrols button.close:hover image {{\n\
+            color: {close_hover_fg};\n\
         }}\n{surface_css}{notebook_css}{rollout_menu_css}"
     )
 }

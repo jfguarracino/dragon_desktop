@@ -13,5 +13,7 @@ mod model;
 mod window;
 
 #[cfg(test)]
+pub(crate) use css::build_appearance_css;
+#[cfg(test)]
 pub use model::*;
 pub use window::run_appearance_gui;

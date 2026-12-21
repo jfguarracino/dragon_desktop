@@ -8,21 +8,34 @@ use crate::theme_model::BesTheme;
 use super::*;
 
 #[test]
-fn test_generate_besos_gtk_css_enforces_squircle_controls_and_continuous_corners() {
+fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_opt_in_border() {
     let dark = BesTheme::dark();
     let css_dark = generate_besos_gtk_css(&dark);
-    assert!(css_dark.contains("border-radius: 7px;"));
+    assert!(css_dark.contains("background-color: #1A1F26;"));
+    assert!(css_dark.contains("border-bottom: none;"));
+    assert!(css_dark.contains("border-radius: 999px;"));
     assert!(css_dark.contains("border-radius: 10px;"));
     assert!(css_dark.contains("border-radius: 8px;"));
     assert!(css_dark.contains("border-radius: 8px 8px 0 0;"));
     assert!(css_dark.contains("border-radius: 6px;"));
     assert!(css_dark.contains("background-color: #00A896;"));
-    assert!(css_dark.contains("background-color: #A3AABE;"));
     assert!(css_dark.contains("border-top-left-radius: 12px;"));
     assert!(css_dark.contains("border-bottom-left-radius: 0px;"));
     assert!(css_dark.contains("notebook > header.top > tabs > tab:checked"));
     assert!(css_dark.contains("border-bottom: 3px solid #00A896;"));
+    assert!(css_dark.contains("border: 1px solid #343D4B;"));
+    assert!(!css_dark.contains("border: 2px solid #00A896;"), "Active border defaults off");
+    assert!(!css_dark.contains("#E5484D"), "Close hover uses BesOS teal, not coral/red");
     assert!(!css_dark.contains("#3584e4"));
+
+    let dark_bordered = dark.clone().with_active_window_border(true);
+    let css_dark_bordered = generate_besos_gtk_css(&dark_bordered);
+    assert!(css_dark_bordered.contains("border: 2px solid #00A896;"));
+    let dark_backdrop = css_dark_bordered
+        .split("decoration:backdrop {")
+        .nth(1)
+        .expect("dark CSS must emit decoration:backdrop rule");
+    assert!(dark_backdrop.contains("border: 1px solid #343D4B;"));
 
     let rollout_dark = generate_rollout_menu_css(&dark);
     assert!(rollout_dark.contains("background-color: #000000;"));
@@ -38,14 +51,27 @@ fn test_generate_besos_gtk_css_enforces_squircle_controls_and_continuous_corners
 
     let light = BesTheme::default();
     let css_light = generate_besos_gtk_css(&light);
+    assert!(css_light.contains("background-color: #F4F6F9;"));
+    assert!(css_light.contains("background-color: #FFFFFF;"));
+    assert!(css_light.contains("background-color: #E7ECF2;"));
     assert!(css_light.contains("background-color: #014D4E;"));
-    assert!(css_light.contains("background-color: #424952;"));
-    assert!(css_light.contains("background-color: #E8EAEF;"));
+    assert!(css_light.contains("border: 1px solid #D4DCE6;"));
+    assert!(!css_light.contains("border: 2px solid #014D4E;"), "Active border defaults off");
     assert!(css_light.contains("color: #FFFFFF;"));
     assert!(css_light.contains("notebook > header.top > tabs > tab:checked"));
     assert!(css_light.contains("border-bottom: 3px solid #014D4E;"));
     assert!(css_light.contains("box-shadow: none;"));
+    assert!(!css_light.contains("#E5484D"), "Close hover uses BesOS teal, not coral/red");
     assert!(!css_light.contains("#3584e4"));
+
+    let light_bordered = light.clone().with_active_window_border(true);
+    let css_light_bordered = generate_besos_gtk_css(&light_bordered);
+    assert!(css_light_bordered.contains("border: 2px solid #014D4E;"));
+    let light_backdrop = css_light_bordered
+        .split("decoration:backdrop {")
+        .nth(1)
+        .expect("light CSS must emit decoration:backdrop rule");
+    assert!(light_backdrop.contains("border: 1px solid #D4DCE6;"));
 
     let rollout_light = generate_rollout_menu_css(&light);
     assert!(rollout_light.contains("background-color: #FFFFFF;"));
@@ -168,7 +194,7 @@ fn test_weston_ini_keeps_dark_background_independent_of_light_theme() {
     assert!(rewritten.contains("background-color=0xff424952"));
     assert!(rewritten
         .contains("background-image=/usr/share/backgrounds/besos/besos-wallpaper-dark.svg"));
-    assert!(rewritten.contains("panel-color=0xf0b4bacb"));
+    assert!(rewritten.contains("panel-color=0xf0e7ecf2"));
     assert!(rewritten.contains("besos-logo-light.png"));
 }
 
@@ -241,7 +267,7 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     )
     .unwrap();
     let synced = fs::read_to_string(&user_weston).unwrap();
-    assert!(synced.contains("panel-color=0xf0363c44"));
+    assert!(synced.contains("panel-color=0xf0222832"));
     assert!(synced.contains("besos-logo-dark.png"));
 
     let glass_light = BesTheme::glass_light();
@@ -249,16 +275,16 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     let css_gl = generate_besos_gtk_css(&glass_light);
     let css_gd = generate_besos_gtk_css(&glass_dark);
     assert!(css_gl.contains("background-color: transparent;"));
-    assert!(css_gl.contains("rgba(214, 224, 238, 0.68)"));
+    assert!(css_gl.contains("rgba(244, 246, 249, 0.90)"));
     assert!(css_gl.contains("linear-gradient("));
-    assert!(css_gl.contains("box-shadow: 0 4px 16px"));
+    assert!(css_gl.contains("box-shadow: 0 8px 24px"));
     assert!(
         css_gl.contains("window.background.csd") && css_gl.contains("border-bottom-left-radius: 12px;")
     );
     assert!(css_gd.contains("background-color: transparent;"));
-    assert!(css_gd.contains("rgba(32, 39, 49, 0.68)"));
+    assert!(css_gd.contains("rgba(26, 31, 38, 0.90)"));
     assert!(css_gd.contains("linear-gradient("));
-    assert!(css_gd.contains("box-shadow: 0 4px 16px"));
+    assert!(css_gd.contains("box-shadow: 0 8px 28px"));
 
     let user_weston_glass = root.join("home/.config/weston-glass.ini");
     sync_weston_ini_file_for_session(
@@ -270,7 +296,7 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     )
     .unwrap();
     let synced_glass = fs::read_to_string(&user_weston_glass).unwrap();
-    assert!(synced_glass.contains("panel-color=0xae363c44"));
+    assert!(synced_glass.contains("panel-color=0xae222832"));
 
     let _ = fs::remove_dir_all(&root);
 }

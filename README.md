@@ -21,7 +21,7 @@ dragon_desktop/
 │   ├── dragon-ui/                  # Shared GTK3 FFI, theme model, panel config & system status library
 │   ├── dragon-tools/               # Core DE tools: dragon-appearance, dragon-panel, dragon-tile, dragon-power, dragon-lock, dragon-start-menu
 │   └── dragon-applets/             # Optional utility applets: terminal, audio, network, bluetooth, redshift, system-monitor, hardware, editor, camera
-├── themes/                         # Official themes, GTK3/4 CSS & icon theme assets
+├── themes/                         # Canonical TOML specs, generated GTK3/4 CSS (solid + glass) & icon theme assets
 ├── layout/                         # Default Weston, panel, shortcut, workspace & window-control configs
 ├── assets/                         # Icons, wallpapers & typography
 ├── session/                        # Non-invasive Wayland session entry, launcher & nested dragon-preview script
@@ -33,10 +33,10 @@ dragon_desktop/
 
 ## Design Direction (Locked Phase 0 Decisions)
 
-- **Tonal Palette**: Bright Alabaster Mist Light (`#F4F6F9`) & Deep Slate-Ink Dark (`#1A1F26`) with signature Pine-Teal (`#014D4E`) and luminous Mint-Teal (`#00A896`) accents.
+- **Tonal Palette**: Bright Alabaster Mist Light (`#F4F6F9` base, `#FFFFFF` cards, `#E7ECF2` chrome, `#D4DCE6` hairline) & Deep Slate-Ink Dark (`#1A1F26` base, `#222832` cards, `#2B3340` controls, `#343D4B` hairline) with Pine-Teal (`#014D4E`) and Mint-Teal (`#00A896`) accents, plus a 100% opaque terminal canvas (`#1A1F26` Light / `#14181E` Dark).
 - **Floating Panel (Auto-Docks on Maximize)**: `42px` detached bottom bar with morphing workspace pills, borderless task items, modernized Floating Start Menu, and a unified Quick Settings popover (with Classic Edge-to-Edge and Dock + Top Bar modes selectable in settings).
-- **Window Controls**: Unified borderless headerbars with minimalist ghost glyphs (`— □ ×`) and soft hover pills using BesOS teals (`#014D4E` / `#00A896`) on Close hover.
-- **Tiling & Opt-In Power Features**: Breathable `8–10px` tiling gaps (auto-`0px` when maximized), plus user-toggleable `2px` teal active-window border and `Super+Space` centered Dragon Spotlight (both disabled by default).
+- **Window Controls & Headerbars**: Unified borderless headerbars matching the window canvas, minimalist ghost glyphs (`— □ ×`) with soft circular hover targets using BesOS teals (`#014D4E` / `#00A896`) on Close hover, and segmented-pill toggles in `dragon-appearance`.
+- **Tiling & Opt-In Power Features**: Breathable `8–10px` tiling gaps (auto-`0px` when maximized), plus user-toggleable `2px` teal active-window border (`dragon-appearance --active-border true|false`) and `Super+Space` centered Dragon Spotlight (both disabled by default).
 - **Zero-GPU Frosted Glass**: One-time pre-blurred wallpaper backdrop behind shell surfaces in Glass mode (`0%` per-frame GPU cost — works identically on Pixman software VMs).
 
 ---

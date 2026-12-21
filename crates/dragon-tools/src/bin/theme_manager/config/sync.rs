@@ -45,7 +45,7 @@ pub fn sync_terminal_emulators(theme: &BesTheme) -> anyhow::Result<()> {
 
     let alacritty_toml = format_alacritty_toml(&theme.terminal_color);
     if is_besos_environment() {
-        let bes_term_dir = home_path.join(".config/besos");
+        let bes_term_dir = get_config_dir();
         if fs::create_dir_all(&bes_term_dir).is_ok() {
             let _ = fs::write(
                 bes_term_dir.join("terminal-profile.ron"),
@@ -164,13 +164,13 @@ pub fn sync_bes_theme(theme: &BesTheme) -> anyhow::Result<()> {
 
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".to_string());
     let home_path = Path::new(&home);
+    let target_dir = get_config_dir();
 
-    let mode_dir = home_path.join(".config/besos/Mode");
+    let mode_dir = target_dir.join("Mode");
     if fs::create_dir_all(&mode_dir).is_ok() {
         let _ = fs::write(mode_dir.join("active"), format!("{mode_str}\n"));
     }
 
-    let target_dir = home_path.join(".config/besos");
     if fs::create_dir_all(&target_dir).is_ok() {
         let _ = fs::write(target_dir.join("theme.toml"), theme.to_bes_theme_toml());
     }

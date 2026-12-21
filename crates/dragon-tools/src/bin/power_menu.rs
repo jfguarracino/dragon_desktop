@@ -97,8 +97,8 @@ mod tests {
                     );
                 } else {
                     assert!(
-                        power_section.contains("background-color: #E8EAEF;"),
-                        "Solid light theme power window card must use pale #E8EAEF"
+                        power_section.contains("background-color: #FFFFFF;"),
+                        "Solid light theme power window card must use pure white elevated card #FFFFFF"
                     );
                 }
             }

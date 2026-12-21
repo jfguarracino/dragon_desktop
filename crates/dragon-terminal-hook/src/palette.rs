@@ -1,4 +1,4 @@
-//! BesOS terminal theme palette loading and high-contrast control/menu colors.
+//! Dragon terminal theme palette loading and minimalist ghost control/menu colors.
 
 use dragon_common::config::{find_besos_config_file, parse_hex_rgb, parse_toml_kv, Rgb};
 use std::fs;
@@ -22,11 +22,11 @@ pub(crate) struct TermTheme {
 impl TermTheme {
     pub(crate) const fn light_default() -> Self {
         Self {
-            window_bg: rgb_u8(0xA3, 0xAA, 0xBE),
-            header_bg: rgb_u8(0xB4, 0xBA, 0xCB),
-            border: rgb_u8(0x8B, 0x92, 0xA6),
+            window_bg: rgb_u8(0xF4, 0xF6, 0xF9),
+            header_bg: rgb_u8(0xF4, 0xF6, 0xF9),
+            border: rgb_u8(0xD4, 0xDC, 0xE6),
             accent: rgb_u8(0x01, 0x4D, 0x4E),
-            term_bg: rgb_u8(0x42, 0x49, 0x52),
+            term_bg: rgb_u8(0x1A, 0x1F, 0x26),
             is_dark: false,
             is_glass: false,
         }
@@ -57,7 +57,7 @@ pub fn terminal_menu_palette(is_dark: bool, is_glass: bool) -> TermMenuPalette {
             border: if is_glass {
                 white
             } else {
-                parse_hex_rgb("#525A65", white)
+                parse_hex_rgb("#343D4B", white)
             },
             border_alpha: if is_glass { 0.30 } else { 0.96 },
             hover_bg: parse_hex_rgb("#00A896", white),
@@ -68,7 +68,7 @@ pub fn terminal_menu_palette(is_dark: bool, is_glass: bool) -> TermMenuPalette {
             bg: white,
             bg_alpha: if is_glass { 0.94 } else { 1.0 },
             fg: black,
-            border: parse_hex_rgb("#8B92A6", black),
+            border: parse_hex_rgb("#D4DCE6", black),
             border_alpha: if is_glass { 0.72 } else { 0.96 },
             hover_bg: parse_hex_rgb("#014D4E", black),
             hover_fg: white,
@@ -76,16 +76,24 @@ pub fn terminal_menu_palette(is_dark: bool, is_glass: bool) -> TermMenuPalette {
     }
 }
 
-/// Selects the agreed BesOS squircle window control colors (`bg`, `fg`).
-/// `kind`: `0 = minimize`, `1 = maximize/restore`, `2 = close`.
-pub fn control_colors(kind: usize, hovered: bool, is_dark: bool, fallback: Rgb) -> (Rgb, Rgb) {
-    let (bg_hex, fg_hex) = match (kind == 2, is_dark) {
-        (true, true) => (if hovered { "#2DD4BF" } else { "#00A896" }, "#000000"),
-        (true, false) => (if hovered { "#026B6C" } else { "#014D4E" }, "#FFFFFF"),
-        (false, true) => (if hovered { "#B4BACB" } else { "#A3AABE" }, "#000000"),
-        (false, false) => (if hovered { "#525A65" } else { "#424952" }, "#FFFFFF"),
+/// Selects Dragon minimalist ghost window control colors (`bg`, `bg_alpha`, `fg`).
+/// `kind`: `0 = minimize`, `1 = maximize/restore`, `2 = close` (BesOS teal on hover).
+pub fn control_colors(kind: usize, hovered: bool, is_dark: bool, fallback: Rgb) -> (Rgb, f64, Rgb) {
+    if !hovered {
+        let fg_hex = if is_dark { "#CBD5E1" } else { "#334155" };
+        return (fallback, 0.0, parse_hex_rgb(fg_hex, fallback));
+    }
+    let (bg_hex, bg_alpha, fg_hex) = match (kind == 2, is_dark) {
+        (true, true) => ("#00A896", 1.0, "#000000"),
+        (true, false) => ("#014D4E", 1.0, "#FFFFFF"),
+        (false, true) => ("#FFFFFF", 0.11, "#F8FAFC"),
+        (false, false) => ("#0F172A", 0.08, "#0F172A"),
     };
-    (parse_hex_rgb(bg_hex, fallback), parse_hex_rgb(fg_hex, fallback))
+    (
+        parse_hex_rgb(bg_hex, fallback),
+        bg_alpha,
+        parse_hex_rgb(fg_hex, fallback),
+    )
 }
 
 /// Reloads `active-theme.toml` and `terminal.toml` when either file's mtime changes.
@@ -119,8 +127,10 @@ pub(crate) fn reload_theme_if_needed(
                     "id" if v.to_ascii_lowercase().contains("glass") => theme.is_glass = true,
                     "glass" => theme.is_glass = v.eq_ignore_ascii_case("true") || v == "1",
                     "surface" if v.eq_ignore_ascii_case("glass") => theme.is_glass = true,
-                    "window_color" => theme.window_bg = parse_hex_rgb(&v, theme.window_bg),
-                    "taskbar_color" => theme.header_bg = parse_hex_rgb(&v, theme.header_bg),
+                    "window_color" => {
+                        theme.window_bg = parse_hex_rgb(&v, theme.window_bg);
+                        theme.header_bg = theme.window_bg;
+                    }
                     "window_border" => theme.border = parse_hex_rgb(&v, theme.border),
                     "taskbar_accent" => theme.accent = parse_hex_rgb(&v, theme.accent),
                     "terminal_color" => theme.term_bg = parse_hex_rgb(&v, theme.term_bg),

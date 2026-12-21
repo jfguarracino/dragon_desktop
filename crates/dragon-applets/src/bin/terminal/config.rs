@@ -39,19 +39,10 @@ impl Default for TerminalConfig {
 }
 
 fn config_candidates() -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Ok(dir) = env::var("BESOS_CONFIG_DIR") {
-        if !dir.trim().is_empty() {
-            out.push(PathBuf::from(dir).join("terminal.toml"));
-        }
-    }
-    if let Ok(home) = env::var("HOME") {
-        if !home.trim().is_empty() {
-            out.push(PathBuf::from(home).join(".config/besos/terminal.toml"));
-        }
-    }
-    out.push(PathBuf::from("/etc/besos/terminal.toml"));
-    out
+    dragon_common::paths::config_search_dirs()
+        .into_iter()
+        .map(|dir| dir.join("terminal.toml"))
+        .collect()
 }
 
 /// Loads BesOS terminal appearance settings while enforcing the 100% solid opaque interior invariant.
@@ -136,16 +127,19 @@ pub fn resolve_launch_argv(shell_opt: Option<&str>, command: &[String]) -> Vec<S
     vec![detect_preferred_shell()]
 }
 
-/// Computes the 100% solid opaque terminal interior background color (`#424952` Light / `#1E242B` Dark).
+/// Computes the 100% solid opaque terminal interior background color (`#1A1F26` Light / `#14181E` Dark).
 pub fn resolve_terminal_bg_hex(theme: &BesTheme, cfg: &TerminalConfig) -> String {
-    if theme.is_dark() {
-        "#1E242B".to_string()
-    } else if let Some(ref bg) = cfg.custom_background {
-        bg.clone()
-    } else if theme.terminal_color.starts_with('#') && theme.terminal_color.len() == 7 {
+    if !theme.is_dark() {
+        if let Some(ref bg) = cfg.custom_background {
+            return bg.clone();
+        }
+    }
+    if theme.terminal_color.starts_with('#') && theme.terminal_color.len() == 7 {
         theme.terminal_color.clone()
+    } else if theme.is_dark() {
+        "#14181E".to_string()
     } else {
-        "#424952".to_string()
+        "#1A1F26".to_string()
     }
 }
 

@@ -38,10 +38,10 @@ fn test_terminal_colors_and_css_enforce_solid_opaque_interior_across_all_themes(
     let gl = BesTheme::glass_light();
     let gd = BesTheme::glass_dark();
 
-    assert_eq!(resolve_terminal_bg_hex(&sl, &cfg), "#424952");
-    assert_eq!(resolve_terminal_bg_hex(&gl, &cfg), "#424952");
-    assert_eq!(resolve_terminal_bg_hex(&sd, &cfg), "#1E242B");
-    assert_eq!(resolve_terminal_bg_hex(&gd, &cfg), "#1E242B");
+    assert_eq!(resolve_terminal_bg_hex(&sl, &cfg), "#1A1F26");
+    assert_eq!(resolve_terminal_bg_hex(&gl, &cfg), "#1A1F26");
+    assert_eq!(resolve_terminal_bg_hex(&sd, &cfg), "#14181E");
+    assert_eq!(resolve_terminal_bg_hex(&gd, &cfg), "#14181E");
 
     let rgba_light = GdkRGBA::from_hex(&resolve_terminal_bg_hex(&sl, &cfg), 1.0);
     assert!((rgba_light.alpha - 1.0).abs() < 1e-6);
@@ -50,8 +50,8 @@ fn test_terminal_colors_and_css_enforce_solid_opaque_interior_across_all_themes(
 
     let css_sl = build_terminal_css(&sl, &cfg);
     let css_sd = build_terminal_css(&sd, &cfg);
-    assert!(css_sl.contains("background-color: #424952;"));
-    assert!(css_sd.contains("background-color: #1E242B;"));
+    assert!(css_sl.contains("background-color: #1A1F26;"));
+    assert!(css_sd.contains("background-color: #14181E;"));
     assert!(css_sl.contains(".bes-term-body"));
     assert!(css_sd.contains(".bes-term-notebook"));
 }

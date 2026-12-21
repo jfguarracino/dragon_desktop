@@ -188,16 +188,21 @@ impl AppearanceSnapshot {
     pub fn is_glass(&self) -> bool {
         self.theme.is_glass()
     }
+
+    pub fn has_active_window_border(&self) -> bool {
+        self.theme.active_window_border
+    }
 }
 
-/// Pure, testable state machine powering the Appearance window's preview pane and
-/// `Cancel` / `Apply` / `Save` action buttons.
+/// Pure, testable state machine powering the Appearance window's preview pane,
+/// segmented pill toggles, and `Cancel` / `Apply` / `Save` action buttons.
 #[derive(Debug, Clone)]
 pub struct AppearanceActionState {
     pub saved: AppearanceSnapshot,
     pub applied: AppearanceSnapshot,
     pub pending_dark: bool,
     pub pending_glass: bool,
+    pub pending_active_border: bool,
     pub selected_image: Option<PathBuf>,
     pub selected_image_valid: bool,
     pub last_applied_source: Option<PathBuf>,
@@ -212,6 +217,7 @@ impl AppearanceActionState {
     ) -> Self {
         let is_dark = initial_theme.is_dark();
         let is_glass = initial_theme.is_glass();
+        let has_border = initial_theme.active_window_border;
         let snap = AppearanceSnapshot {
             theme: initial_theme,
             wallpaper: initial_wallpaper,
@@ -222,6 +228,7 @@ impl AppearanceActionState {
             applied: snap,
             pending_dark: is_dark,
             pending_glass: is_glass,
+            pending_active_border: has_border,
             selected_image,
             selected_image_valid: true,
             last_applied_source: None,
@@ -241,7 +248,9 @@ impl AppearanceActionState {
     }
 
     pub fn has_pending_theme_change(&self) -> bool {
-        self.pending_dark != self.applied.is_dark() || self.pending_glass != self.applied.is_glass()
+        self.pending_dark != self.applied.is_dark()
+            || self.pending_glass != self.applied.is_glass()
+            || self.pending_active_border != self.applied.has_active_window_border()
     }
 
     pub fn has_pending_background_change(&self) -> bool {
@@ -275,7 +284,8 @@ impl AppearanceActionState {
         let mut changed = false;
 
         if self.has_pending_theme_change() {
-            let target_theme = theme_for_appearance_toggles(self.pending_dark, self.pending_glass);
+            let target_theme = theme_for_appearance_toggles(self.pending_dark, self.pending_glass)
+                .with_active_window_border(self.pending_active_border);
             apply_theme(&target_theme)?;
             self.applied.theme = target_theme;
             changed = true;
@@ -331,6 +341,7 @@ impl AppearanceActionState {
 
         self.pending_dark = self.saved.is_dark();
         self.pending_glass = self.saved.is_glass();
+        self.pending_active_border = self.saved.has_active_window_border();
         self.last_applied_source = None;
         Ok(reverted)
     }

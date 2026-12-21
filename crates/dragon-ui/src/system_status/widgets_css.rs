@@ -24,17 +24,17 @@ pub fn generate_notebook_tabs_css(theme: &BesTheme, active_tab_bg: &str) -> Stri
     };
     let trough_bg = if is_glass {
         if is_dark {
-            "rgba(24, 30, 38, 0.54)"
+            "rgba(24, 30, 38, 0.72)"
         } else {
-            "rgba(224, 231, 243, 0.54)"
+            "rgba(231, 236, 242, 0.78)"
         }
     } else if is_dark {
-        "#2C323A"
+        "#222832"
     } else {
-        "#DCDFE6"
+        "#E7ECF2"
     };
     let muted = if is_dark {
-        if is_glass { "#CBD5E1" } else { "#9CA3AF" }
+        if is_glass { "#CBD5E1" } else { "#94A3B8" }
     } else if is_glass {
         "#334155"
     } else {
@@ -141,24 +141,24 @@ pub(crate) fn generate_surface_css(
         let (view_bg, card_bg, card_img, card_border, card_shadow, btn_bg, btn_shadow, fg) =
             if is_dark {
                 (
-                    "rgba(24, 30, 38, 0.80)",
-                    "rgba(44, 52, 64, 0.62)",
-                    "linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(24, 30, 38, 0.12) 100%)",
-                    "rgba(255, 255, 255, 0.18)",
-                    "inset 0 1px 0 rgba(255, 255, 255, 0.16)",
-                    "rgba(58, 67, 80, 0.68)",
-                    "inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+                    "rgba(26, 31, 38, 0.88)",
+                    "rgba(34, 40, 50, 0.82)",
+                    "linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(20, 24, 30, 0.10) 100%)",
+                    "rgba(255, 255, 255, 0.14)",
+                    "inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+                    "rgba(43, 51, 64, 0.84)",
+                    "inset 0 1px 0 rgba(255, 255, 255, 0.12)",
                     "#F8FAFC",
                 )
             } else {
                 (
-                    "rgba(250, 252, 255, 0.82)",
-                    "rgba(246, 249, 254, 0.64)",
-                    "linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(226, 232, 242, 0.12) 100%)",
-                    "rgba(255, 255, 255, 0.66)",
-                    "inset 0 1px 0 rgba(255, 255, 255, 0.74)",
-                    "rgba(252, 253, 255, 0.64)",
+                    "rgba(255, 255, 255, 0.90)",
+                    "rgba(255, 255, 255, 0.82)",
+                    "linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(231, 236, 242, 0.12) 100%)",
+                    "rgba(255, 255, 255, 0.72)",
                     "inset 0 1px 0 rgba(255, 255, 255, 0.80)",
+                    "rgba(231, 236, 242, 0.82)",
+                    "inset 0 1px 0 rgba(255, 255, 255, 0.82)",
                     "#0F172A",
                 )
             };
@@ -214,9 +214,9 @@ pub(crate) fn generate_surface_css(
     }
 
     let (surface_bg, surface_fg, btn_bg, btn_fg) = if is_dark {
-        (menu_bg, menu_fg, task_bg, task_fg)
+        (task_bg, task_fg, menu_bg, menu_fg)
     } else {
-        (active_tab_bg, "#1A202C", "#DCDFE6", "#1A202C")
+        (active_tab_bg, "#0F172A", task_bg, task_fg)
     };
     format!(
         "\n        .view,\n\

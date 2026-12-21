@@ -106,15 +106,23 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
                 )
             }
         } else {
-            let c_bg = if is_dark { theme.taskbar_color.as_str() } else { "#E8EAEF" };
-            let c_border = if is_dark {
-                "rgba(255, 255, 255, 0.11)"
+            let c_bg = if is_dark {
+                theme.taskbar_color.as_str()
             } else {
-                "rgba(15, 23, 42, 0.14)"
+                theme.menu_color.as_str()
             };
-            let b_bg = if is_dark { c_bg } else { "#DCDFE6" };
-            let b_hov = if is_dark { "#4B535D" } else { "#CFD4DF" };
-            let tr_bg = if is_dark { "#2C323A" } else { "#DCDFE6" };
+            let c_border = if is_dark {
+                "rgba(255, 255, 255, 0.09)"
+            } else {
+                "#D4DCE6"
+            };
+            let b_bg = if is_dark {
+                theme.menu_color.as_str()
+            } else {
+                theme.taskbar_color.as_str()
+            };
+            let b_hov = if is_dark { "#343E4E" } else { "#DCE3EC" };
+            let tr_bg = if is_dark { "#222832" } else { "#E7ECF2" };
             (
                 c_bg,
                 "none",

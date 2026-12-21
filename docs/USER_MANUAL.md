@@ -57,7 +57,12 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 ## 4. Core Tools & Optional Applets
 
 ### Core DE Tools (`dragon-tools`)
-- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Switch between Light/Dark and Solid/Glass themes, preview and apply wallpapers with `Cancel` / `Apply` / `Save`, and configure monitors, resolutions, rotation, and HiDPI scaling.
+- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Segmented-pill Appearance settings for **Color Mode** (`Light | Dark`), **Surface Style** (`Solid | Frosted Glass`), and **Active Window Border** (`Off | On`, default `Off`), wallpaper file browser & live preview with `Cancel` / `Apply` / `Save`, plus multi-monitor Display Settings (arrangement, resolution, refresh rate, rotation, and HiDPI scaling).
+  - CLI examples:
+    - `dragon-appearance --status` — inspect active theme, surface style, active-border state, and wallpaper.
+    - `dragon-appearance --set solid-light|solid-dark|glass-light|glass-dark` (also accepts `dragon-light`, `dragon-dark`, `dragon-glass-light`, `dragon-glass-dark`).
+    - `dragon-appearance --glass true|false` — switch Solid vs. Frosted Glass while preserving Light/Dark and active-border state.
+    - `dragon-appearance --active-border true|false` — toggle the opt-in `2px` teal active-window focus ring.
 - **`dragon-panel`**: Switch between panel modes, edge placement (`bottom`, `top`, `left`, `right`), size, and auto-hide behavior.
 - **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, and adjusting tile gaps.
 - **`dragon-power`**: Session power dialog (Suspend, Hibernate, Restart, Shut Down) using `loginctl`/`systemctl` with seamless BesOS `bes-sys-op` support when present.

@@ -2,15 +2,34 @@ use super::*;
 use dragon_common::config::Rgb;
 
 #[test]
-fn test_control_colors_match_besos_spec() {
+fn test_control_colors_match_dragon_ghost_spec() {
     let fb = Rgb::new(0.0, 0.0, 0.0);
-    let (close_bg, close_fg) = control_colors(2, false, true, fb);
-    assert!((close_bg.g - 168.0 / 255.0).abs() < 1e-6);
-    assert!(close_fg.r < 0.01);
 
-    let (l_bg, l_fg) = control_colors(2, false, false, fb);
-    assert!((l_bg.b - 78.0 / 255.0).abs() < 1e-6);
-    assert!(l_fg.r > 0.99);
+    // Resting controls are ghost glyphs (transparent background pill).
+    let (_, rest_alpha_d, rest_fg_d) = control_colors(2, false, true, fb);
+    assert_eq!(rest_alpha_d, 0.0);
+    assert!(rest_fg_d.r > 0.75);
+
+    let (_, rest_alpha_l, rest_fg_l) = control_colors(0, false, false, fb);
+    assert_eq!(rest_alpha_l, 0.0);
+    assert!(rest_fg_l.r < 0.30);
+
+    // Hovering Close fills with BesOS teals (#00A896 Dark / #014D4E Light).
+    let (close_bg_d, close_a_d, close_fg_d) = control_colors(2, true, true, fb);
+    assert_eq!(close_a_d, 1.0);
+    assert!((close_bg_d.g - 168.0 / 255.0).abs() < 1e-6);
+    assert!(close_fg_d.r < 0.01);
+
+    let (close_bg_l, close_a_l, close_fg_l) = control_colors(2, true, false, fb);
+    assert_eq!(close_a_l, 1.0);
+    assert!((close_bg_l.b - 78.0 / 255.0).abs() < 1e-6);
+    assert!(close_fg_l.r > 0.99);
+
+    // Hovering Minimize/Maximize uses a subtle translucent pill.
+    let (_, min_a_d, _) = control_colors(0, true, true, fb);
+    assert!(min_a_d > 0.05 && min_a_d < 0.25);
+    let (_, max_a_l, _) = control_colors(1, true, false, fb);
+    assert!(max_a_l > 0.05 && max_a_l < 0.25);
 }
 
 #[test]
