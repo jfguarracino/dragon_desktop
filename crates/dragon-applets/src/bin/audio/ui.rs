@@ -208,13 +208,9 @@ pub fn launch_gui() {
         gtk_window_set_position(win, GTK_WIN_POS_CENTER);
         gtk_container_set_border_width(win, 14);
 
-        let loaded_icon_path = [
-            "/usr/share/icons/besos/icon-audio.svg",
-            "/usr/share/icons/besos/icon-audio.png",
-        ]
-        .into_iter()
-        .find(|p| Path::new(p).exists());
-        if let Some(ip) = loaded_icon_path {
+        let icon_path = dragon_common::paths::resolve_icon_svg("icon-audio");
+        let loaded_icon_path = Path::new(&icon_path).exists().then_some(icon_path);
+        if let Some(ref ip) = loaded_icon_path {
             gtk_window_set_icon_from_file(win, cstr(ip).as_ptr(), std::ptr::null_mut());
         }
         connect_sig(win, "destroy", on_audio_window_destroy, std::ptr::null_mut());
@@ -227,7 +223,7 @@ pub fn launch_gui() {
         gtk_container_add(root_scroll, main_box);
 
         let hdr_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-        if let Some(ip) = loaded_icon_path {
+        if let Some(ref ip) = loaded_icon_path {
             let pb = gdk_pixbuf_new_from_file_at_scale(
                 cstr(ip).as_ptr(),
                 44,

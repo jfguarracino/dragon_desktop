@@ -194,7 +194,7 @@ unsafe fn build_taskbar_rollout_ui(window: *mut c_void, theme: &BesTheme) {
 
     let header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     set_css_class(header, "launcher-header", true);
-    let logo_name = if theme.is_dark() { "besos-logo-dark.png" } else { "besos-logo-light.png" };
+    let logo_name = if theme.is_dark() { "besos-logo-dark.svg" } else { "besos-logo-light.svg" };
     if let Some(img) = load_scaled_icon_widget(&[logo_name, "besos-icon.svg"], 28) {
         gtk_box_pack_start(header, img, 0, 0, 0);
     }
@@ -256,7 +256,7 @@ unsafe fn build_dock_launchpad_ui(window: *mut c_void, theme: &BesTheme) {
     set_css_class(hb, "launchpad-titlebar", true);
 
     let left_hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-    let logo_name = if theme.is_dark() { "besos-logo-dark.png" } else { "besos-logo-light.png" };
+    let logo_name = if theme.is_dark() { "besos-logo-dark.svg" } else { "besos-logo-light.svg" };
     if let Some(img) = load_scaled_icon_widget(&[logo_name, "besos-icon.svg"], 28) {
         gtk_box_pack_start(left_hdr, img, 0, 0, 0);
     }

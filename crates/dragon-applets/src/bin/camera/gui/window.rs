@@ -42,15 +42,11 @@ unsafe fn install_camera_css() {
     }
 }
 
-unsafe fn load_window_icon(win: *mut c_void) -> Option<&'static str> {
-    for ip in [
-        "/usr/share/icons/besos/icon-camera.svg",
-        "/usr/share/icons/besos/icon-camera.png",
-    ] {
-        if Path::new(ip).exists() {
-            gtk_window_set_icon_from_file(win, cstr(ip).as_ptr(), std::ptr::null_mut());
-            return Some(ip);
-        }
+unsafe fn load_window_icon(win: *mut c_void) -> Option<String> {
+    let ip = dragon_common::paths::resolve_icon_svg("icon-camera");
+    if Path::new(&ip).exists() {
+        gtk_window_set_icon_from_file(win, cstr(&ip).as_ptr(), std::ptr::null_mut());
+        return Some(ip);
     }
     None
 }
@@ -172,7 +168,7 @@ pub fn launch_gui(start_browse: bool, initial_path: Option<PathBuf>) {
         let root = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
         gtk_container_add(root_scroll, root);
 
-        let top = build_top_bar(loaded_icon);
+        let top = build_top_bar(loaded_icon.as_deref());
         gtk_box_pack_start(root, top.bar, 0, 0, 0);
 
         let notebook = gtk_notebook_new();

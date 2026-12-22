@@ -158,8 +158,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
         gtk_window_set_title(window, c"Appearance".as_ptr());
 
         for path in [
-            dragon_common::paths::resolve_icon_file("icon-appearance.svg"),
-            dragon_common::paths::resolve_icon_png("icon-appearance"),
+            dragon_common::paths::resolve_icon_svg("icon-appearance"),
             concat!(
                 env!("CARGO_MANIFEST_DIR"),
                 "/../../assets/icons/icon-appearance.svg"

@@ -102,9 +102,9 @@ pub fn launch_native_bar(config: TaskbarConfig) {
         gtk_container_add(window, bar_box);
 
         let logo_name = if theme.is_dark() {
-            "besos-logo-dark.png"
+            "besos-logo-dark.svg"
         } else {
-            "besos-logo-light.png"
+            "besos-logo-light.svg"
         };
         let is_dock_flag = usize::from(config.mode == TaskbarMode::Dock);
         add_bar_icon_button(
@@ -118,7 +118,7 @@ pub fn launch_native_bar(config: TaskbarConfig) {
         );
         add_bar_icon_button(
             bar_box,
-            &["icon-aronnax.svg", "icon-aronnax.png"],
+            &["icon-aronnax.svg"],
             "Files",
             icon_px,
             2,
@@ -127,7 +127,7 @@ pub fn launch_native_bar(config: TaskbarConfig) {
         );
         add_bar_icon_button(
             bar_box,
-            &["icon-terminal.svg", "icon-terminal.png"],
+            &["icon-terminal.svg"],
             "Terminal",
             icon_px,
             2,

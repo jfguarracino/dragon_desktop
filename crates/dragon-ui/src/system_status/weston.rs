@@ -40,9 +40,9 @@ pub fn rewrite_weston_ini_with_background(
         + 0.587 * (panel_rgb.g as f64)
         + 0.114 * (panel_rgb.b as f64);
     let start_logo = if panel_lum > 140.0 {
-        "/usr/share/icons/besos/besos-logo-light.png"
+        "/usr/share/icons/besos/besos-logo-light.svg"
     } else {
-        "/usr/share/icons/besos/besos-logo-dark.png"
+        "/usr/share/icons/besos/besos-logo-dark.svg"
     };
 
     let pos_str = match taskbar.position {

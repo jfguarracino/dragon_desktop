@@ -64,8 +64,7 @@ pub fn launch_monitor_gui(initial_tab: MonitorTab, initial_interval_ms: u32) {
         gtk_window_set_resizable(window, 1);
 
         let icon_candidates = [
-            dragon_common::paths::resolve_icon_file("icon-system-monitor.svg"),
-            dragon_common::paths::resolve_icon_png("icon-system-monitor"),
+            dragon_common::paths::resolve_icon_svg("icon-system-monitor"),
             concat!(
                 env!("CARGO_MANIFEST_DIR"),
                 "/../../assets/icons/icon-system-monitor.svg"
@@ -93,9 +92,7 @@ pub fn launch_monitor_gui(initial_tab: MonitorTab, initial_interval_ms: u32) {
         );
         gtk_header_bar_set_subtitle(header_bar, cstr(&init_sub).as_ptr());
         gtk_header_bar_set_show_close_button(header_bar, 1);
-        if let Some(hdr_icon) =
-            load_scaled_icon_widget(&["icon-system-monitor.svg", "icon-system-monitor.png"], 22)
-        {
+        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-system-monitor.svg"], 22) {
             gtk_header_bar_pack_start(header_bar, hdr_icon);
         }
 

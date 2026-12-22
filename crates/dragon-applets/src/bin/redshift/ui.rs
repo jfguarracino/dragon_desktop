@@ -44,14 +44,9 @@ pub fn launch_gui(initial_cfg: RedshiftConfig) {
         gtk_window_set_position(win, GTK_WIN_POS_CENTER);
         gtk_container_set_border_width(win, 20);
 
-        for icon_path in [
-            "/usr/share/icons/besos/icon-redshift.svg",
-            "/usr/share/icons/besos/icon-redshift.png",
-        ] {
-            if Path::new(icon_path).exists() {
-                gtk_window_set_icon_from_file(win, cstr(icon_path).as_ptr(), ptr::null_mut());
-                break;
-            }
+        let icon_path = dragon_common::paths::resolve_icon_svg("icon-redshift");
+        if Path::new(&icon_path).exists() {
+            gtk_window_set_icon_from_file(win, cstr(&icon_path).as_ptr(), ptr::null_mut());
         }
 
         g_signal_connect_data(

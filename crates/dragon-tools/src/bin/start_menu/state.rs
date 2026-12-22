@@ -198,19 +198,15 @@ pub fn find_menu_app_by_id(app_id: &str) -> Option<MenuAppEntry> {
 pub fn load_entry_icon(entry: &MenuAppEntry, size_px: i32) -> Option<*mut c_void> {
     let svg = format!("{}.svg", entry.icon_stem);
     let png = format!("{}.png", entry.icon_stem);
-    let (fallback_svg, fallback_png) = if entry.is_recent_file {
-        ("icon-recent-file.svg", "icon-recent-file.png")
+    let fallback_svg = if entry.is_recent_file {
+        "icon-recent-file.svg"
     } else {
-        ("icon-app-generic.svg", "icon-app-generic.png")
+        "icon-app-generic.svg"
     };
-    load_scaled_icon_widget(
-        &[svg.as_str(), png.as_str(), fallback_svg, fallback_png],
-        size_px,
-    )
+    load_scaled_icon_widget(&[svg.as_str(), png.as_str(), fallback_svg], size_px)
 }
 
 pub fn load_category_icon(cat: MenuCategory, size_px: i32) -> Option<*mut c_void> {
     let svg = format!("{}.svg", cat.icon_stem());
-    let png = format!("{}.png", cat.icon_stem());
-    load_scaled_icon_widget(&[svg.as_str(), png.as_str()], size_px)
+    load_scaled_icon_widget(&[svg.as_str()], size_px)
 }

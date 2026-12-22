@@ -118,7 +118,7 @@ pub unsafe fn rebuild_content_pane(state: &mut LauncherState) {
             let store_btn = gtk_button_new();
             set_css_class(store_btn, "menu-row-btn", true);
             let hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-            if let Some(ic) = load_scaled_icon_widget(&["icon-bes-store.svg", "icon-bes-store.png"], 28) {
+            if let Some(ic) = load_scaled_icon_widget(&["icon-bes-store.svg"], 28) {
                 gtk_box_pack_start(hbox, ic, 0, 0, 0);
             }
             let lbl_b = gtk_label_new(c"Browse Bes Store to install applications...".as_ptr());

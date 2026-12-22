@@ -167,14 +167,9 @@ pub fn launch_gui() {
         gtk_window_set_position(win, GTK_WIN_POS_CENTER);
         gtk_container_set_border_width(win, 12);
 
-        for icon_path in [
-            "/usr/share/icons/besos/icon-network.svg",
-            "/usr/share/icons/besos/icon-network.png",
-        ] {
-            if Path::new(icon_path).exists() {
-                gtk_window_set_icon_from_file(win, cstr(icon_path).as_ptr(), std::ptr::null_mut());
-                break;
-            }
+        let icon_path = dragon_common::paths::resolve_icon_svg("icon-network");
+        if Path::new(&icon_path).exists() {
+            gtk_window_set_icon_from_file(win, cstr(&icon_path).as_ptr(), std::ptr::null_mut());
         }
         g_signal_connect_data(
             win,

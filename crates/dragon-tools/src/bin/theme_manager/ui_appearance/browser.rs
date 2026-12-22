@@ -197,8 +197,8 @@ pub(super) unsafe fn rebuild_file_browser_list() {
         gtk_container_add(btn, row_box);
 
         let (icons, fallback_glyph): (&[&str], &str) = match item.kind {
-            BrowserItemKind::Directory => (&["icon-folder.svg", "icon-folder.png"], "📁"),
-            BrowserItemKind::Image => (&["icon-image-file.svg", "icon-image-file.png"], "▣"),
+            BrowserItemKind::Directory => (&["icon-folder.svg"], "📁"),
+            BrowserItemKind::Image => (&["icon-image-file.svg"], "▣"),
         };
         let icon_w = load_scaled_icon_widget(icons, 18)
             .unwrap_or_else(|| gtk_label_new(cstr(fallback_glyph).as_ptr()));

@@ -185,7 +185,7 @@ fn test_network_status_wifi_wired_and_offline() {
 
 #[test]
 fn test_weston_ini_keeps_dark_background_independent_of_light_theme() {
-    let sample = "[shell]\nbackground-color=0xff424952\nbackground-image=/usr/share/backgrounds/besos/besos-wallpaper-dark.svg\npanel-position=bottom\npanel-color=0xf0363c44\n\n[launcher]\nicon=/usr/share/icons/besos/besos-logo-dark.png\n";
+    let sample = "[shell]\nbackground-color=0xff424952\nbackground-image=/usr/share/backgrounds/besos/besos-wallpaper-dark.svg\npanel-position=bottom\npanel-color=0xf0363c44\n\n[launcher]\nicon=/usr/share/icons/besos/besos-logo-dark.svg\n";
     let light = BesTheme::default();
     let taskbar = TaskbarConfig::default();
     let bg = DesktopBackground::default();
@@ -195,7 +195,7 @@ fn test_weston_ini_keeps_dark_background_independent_of_light_theme() {
     assert!(rewritten
         .contains("background-image=/usr/share/backgrounds/besos/besos-wallpaper-dark.svg"));
     assert!(rewritten.contains("panel-color=0xf0e7ecf2"));
-    assert!(rewritten.contains("besos-logo-light.png"));
+    assert!(rewritten.contains("besos-logo-light.svg"));
 }
 
 #[test]
@@ -268,7 +268,7 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     .unwrap();
     let synced = fs::read_to_string(&user_weston).unwrap();
     assert!(synced.contains("panel-color=0xf0222832"));
-    assert!(synced.contains("besos-logo-dark.png"));
+    assert!(synced.contains("besos-logo-dark.svg"));
 
     let glass_light = BesTheme::glass_light();
     let glass_dark = BesTheme::glass_dark();

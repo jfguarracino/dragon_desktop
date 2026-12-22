@@ -405,16 +405,15 @@ pub fn launch_terminal_gui(
         gtk_window_set_title(window, cstr(init_title).as_ptr());
         gtk_window_set_default_size(window, 960, 540);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
-        gtk_window_set_icon_from_file(
-            window,
-            cstr("/usr/share/icons/besos/icon-terminal.png").as_ptr(),
-            std::ptr::null_mut(),
-        );
+        let icon_path = dragon_common::paths::resolve_icon_svg("icon-terminal");
+        if std::path::Path::new(&icon_path).exists() {
+            gtk_window_set_icon_from_file(window, cstr(&icon_path).as_ptr(), std::ptr::null_mut());
+        }
 
         let header = gtk_header_bar_new();
         gtk_header_bar_set_title(header, cstr(init_title).as_ptr());
         gtk_header_bar_set_show_close_button(header, 1);
-        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-terminal.png", "icon-terminal.svg"], 20) {
+        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-terminal.svg"], 20) {
             gtk_header_bar_pack_start(header, hdr_icon);
         }
 

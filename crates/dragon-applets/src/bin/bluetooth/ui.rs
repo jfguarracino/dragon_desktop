@@ -191,18 +191,13 @@ pub fn run_gui(fallback_cli: fn() -> anyhow::Result<()>) -> anyhow::Result<()> {
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         gtk_container_set_border_width(window, 14);
 
-        for icon_path in [
-            "/usr/share/icons/besos/icon-bluetooth.svg",
-            "/usr/share/icons/besos/icon-bluetooth.png",
-        ] {
-            if Path::new(icon_path).exists() {
-                gtk_window_set_icon_from_file(
-                    window,
-                    cstr(icon_path).as_ptr(),
-                    std::ptr::null_mut(),
-                );
-                break;
-            }
+        let icon_path = dragon_common::paths::resolve_icon_svg("icon-bluetooth");
+        if Path::new(&icon_path).exists() {
+            gtk_window_set_icon_from_file(
+                window,
+                cstr(&icon_path).as_ptr(),
+                std::ptr::null_mut(),
+            );
         }
         g_signal_connect_data(
             window,

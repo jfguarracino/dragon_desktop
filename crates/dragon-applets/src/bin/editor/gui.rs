@@ -57,19 +57,16 @@ pub fn launch_editor_gui(initial_files: &[PathBuf], initial_line: Option<usize>)
         gtk_window_set_title(window, cstr("Text Editor").as_ptr());
         gtk_window_set_default_size(window, 960, 640);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
-        gtk_window_set_icon_from_file(
-            window,
-            cstr("/usr/share/icons/besos/icon-editor.png").as_ptr(),
-            std::ptr::null_mut(),
-        );
+        let icon_path = dragon_common::paths::resolve_icon_svg("icon-editor");
+        if std::path::Path::new(&icon_path).exists() {
+            gtk_window_set_icon_from_file(window, cstr(&icon_path).as_ptr(), std::ptr::null_mut());
+        }
 
         let header = gtk_header_bar_new();
         gtk_header_bar_set_title(header, cstr("Text Editor").as_ptr());
         gtk_header_bar_set_subtitle(header, cstr("BesOS Plain Text Editor").as_ptr());
         gtk_header_bar_set_show_close_button(header, 1);
-        if let Some(hdr_icon) =
-            load_scaled_icon_widget(&["icon-editor.png", "icon-editor.svg"], 20)
-        {
+        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-editor.svg"], 20) {
             gtk_header_bar_pack_start(header, hdr_icon);
         }
         gtk_window_set_titlebar(window, header);

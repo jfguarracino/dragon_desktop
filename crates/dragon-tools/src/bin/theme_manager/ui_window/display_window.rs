@@ -93,8 +93,7 @@ pub fn run_display_gui() -> anyhow::Result<()> {
         gtk_window_set_title(window, c"Display Settings".as_ptr());
 
         for path in [
-            dragon_common::paths::resolve_icon_file("icon-display.svg"),
-            dragon_common::paths::resolve_icon_png("icon-display"),
+            dragon_common::paths::resolve_icon_svg("icon-display"),
             concat!(
                 env!("CARGO_MANIFEST_DIR"),
                 "/../../assets/icons/icon-display.svg"
@@ -133,9 +132,7 @@ pub fn run_display_gui() -> anyhow::Result<()> {
         // Header
         let disp_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
         gtk_box_pack_start(page_displays, disp_header, 0, 0, 0);
-        if let Some(icon_w) =
-            load_scaled_icon_widget(&["icon-display.svg", "icon-display.png"], 30)
-        {
+        if let Some(icon_w) = load_scaled_icon_widget(&["icon-display.svg"], 30) {
             gtk_box_pack_start(disp_header, icon_w, 0, 0, 0);
         }
 
