@@ -110,7 +110,7 @@ pub(super) unsafe fn measure_text_w(
     ext.x_advance
 }
 
-pub(super) unsafe fn draw_icon_png(
+pub(super) unsafe fn draw_icon(
     api: &CairoApi,
     wp_api: &mut WallpaperImageApi,
     cr: *mut c_void,
@@ -119,8 +119,8 @@ pub(super) unsafe fn draw_icon_png(
     y: f64,
     sz: f64,
 ) {
-    let primary = dragon_common::paths::resolve_icon_png(stem);
-    let generic = dragon_common::paths::resolve_icon_png("icon-app-generic");
+    let primary = dragon_common::paths::resolve_icon_best(stem);
+    let generic = dragon_common::paths::resolve_icon_best("icon-app-generic");
     let path = if wp_api.path_exists_cached(&primary) {
         primary
     } else if wp_api.path_exists_cached(&generic) {
@@ -128,7 +128,7 @@ pub(super) unsafe fn draw_icon_png(
     } else {
         return;
     };
-    let _ = wp_api.draw_cached_png(api, cr, &path, x, y, sz);
+    let _ = wp_api.draw_cached_icon(api, cr, &path, x, y, sz);
 }
 
 pub(super) fn truncate_chars(s: &str, max_chars: usize) -> String {

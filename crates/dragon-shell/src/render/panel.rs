@@ -168,12 +168,7 @@ pub unsafe fn render_panel_buffer(
                 fill(cr);
             }
         }
-        let icon_path = resolve_panel_icon_path(wp_api, base, taskbar.icon_px);
-        let final_path = if wp_api.path_exists_cached(&icon_path) {
-            icon_path
-        } else {
-            dragon_common::paths::resolve_icon_png("icon-app-generic")
-        };
+        let final_path = resolve_panel_icon_path(wp_api, base);
         let ix = rx + (rw - taskbar.icon_px as f64) * 0.5;
         let iy = ry + (rh - taskbar.icon_px as f64) * 0.5;
         draw_icon_with_color(

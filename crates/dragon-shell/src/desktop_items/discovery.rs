@@ -116,16 +116,13 @@ fn parse_user_desktop_launcher(path: &Path) -> Option<(String, String, String, V
     Some((app_id, name, cmd, args, icon_stem))
 }
 
-fn resolve_besos_icon_png(icon_stem: &str) -> (String, String) {
-    let desktop_png = dragon_common::paths::resolve_icon_png(&format!("desktop-{icon_stem}"));
-    let direct_png = dragon_common::paths::resolve_icon_png(icon_stem);
-    let generic_png = dragon_common::paths::resolve_icon_png("icon-app-generic");
-    if Path::new(&desktop_png).is_file() {
-        (desktop_png, direct_png)
-    } else if Path::new(&direct_png).is_file() {
-        (direct_png, generic_png)
+fn resolve_besos_icon(icon_stem: &str) -> (String, String) {
+    let direct = dragon_common::paths::resolve_icon_best(icon_stem);
+    let generic = dragon_common::paths::resolve_icon_best("icon-app-generic");
+    if Path::new(&direct).is_file() {
+        (direct, generic)
     } else {
-        (generic_png.clone(), generic_png)
+        (generic.clone(), generic)
     }
 }
 
@@ -159,12 +156,12 @@ fn classify_directory_icon_stem(path: &Path) -> String {
 
 fn classify_file_hint(path: &Path) -> (DesktopIconHint, String, String, String) {
     if path.is_dir() {
-        let folder_png = dragon_common::paths::resolve_icon_png("icon-folder");
+        let folder_icon = dragon_common::paths::resolve_icon_best("icon-folder");
         return (
             DesktopIconHint::Folder,
             classify_directory_icon_stem(path),
-            folder_png.clone(),
-            folder_png,
+            folder_icon.clone(),
+            folder_icon,
         );
     }
     let mime = detect_mime_for_path(path);
@@ -261,14 +258,16 @@ pub(super) fn collect_desktop_items(
         }
         let df = desktop_dir.join(spec.desktop_file);
         if !desktop_exists || df.is_file() {
+            let primary = dragon_common::paths::resolve_icon_best(spec.icon_stem);
+            let generic = dragon_common::paths::resolve_icon_best("icon-app-generic");
             items.push(DesktopItem::unplaced(
                 spec.id.to_string(),
                 spec.display_name.to_string(),
                 spec.label1.to_string(),
                 spec.label2.map(str::to_string),
                 spec.icon_stem.to_string(),
-                dragon_common::paths::resolve_icon_png(&format!("desktop-{}", spec.icon_stem)),
-                dragon_common::paths::resolve_icon_png(spec.icon_stem),
+                primary,
+                generic,
                 DesktopIconHint::PngOnly,
                 DesktopItemKind::BuiltinApp {
                     app_id: spec.app_id.to_string(),
@@ -333,7 +332,7 @@ pub(super) fn collect_desktop_items(
                     parse_user_desktop_launcher(&path)
                 {
                     let (l1, l2) = split_desktop_label(&name);
-                    let (p1, p2) = resolve_besos_icon_png(&icon_stem);
+                    let (p1, p2) = resolve_besos_icon(&icon_stem);
                     items.push(DesktopItem::unplaced(
                         id,
                         name,
@@ -387,14 +386,15 @@ pub(super) fn collect_desktop_items(
     } else {
         "icon-trash"
     };
+    let trash_icon = dragon_common::paths::resolve_icon_best(trash_stem);
     items.push(DesktopItem::unplaced(
         "builtin:trash".to_string(),
         "Trash".to_string(),
         "Trash".to_string(),
         None,
         trash_stem.to_string(),
-        dragon_common::paths::resolve_icon_png(&format!("desktop-{trash_stem}")),
-        dragon_common::paths::resolve_icon_png(trash_stem),
+        trash_icon.clone(),
+        trash_icon,
         DesktopIconHint::PngOnly,
         DesktopItemKind::Trash,
     ));

@@ -1,6 +1,6 @@
 //! Centered opt-in Dragon Spotlight Cairo renderer.
 
-use super::common::{draw_icon_with_color, resolve_app_png_path, truncate_chars};
+use super::common::{draw_icon_with_color, resolve_app_icon_path, truncate_chars};
 use crate::config::BesThemeState;
 use crate::spotlight::{
     SpotlightHit, SPOTLIGHT_CLEAR_X, SPOTLIGHT_H, SPOTLIGHT_INPUT_H, SPOTLIGHT_INPUT_W,
@@ -266,7 +266,7 @@ pub unsafe fn render_spotlight_surface(
                     fill(cr);
                 }
 
-                let icon_path = resolve_app_png_path(wp_api, item);
+                let icon_path = resolve_app_icon_path(wp_api, item);
                 draw_icon_with_color(
                     api, wp_api, cr, &item.icon_stem, &icon_path, icon_color, 26.0, ry + 8.0, 28.0,
                 );

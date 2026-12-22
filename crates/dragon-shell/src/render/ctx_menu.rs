@@ -1,6 +1,6 @@
 //! High-contrast BesOS rollout context menu palette and Cairo renderers (desktop & dynamic/submenu).
 
-use super::common::{draw_icon_with_color, draw_png_scaled, truncate_chars};
+use super::common::{draw_icon_cached, draw_icon_with_color, truncate_chars};
 use crate::config::BesThemeState;
 use crate::menu::{
     CtxMenuItem, CtxMenuLayout, CTX_HIT_APPEARANCE, CTX_HIT_DISPLAY, CTX_MENU_H, CTX_MENU_W,
@@ -82,6 +82,7 @@ pub fn rollout_menu_palette(theme: &BesThemeState) -> RolloutMenuPalette {
 #[allow(clippy::too_many_arguments)]
 pub unsafe fn render_desktop_ctx_menu_surface(
     api: &CairoApi,
+    wp_api: &mut WallpaperImageApi,
     map: *mut u8,
     stride: i32,
     theme: &BesThemeState,
@@ -169,8 +170,8 @@ pub unsafe fn render_desktop_ctx_menu_surface(
         api.rounded_rect_path(cr, 1.0, 1.0, CTX_MENU_W as f64 - 2.0, CTX_MENU_H as f64 - 2.0, 12.0);
         stroke(cr);
 
-        let icon_app = dragon_common::paths::resolve_icon_png("icon-appearance");
-        let icon_disp = dragon_common::paths::resolve_icon_png("icon-display");
+        let icon_app = dragon_common::paths::resolve_icon_best("icon-appearance");
+        let icon_disp = dragon_common::paths::resolve_icon_best("icon-display");
         let items: [(i32, &str, &str, &str); 2] = [
             (
                 CTX_HIT_APPEARANCE,
@@ -189,7 +190,7 @@ pub unsafe fn render_desktop_ctx_menu_surface(
         let row_x = CTX_PAD_X as f64;
         let row_w = (CTX_MENU_W - CTX_PAD_X * 2) as f64;
 
-        for (idx, (hit_id, title, subtitle, icon_png)) in items.iter().enumerate() {
+        for (idx, (hit_id, title, subtitle, icon_path)) in items.iter().enumerate() {
             let ry = (CTX_PAD_Y + (idx as i32) * (CTX_ROW_H + CTX_ROW_GAP)) as f64;
             let hovered = hover_idx == *hit_id || kbd_selected_row == Some(idx);
 
@@ -199,7 +200,7 @@ pub unsafe fn render_desktop_ctx_menu_surface(
                 fill(cr);
             }
 
-            draw_png_scaled(api, cr, icon_png, row_x + 8.0, ry + 8.0, 28.0);
+            draw_icon_cached(api, wp_api, cr, icon_path, row_x + 8.0, ry + 8.0, 28.0);
 
             let tfg = if hovered { pal.hover_fg } else { pal.fg };
             sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);

@@ -4,7 +4,7 @@ use super::context::{CtxAction, CtxMenuItem};
 use crate::desktop_items::{DesktopItem, DesktopItemKind};
 use dragon_common::desktop_actions::{list_open_with_apps, PinnedAppEntry};
 use dragon_common::menu_catalog::MenuAppEntry;
-use dragon_common::paths::resolve_icon_png;
+use dragon_common::paths::resolve_icon_best;
 use dragon_common::window_layout::TaskbarWindowEntry;
 use std::path::{Path, PathBuf};
 
@@ -13,24 +13,24 @@ pub fn build_desktop_bg_ctx_items(desktop_dir: &Path, has_clipboard: bool) -> Ve
     let dir = desktop_dir.to_path_buf();
     vec![
         CtxMenuItem::new("New Folder", CtxAction::NewFolder(dir.clone()))
-            .with_icon(resolve_icon_png("icon-folder")),
+            .with_icon(resolve_icon_best("icon-folder")),
         CtxMenuItem::new("New Text Document", CtxAction::NewTextFile(dir.clone()))
-            .with_icon(resolve_icon_png("icon-editor")),
+            .with_icon(resolve_icon_best("icon-editor")),
         CtxMenuItem::new("Paste", CtxAction::PasteInto(dir.clone()))
             .with_enabled(has_clipboard)
             .with_sep(),
         CtxMenuItem::new("Open in Terminal", CtxAction::OpenInTerminal(dir.clone()))
-            .with_icon(resolve_icon_png("icon-terminal"))
+            .with_icon(resolve_icon_best("icon-terminal"))
             .with_sep(),
         CtxMenuItem::new("Open Desktop in Aronnax", CtxAction::OpenInAronnax(dir))
-            .with_icon(resolve_icon_png("icon-aronnax")),
+            .with_icon(resolve_icon_best("icon-aronnax")),
         CtxMenuItem::new("Appearance", CtxAction::OpenAppearance)
-            .with_icon(resolve_icon_png("icon-appearance"))
+            .with_icon(resolve_icon_best("icon-appearance"))
             .with_sep(),
         CtxMenuItem::new("Display Settings", CtxAction::OpenDisplaySettings)
-            .with_icon(resolve_icon_png("icon-display")),
+            .with_icon(resolve_icon_best("icon-display")),
         CtxMenuItem::new("Taskbar & Dock Settings", CtxAction::OpenTaskbarSettings)
-            .with_icon(resolve_icon_png("icon-taskbar")),
+            .with_icon(resolve_icon_best("icon-taskbar")),
     ]
 }
 
@@ -52,7 +52,7 @@ pub fn build_desktop_item_ctx_items(
             let trash_dir = home.join(".local/share/Trash/files");
             vec![
                 CtxMenuItem::new("Open Trash", CtxAction::OpenTrash)
-                    .with_icon(resolve_icon_png("icon-trash")),
+                    .with_icon(resolve_icon_best("icon-trash")),
                 CtxMenuItem::new("Empty Trash", CtxAction::EmptyTrash)
                     .with_enabled(trash_non_empty),
                 CtxMenuItem::new("Properties", CtxAction::FileProperties(trash_dir)).with_sep(),
@@ -76,7 +76,7 @@ pub fn build_desktop_item_ctx_items(
             };
             let mut out = vec![
                 CtxMenuItem::new("Open", CtxAction::OpenDesktopItem(item.id.clone()))
-                    .with_icon(resolve_icon_png(icon_stem)),
+                    .with_icon(resolve_icon_best(icon_stem)),
                 CtxMenuItem::new(
                     pin_lbl,
                     CtxAction::PinOrUnpinBuiltinApp {
@@ -86,7 +86,7 @@ pub fn build_desktop_item_ctx_items(
                         icon_stem: icon_stem.to_string(),
                     },
                 )
-                .with_icon(resolve_icon_png("icon-taskbar")),
+                .with_icon(resolve_icon_best("icon-taskbar")),
             ];
             if let Some(df) = desktop_file {
                 out.push(CtxMenuItem::new("Copy", CtxAction::CopyPath(df.clone())).with_sep());
@@ -107,7 +107,7 @@ pub fn build_desktop_item_ctx_items(
             out
         }
         DesktopItemKind::Directory { path } => {
-            let folder_icon = resolve_icon_png("icon-folder");
+            let folder_icon = resolve_icon_best("icon-folder");
             build_fs_entry_ctx_items(
                 item,
                 path,
@@ -150,7 +150,7 @@ fn build_fs_entry_ctx_items(
         CtxMenuItem::new(paste_label, CtxAction::PasteInto(paste_dest)).with_enabled(has_clipboard),
         CtxMenuItem::new("Duplicate", CtxAction::DuplicatePath(path.to_path_buf())).with_sep(),
         CtxMenuItem::new("Move to Trash", CtxAction::MoveToTrash(path.to_path_buf()))
-            .with_icon(resolve_icon_png("icon-trash")),
+            .with_icon(resolve_icon_best("icon-trash")),
         CtxMenuItem::new("Properties", CtxAction::FileProperties(path.to_path_buf())).with_sep(),
     ]
 }
@@ -168,7 +168,7 @@ pub fn build_open_with_submenu_items(path: &Path) -> Vec<CtxMenuItem> {
                     working_dir: app.working_dir,
                 },
             )
-            .with_icon(resolve_icon_png(&app.icon_stem))
+            .with_icon(resolve_icon_best(&app.icon_stem))
         })
         .collect()
 }
@@ -188,7 +188,7 @@ pub fn build_taskbar_ctx_items(
                     args: pin.args.clone(),
                 },
             )
-            .with_icon(resolve_icon_png(&pin.icon_stem)),
+            .with_icon(resolve_icon_best(&pin.icon_stem)),
         );
         items.push(CtxMenuItem::new(
             "Unpin from Taskbar / Dock",
@@ -196,7 +196,7 @@ pub fn build_taskbar_ctx_items(
         ));
         items.push(
             CtxMenuItem::new("Taskbar & Dock Settings", CtxAction::OpenTaskbarSettings)
-                .with_icon(resolve_icon_png("icon-taskbar"))
+                .with_icon(resolve_icon_best("icon-taskbar"))
                 .with_sep(),
         );
         return items;
@@ -218,7 +218,7 @@ pub fn build_taskbar_ctx_items(
         ));
         items.push(
             CtxMenuItem::new("Taskbar & Dock Settings", CtxAction::OpenTaskbarSettings)
-                .with_icon(resolve_icon_png("icon-taskbar"))
+                .with_icon(resolve_icon_best("icon-taskbar"))
                 .with_sep(),
         );
         return items;
@@ -226,17 +226,17 @@ pub fn build_taskbar_ctx_items(
 
     vec![
         CtxMenuItem::new("Taskbar & Dock Settings", CtxAction::OpenTaskbarSettings)
-            .with_icon(resolve_icon_png("icon-taskbar")),
+            .with_icon(resolve_icon_best("icon-taskbar")),
         CtxMenuItem::new("Open Applications Menu", CtxAction::OpenStartMenu)
-            .with_icon(resolve_icon_png("besos-icon"))
+            .with_icon(resolve_icon_best("besos-icon"))
             .with_sep(),
         CtxMenuItem::new("System Monitor", CtxAction::OpenSystemMonitor)
-            .with_icon(resolve_icon_png("icon-system-monitor")),
+            .with_icon(resolve_icon_best("icon-system-monitor")),
         CtxMenuItem::new("Appearance", CtxAction::OpenAppearance)
-            .with_icon(resolve_icon_png("icon-appearance"))
+            .with_icon(resolve_icon_best("icon-appearance"))
             .with_sep(),
         CtxMenuItem::new("Display Settings", CtxAction::OpenDisplaySettings)
-            .with_icon(resolve_icon_png("icon-display")),
+            .with_icon(resolve_icon_best("icon-display")),
     ]
 }
 
@@ -256,16 +256,16 @@ pub fn build_start_menu_app_ctx_items(entry: &MenuAppEntry, is_pinned: bool) -> 
     };
     vec![
         CtxMenuItem::new(pin_label, CtxAction::PinOrUnpinMenuApp(entry.clone()))
-            .with_icon(resolve_icon_png("icon-taskbar")),
+            .with_icon(resolve_icon_best("icon-taskbar")),
         CtxMenuItem::new(
             "Create Desktop Launcher",
             CtxAction::CreateDesktopLauncher(entry.clone()),
         )
-        .with_icon(resolve_icon_png("icon-app-generic")),
+        .with_icon(resolve_icon_best("icon-app-generic")),
         CtxMenuItem::new(fav_label, CtxAction::ToggleFavourite(entry.clone()))
-            .with_icon(resolve_icon_png("cat-favourites")),
+            .with_icon(resolve_icon_best("cat-favourites")),
         CtxMenuItem::new("Properties", CtxAction::AppProperties(entry.app_id.clone())).with_sep(),
         CtxMenuItem::new("Uninstall", CtxAction::UninstallApp(entry.app_id.clone()))
-            .with_icon(resolve_icon_png("icon-trash")),
+            .with_icon(resolve_icon_best("icon-trash")),
     ]
 }

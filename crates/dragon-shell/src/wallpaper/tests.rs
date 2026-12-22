@@ -341,3 +341,126 @@ fn test_paint_frosted_backdrop_crop_blits_blurred_wallpaper() {
         s_destroy(bg);
     }
 }
+
+#[test]
+fn test_draw_cached_svg_renders_crisp_at_1x_and_2x_hidpi() {
+    let icons_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/icons");
+    let logo_svg = icons_dir.join("besos-logo-dark.svg");
+    let term_svg = icons_dir.join("icon-terminal.svg");
+    assert!(logo_svg.is_file(), "transparent besos-logo-dark.svg must exist");
+    assert!(term_svg.is_file(), "icon-terminal.svg must exist");
+
+    unsafe {
+        let Some(api) = load_cairo_api() else {
+            return;
+        };
+        if !has_shared_lib(c"librsvg-2.so.2") {
+            return;
+        }
+        let cs_create = api.image_surface_create.unwrap();
+        let create = api.create.unwrap();
+        let destroy = api.destroy.unwrap();
+        let s_destroy = api.surface_destroy.unwrap();
+        let s_flush = api.surface_flush.unwrap();
+        let s_data = api.image_surface_get_data.unwrap();
+        let s_stride = api.image_surface_get_stride.unwrap();
+
+        let mut wp_api = WallpaperImageApi::empty();
+
+        // 1x surface: draw transparent besos-logo-dark.svg at logical 40x40
+        let s1 = cs_create(CAIRO_FORMAT_ARGB32, 48, 48);
+        let cr1 = create(s1);
+        assert!(wp_api.draw_cached_icon(&api, cr1, logo_svg.to_str().unwrap(), 4.3, 4.7, 40.0));
+        s_flush(s1);
+        let p1 = s_data(s1);
+        let st1 = s_stride(s1) as usize;
+        // Corner pixel must remain transparent (zero opaque backdrop box!)
+        assert_eq!(*p1.add(4 * st1 + 4 * 4 + 3), 0, "brand icon SVG must have transparent background");
+        let mut opaque_1x = 0usize;
+        for y in 0..48usize {
+            let row = p1.add(y * st1);
+            for x in 0..48usize {
+                if *row.add(x * 4 + 3) > 128 {
+                    opaque_1x += 1;
+                }
+            }
+        }
+        assert!(opaque_1x > 250, "expected rasterized SVG emblem pixels at 1x, got {opaque_1x}");
+        destroy(cr1);
+        s_destroy(s1);
+
+        // 2x HiDPI surface: logical 40x40 drawn onto 96x96 physical surface with cairo_scale(2, 2)
+        let s2 = cs_create(CAIRO_FORMAT_ARGB32, 96, 96);
+        let cr2 = create(s2);
+        (api.scale.unwrap())(cr2, 2.0, 2.0);
+        assert!(wp_api.draw_cached_icon(&api, cr2, term_svg.to_str().unwrap(), 4.2, 4.6, 40.0));
+        s_flush(s2);
+        let p2 = s_data(s2);
+        let st2 = s_stride(s2) as usize;
+        let mut opaque_2x = 0usize;
+        for y in 0..96usize {
+            let row = p2.add(y * st2);
+            for x in 0..96usize {
+                if *row.add(x * 4 + 3) > 128 {
+                    opaque_2x += 1;
+                }
+            }
+        }
+        // 40x40 logical at 2x = 80x80 physical (~6400 px); must fill physical 2x extent, not 1x (~1600 px)
+        assert!(
+            opaque_2x > 3000,
+            "expected native 2x HiDPI SVG rasterization (>3000 px), got {opaque_2x}"
+        );
+        destroy(cr2);
+        s_destroy(s2);
+    }
+}
+
+#[test]
+fn test_zero_unused_static_png_icons_in_assets_and_theme() {
+    fn collect_pngs(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        let Ok(rd) = fs::read_dir(dir) else {
+            return;
+        };
+        for ent in rd.flatten() {
+            let p = ent.path();
+            if p.is_dir() {
+                collect_pngs(&p, out);
+            } else if p
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("png"))
+            {
+                out.push(p);
+            }
+        }
+    }
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let icons_dir = root.join("assets/icons");
+    let theme_dir = root.join("themes/BesOS-icons");
+    for req in [
+        "besos-icon.svg",
+        "besos-logo-light.svg",
+        "besos-logo-dark.svg",
+        "icon-aronnax.svg",
+        "icon-terminal.svg",
+        "icon-bes-store.svg",
+        "icon-install-besos.svg",
+        "icon-update-manager.svg",
+        "icon-trash.svg",
+        "icon-trash-full.svg",
+        "icon-folder.svg",
+        "cat-all.svg",
+    ] {
+        assert!(icons_dir.join(req).is_file(), "missing required vector icon {req}");
+    }
+    let mut pngs = Vec::new();
+    collect_pngs(&icons_dir, &mut pngs);
+    collect_pngs(&theme_dir, &mut pngs);
+    assert!(
+        pngs.is_empty(),
+        "unused static .png icons must not remain in assets/icons or themes/BesOS-icons: {:?}",
+        pngs
+    );
+}

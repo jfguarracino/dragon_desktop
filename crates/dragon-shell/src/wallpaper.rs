@@ -9,7 +9,9 @@ mod tests;
 
 pub use blur::{box_blur_argb32, downscale_2x_argb32, paint_frosted_backdrop, FROSTED_BLUR_RADIUS};
 
-use crate::icon_cache::{normalize_icon_px, IconCacheKey, IconSurfaceCache};
+use crate::icon_cache::{
+    effective_device_scale, normalize_icon_px, IconCacheKey, IconSurfaceCache,
+};
 use dragon_common::cairo::{CairoApi, CAIRO_FORMAT_ARGB32, CAIRO_STATUS_SUCCESS};
 use dragon_common::icon_color::{load_recolored_svg_bytes_for_stem, AronnaxIconColor};
 use dragon_common::sys::{dlopen, dlsym, RTLD_LAZY};
@@ -230,7 +232,8 @@ impl WallpaperImageApi {
         self.ensure_icon_cache().path_exists_cached(path)
     }
 
-    /// Draws a PNG icon at `(x, y, target_sz)` using a pre-rasterized in-memory ARGB32 surface.
+    /// Draws a PNG icon at `(x, y, target_sz)` using a pre-rasterized in-memory ARGB32 surface
+    /// matched to the active Cairo CTM device scale (used only for third-party raster icons).
     ///
     /// # Safety
     /// `cr` must be a valid `cairo_t*` and callers must hold `InternalCairoGuard`.
@@ -246,7 +249,8 @@ impl WallpaperImageApi {
         if cr.is_null() || path.is_empty() || target_sz <= 0.0 {
             return false;
         }
-        let px = normalize_icon_px(target_sz.round() as i32);
+        let dev_scale = effective_device_scale(api, cr);
+        let px = normalize_icon_px((target_sz * dev_scale).round() as i32);
         let surf = self.ensure_icon_cache().get_or_load_png(api, path, px);
         if let Some(s) = surf {
             IconSurfaceCache::blit_surface(api, cr, s, x, y, px, target_sz);
@@ -256,8 +260,94 @@ impl WallpaperImageApi {
         }
     }
 
-    /// Draws a recolorable BesOS SVG icon using a pre-rasterized in-memory ARGB32 surface,
-    /// eliminating per-frame `librsvg` XML parsing & tessellation overhead.
+    /// Draws an `.svg` icon file at exact physical device resolution (`target_sz * dev_scale`),
+    /// caching the pre-rasterized ARGB32 surface in memory so repeated frames are a 1:1 blit.
+    ///
+    /// # Safety
+    /// `cr` must be a valid `cairo_t*` and callers must hold `InternalCairoGuard`.
+    pub unsafe fn draw_cached_svg(
+        &mut self,
+        api: &CairoApi,
+        cr: *mut c_void,
+        path: &str,
+        x: f64,
+        y: f64,
+        target_sz: f64,
+    ) -> bool {
+        if cr.is_null() || path.is_empty() || target_sz <= 0.0 {
+            return false;
+        }
+        let dev_scale = effective_device_scale(api, cr);
+        let px = normalize_icon_px((target_sz * dev_scale).round() as i32);
+        let key = IconCacheKey::svg_file(path, px);
+        if let Some(cached) = self.ensure_icon_cache().get(&key) {
+            return if let Some(s) = cached {
+                IconSurfaceCache::blit_surface(api, cr, s, x, y, px, target_sz);
+                true
+            } else {
+                false
+            };
+        }
+        let (Some(create_surf), Some(status_fn), Some(create_cr), Some(destroy_cr), Some(destroy_surf)) = (
+            api.image_surface_create,
+            api.surface_status,
+            api.create,
+            api.destroy,
+            api.surface_destroy,
+        ) else {
+            return self.render_svg_file_scaled(cr, path, x, y, target_sz, target_sz);
+        };
+        let surf = create_surf(CAIRO_FORMAT_ARGB32, px, px);
+        if surf.is_null() || status_fn(surf) != CAIRO_STATUS_SUCCESS {
+            if !surf.is_null() {
+                destroy_surf(surf);
+            }
+            return self.render_svg_file_scaled(cr, path, x, y, target_sz, target_sz);
+        }
+        let tmp_cr = create_cr(surf);
+        let rendered = if !tmp_cr.is_null() {
+            let ok = self.render_svg_file_scaled(tmp_cr, path, 0.0, 0.0, px as f64, px as f64);
+            destroy_cr(tmp_cr);
+            ok
+        } else {
+            false
+        };
+        if !rendered {
+            destroy_surf(surf);
+            self.ensure_icon_cache().insert(api, key, None);
+            return false;
+        }
+        if let Some(flush) = api.surface_flush {
+            flush(surf);
+        }
+        self.ensure_icon_cache().insert(api, key, Some(surf));
+        IconSurfaceCache::blit_surface(api, cr, surf, x, y, px, target_sz);
+        true
+    }
+
+    /// Draws an icon from `path`, rendering `.svg` files natively at physical device resolution
+    /// via `librsvg` and falling back to PNG decoding only for third-party raster icons.
+    ///
+    /// # Safety
+    /// `cr` must be a valid `cairo_t*` and callers must hold `InternalCairoGuard`.
+    pub unsafe fn draw_cached_icon(
+        &mut self,
+        api: &CairoApi,
+        cr: *mut c_void,
+        path: &str,
+        x: f64,
+        y: f64,
+        target_sz: f64,
+    ) -> bool {
+        if is_svg_path(path) {
+            self.draw_cached_svg(api, cr, path, x, y, target_sz)
+        } else {
+            self.draw_cached_png(api, cr, path, x, y, target_sz)
+        }
+    }
+
+    /// Draws a recolorable BesOS SVG icon using a pre-rasterized in-memory ARGB32 surface
+    /// matched to the active Cairo CTM device scale, eliminating per-frame `librsvg` overhead.
     ///
     /// # Safety
     /// `cr` must be a valid `cairo_t*` and callers must hold `InternalCairoGuard`.
@@ -275,7 +365,8 @@ impl WallpaperImageApi {
         if cr.is_null() || stem.is_empty() || target_sz <= 0.0 {
             return false;
         }
-        let px = normalize_icon_px(target_sz.round() as i32);
+        let dev_scale = effective_device_scale(api, cr);
+        let px = normalize_icon_px((target_sz * dev_scale).round() as i32);
         let key = IconCacheKey::svg(stem, icon_color, px);
         if let Some(cached) = self.ensure_icon_cache().get(&key) {
             return if let Some(s) = cached {
@@ -317,6 +408,9 @@ impl WallpaperImageApi {
             destroy_surf(surf);
             self.ensure_icon_cache().insert(api, key, None);
             return false;
+        }
+        if let Some(flush) = api.surface_flush {
+            flush(surf);
         }
         self.ensure_icon_cache().insert(api, key, Some(surf));
         IconSurfaceCache::blit_surface(api, cr, surf, x, y, px, target_sz);

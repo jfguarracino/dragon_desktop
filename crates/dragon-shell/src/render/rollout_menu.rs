@@ -1,6 +1,6 @@
 //! BesOS Rollout Start Menu surface renderer (frame, header, app list rows, scrollbar).
 
-use super::common::{draw_icon_with_color, draw_png_cached, resolve_app_png_path, truncate_chars};
+use super::common::{draw_icon_cached, draw_icon_with_color, resolve_app_icon_path, truncate_chars};
 use super::rollout_panes::{draw_rollout_categories_pane, draw_rollout_search_bar};
 use crate::config::{BesThemeState, BES_POS_BOTTOM};
 use crate::menu::{
@@ -238,8 +238,8 @@ pub unsafe fn render_rollout_menu_surface(
                     );
                     stroke(cr);
                 }
-                let store_png = dragon_common::paths::resolve_icon_png("icon-bes-store");
-                draw_png_cached(api, wp_api, cr, &store_png, right_x + 8.0, by + 5.0, 26.0);
+                let store_icon = dragon_common::paths::resolve_icon_best("icon-bes-store");
+                draw_icon_cached(api, wp_api, cr, &store_icon, right_x + 8.0, by + 5.0, 26.0);
                 let tfg = if hovered { acc_fg } else { main_fg };
                 rgba(cr, tfg.r, tfg.g, tfg.b, 0.96);
                 sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
@@ -271,7 +271,7 @@ pub unsafe fn render_rollout_menu_surface(
                     }
                 }
 
-                let icon_path = resolve_app_png_path(wp_api, item);
+                let icon_path = resolve_app_icon_path(wp_api, item);
                 draw_icon_with_color(
                     api, wp_api, cr, &item.icon_stem, &icon_path, icon_color, right_x + 7.0, ry + 5.0,
                     24.0,

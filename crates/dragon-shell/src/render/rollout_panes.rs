@@ -1,6 +1,6 @@
 //! Rollout Start Menu left categories sidebar, Lock/Power footer, and search input bar.
 
-use super::common::{draw_png_cached, truncate_chars};
+use super::common::{draw_icon_cached, truncate_chars};
 use super::tray_cluster::{draw_lock_button_squircle, draw_power_button_squircle};
 use crate::config::BesThemeState;
 use crate::menu::{
@@ -84,8 +84,8 @@ pub(super) unsafe fn draw_rollout_categories_pane(
             }
         }
 
-        let cat_png = dragon_common::paths::resolve_icon_png(cat.icon_stem());
-        draw_png_cached(api, wp_api, cr, &cat_png, 22.0, by + 7.0, 16.0);
+        let cat_icon = dragon_common::paths::resolve_icon_best(cat.icon_stem());
+        draw_icon_cached(api, wp_api, cr, &cat_icon, 22.0, by + 7.0, 16.0);
 
         let tfg = if active { acc_fg } else { side_fg };
         sel_font(
@@ -121,8 +121,8 @@ pub(super) unsafe fn draw_rollout_categories_pane(
     } else {
         "besos-logo-dark"
     };
-    let logo_path = dragon_common::paths::resolve_icon_png(logo_stem);
-    draw_png_cached(api, wp_api, cr, &logo_path, 18.0, by + 6.0, 22.0);
+    let logo_path = dragon_common::paths::resolve_icon_best(logo_stem);
+    draw_icon_cached(api, wp_api, cr, &logo_path, 18.0, by + 6.0, 22.0);
     sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     font_sz(cr, 12.0);
     rgba(cr, side_fg.r, side_fg.g, side_fg.b, 0.80);

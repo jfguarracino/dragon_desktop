@@ -10,6 +10,7 @@ pub const CAIRO_FORMAT_ARGB32: c_int = 0;
 pub const CAIRO_OPERATOR_CLEAR: c_int = 0;
 pub const CAIRO_OPERATOR_SOURCE: c_int = 1;
 pub const CAIRO_OPERATOR_OVER: c_int = 2;
+pub const CAIRO_FILTER_BEST: c_int = 2;
 pub const CAIRO_FILL_RULE_EVEN_ODD: c_int = 1;
 pub const CAIRO_LINE_CAP_ROUND: c_int = 1;
 pub const CAIRO_LINE_JOIN_ROUND: c_int = 1;
@@ -66,6 +67,8 @@ pub struct CairoApi {
     pub set_source_rgba: Option<unsafe extern "C" fn(*mut c_void, f64, f64, f64, f64)>,
     pub set_source_rgb: Option<unsafe extern "C" fn(*mut c_void, f64, f64, f64)>,
     pub set_source_surface: Option<unsafe extern "C" fn(*mut c_void, *mut c_void, f64, f64)>,
+    pub get_source: Option<unsafe extern "C" fn(*mut c_void) -> *mut c_void>,
+    pub pattern_set_filter: Option<unsafe extern "C" fn(*mut c_void, c_int)>,
     pub new_path: Option<unsafe extern "C" fn(*mut c_void)>,
     pub new_sub_path: Option<unsafe extern "C" fn(*mut c_void)>,
     pub close_path: Option<unsafe extern "C" fn(*mut c_void)>,
@@ -129,6 +132,8 @@ impl CairoApi {
             set_source_rgba: None,
             set_source_rgb: None,
             set_source_surface: None,
+            get_source: None,
+            pattern_set_filter: None,
             new_path: None,
             new_sub_path: None,
             close_path: None,
@@ -193,6 +198,8 @@ impl CairoApi {
         load!(set_source_rgba, resolve_next, b"cairo_set_source_rgba\0");
         load!(set_source_rgb, resolve_next, b"cairo_set_source_rgb\0");
         load!(set_source_surface, resolve_sym, b"cairo_set_source_surface\0");
+        load!(get_source, resolve_sym, b"cairo_get_source\0");
+        load!(pattern_set_filter, resolve_sym, b"cairo_pattern_set_filter\0");
         load!(new_path, resolve_sym, b"cairo_new_path\0");
         load!(new_sub_path, resolve_sym, b"cairo_new_sub_path\0");
         load!(close_path, resolve_sym, b"cairo_close_path\0");

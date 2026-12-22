@@ -1,6 +1,6 @@
 //! Cairo rendering for Workspace Overview window miniatures, minimized chips, and drag ghosts.
 
-use super::draw::{draw_icon_png, draw_text_line, measure_text_w, rounded_rect, truncate_chars};
+use super::draw::{draw_icon, draw_text_line, measure_text_w, rounded_rect, truncate_chars};
 use super::overview_layout::{MiniWindowRect, OverviewDragState};
 use crate::config::BesThemeState;
 use crate::wallpaper::WallpaperImageApi;
@@ -41,7 +41,7 @@ pub(super) unsafe fn draw_minimized_chip(
     stroke(cr);
 
     if !is_dragged_src {
-        draw_icon_png(api, wp_api, cr, &win.icon_stem, mr.x + 4.0, mr.y + 3.0, 14.0);
+        draw_icon(api, wp_api, cr, &win.icon_stem, mr.x + 4.0, mr.y + 3.0, 14.0);
     }
     let max_ch = ((mr.w - 26.0) / 6.2).max(3.0) as usize;
     let lbl = truncate_chars(&win.title, max_ch);
@@ -139,7 +139,7 @@ pub(super) unsafe fn draw_open_window_miniature(
     let icon_x = mr.x + (mr.w - icon_sz) * 0.5;
     let icon_y = mr.y + tb_h + (body_h - icon_sz) * 0.34;
     if !is_dragged_src {
-        draw_icon_png(api, wp_api, cr, &win.icon_stem, icon_x, icon_y, icon_sz);
+        draw_icon(api, wp_api, cr, &win.icon_stem, icon_x, icon_y, icon_sz);
     }
 
     if body_h >= 40.0 && mr.w >= 68.0 {
@@ -218,7 +218,7 @@ pub(super) unsafe fn draw_dragged_window_ghost(
         rounded_rect(api, cr, gx, gy, gw, gh, 8.0);
         rgba(cr, 0.14, 0.19, 0.25, 0.96 * eased);
         fill(cr);
-        draw_icon_png(api, wp_api, cr, &win.icon_stem, gx + 6.0, gy + (gh - 18.0) * 0.5, 18.0);
+        draw_icon(api, wp_api, cr, &win.icon_stem, gx + 6.0, gy + (gh - 18.0) * 0.5, 18.0);
         let max_ch = ((gw - 32.0) / 6.2).max(4.0) as usize;
         let lbl = truncate_chars(&win.title, max_ch);
         draw_text_line(
@@ -265,7 +265,7 @@ pub(super) unsafe fn draw_dragged_window_ghost(
         let icon_sz = (body_h * 0.46).clamp(20.0, 38.0).min(gw * 0.36);
         let icon_x = gx + (gw - icon_sz) * 0.5;
         let icon_y = gy + tb_h + (body_h - icon_sz) * 0.32;
-        draw_icon_png(api, wp_api, cr, &win.icon_stem, icon_x, icon_y, icon_sz);
+        draw_icon(api, wp_api, cr, &win.icon_stem, icon_x, icon_y, icon_sz);
 
         let max_ch = ((gw - 16.0) / 6.2).max(5.0) as usize;
         let t_lbl = truncate_chars(&win.title, max_ch);

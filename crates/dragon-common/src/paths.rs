@@ -112,7 +112,7 @@ pub fn icon_search_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-/// Resolves a filename (e.g. `icon-folder.png`) across Dragon/BesOS icon search directories.
+/// Resolves a filename (e.g. `icon-folder.svg`) across Dragon/BesOS icon search directories.
 pub fn resolve_icon_file(filename: &str) -> String {
     if filename.starts_with('/') {
         return filename.to_string();
@@ -129,21 +129,48 @@ pub fn resolve_icon_file(filename: &str) -> String {
         .unwrap_or_else(|| format!("/usr/share/icons/dragon/{filename}"))
 }
 
-/// Resolves `<stem>.png` across Dragon/BesOS icon search directories.
-pub fn resolve_icon_png(stem: &str) -> String {
-    resolve_icon_file(&format!("{stem}.png"))
+/// Resolves `<stem>.svg` across Dragon/BesOS icon search directories.
+pub fn resolve_icon_svg(stem: &str) -> String {
+    resolve_icon_file(&format!("{stem}.svg"))
 }
 
-/// Returns `true` if `<stem>.png` or `<stem>.svg` exists in any Dragon/BesOS icon directory.
+/// Resolves the highest-fidelity icon file for `stem` across Dragon/BesOS icon directories,
+/// always preferring vector `<stem>.svg` first and falling back to `<stem>.png` only for
+/// third-party raster icons that do not ship an `.svg` counterpart.
+pub fn resolve_icon_best(stem: &str) -> String {
+    if stem.starts_with('/') {
+        return stem.to_string();
+    }
+    let dirs = icon_search_dirs();
+    let svg = format!("{stem}.svg");
+    for dir in &dirs {
+        let candidate = dir.join(&svg);
+        if candidate.is_file() {
+            return candidate.to_string_lossy().into_owned();
+        }
+    }
+    let png = format!("{stem}.png");
+    for dir in &dirs {
+        let candidate = dir.join(&png);
+        if candidate.is_file() {
+            return candidate.to_string_lossy().into_owned();
+        }
+    }
+    dirs.first()
+        .map(|d| d.join(&svg).to_string_lossy().into_owned())
+        .unwrap_or_else(|| format!("/usr/share/icons/dragon/{svg}"))
+}
+
+/// Returns `true` if `<stem>.svg` or `<stem>.png` exists in any Dragon/BesOS icon directory.
 pub fn icon_stem_exists(stem: &str) -> bool {
     if stem.is_empty() {
         return false;
     }
-    let png = format!("{stem}.png");
     let svg = format!("{stem}.svg");
+    let png = format!("{stem}.png");
     icon_search_dirs()
         .iter()
-        .any(|dir| dir.join(&png).is_file() || dir.join(&svg).is_file())
+        .any(|dir| dir.join(&svg).is_file() || dir.join(&png).is_file())
 }
 
 /// Returns ordered background/wallpaper search directories (honoring `DRAGON_DATA_DIR` first).
@@ -229,22 +256,32 @@ mod tests {
         let bgs = root.join("backgrounds");
         fs::create_dir_all(&icons).unwrap();
         fs::create_dir_all(&bgs).unwrap();
-        let icon_file = icons.join("icon-sample.png");
+        let icon_svg = icons.join("icon-sample.svg");
+        let icon_png = icons.join("icon-sample.png");
+        let third_party_png = icons.join("third-party-raster.png");
         let bg_file = bgs.join("wall-sample.svg");
-        fs::write(&icon_file, b"png").unwrap();
+        fs::write(&icon_svg, b"<svg/>").unwrap();
+        fs::write(&icon_png, b"png").unwrap();
+        fs::write(&third_party_png, b"png").unwrap();
         fs::write(&bg_file, b"<svg/>").unwrap();
 
         let prev = env::var_os("DRAGON_DATA_DIR");
         env::set_var("DRAGON_DATA_DIR", &root);
 
-        assert_eq!(resolve_icon_png("icon-sample"), icon_file.to_string_lossy());
+        assert_eq!(resolve_icon_svg("icon-sample"), icon_svg.to_string_lossy());
+        assert_eq!(resolve_icon_best("icon-sample"), icon_svg.to_string_lossy());
+        assert_eq!(
+            resolve_icon_best("third-party-raster"),
+            third_party_png.to_string_lossy()
+        );
         assert!(icon_stem_exists("icon-sample"));
+        assert!(icon_stem_exists("third-party-raster"));
         assert!(!icon_stem_exists(""));
         assert_eq!(
             resolve_background_file("wall-sample.svg"),
             bg_file.to_string_lossy()
         );
-        assert_eq!(resolve_icon_file("/abs/path.png"), "/abs/path.png");
+        assert_eq!(resolve_icon_file("/abs/path.svg"), "/abs/path.svg");
 
         match prev {
             Some(v) => env::set_var("DRAGON_DATA_DIR", v),

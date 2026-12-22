@@ -108,7 +108,7 @@ pub(super) unsafe fn draw_panel_window_strip(
                     fill(cr);
                 }
 
-                let icon_path = resolve_panel_icon_path(wp_api, &win.icon_stem, icon_sz as i32);
+                let icon_path = resolve_panel_icon_path(wp_api, &win.icon_stem);
                 let ix = if show_text {
                     px + 8.0 * s
                 } else {
@@ -196,7 +196,7 @@ pub(super) unsafe fn draw_panel_window_strip(
                 }
             }
 
-            let icon_path = resolve_panel_icon_path(wp_api, &win.icon_stem, icon_draw as i32);
+            let icon_path = resolve_panel_icon_path(wp_api, &win.icon_stem);
             let ix = rx + (slot - icon_draw) * 0.5;
             let iy = ry + (slot - icon_draw) * 0.5 - (if horiz { 1.5 * s } else { 0.0 });
             draw_icon_with_color(

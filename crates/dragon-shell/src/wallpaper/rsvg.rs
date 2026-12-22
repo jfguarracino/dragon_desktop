@@ -126,6 +126,53 @@ impl WallpaperImageApi {
         ok
     }
 
+    /// Renders an `.svg` file directly into `(x, y, target_w, target_h)` on `cr`
+    /// while preserving aspect ratio.
+    ///
+    /// # Safety
+    /// `cr` must be a valid `cairo_t*`, and callers in intercepted contexts must hold
+    /// `InternalCairoGuard` so temporary Cairo contexts inside `librsvg` do not reenter.
+    #[allow(clippy::too_many_arguments)]
+    pub unsafe fn render_svg_file_scaled(
+        &mut self,
+        cr: *mut c_void,
+        path: &str,
+        x: f64,
+        y: f64,
+        target_w: f64,
+        target_h: f64,
+    ) -> bool {
+        if cr.is_null() || path.is_empty() || target_w <= 0.0 || target_h <= 0.0 {
+            return false;
+        }
+        self.ensure_rsvg();
+        let (Some(new_from_file), Some(render_doc)) =
+            (self.rsvg_new_from_file, self.rsvg_render_doc)
+        else {
+            return false;
+        };
+        let Ok(c_path) = CString::new(path) else {
+            return false;
+        };
+        let handle = new_from_file(c_path.as_ptr(), std::ptr::null_mut());
+        if handle.is_null() {
+            return false;
+        }
+        let (src_w, src_h) = self.measure_rsvg_dims(handle);
+        let (vx, vy, vw, vh) = compute_aspect_fit_rect(src_w, src_h, x, y, target_w, target_h);
+        let viewport = RsvgRectangle {
+            x: vx,
+            y: vy,
+            width: vw,
+            height: vh,
+        };
+        let ok = render_doc(handle, cr, &viewport, std::ptr::null_mut()) != 0;
+        if let Some(unref) = self.g_object_unref {
+            unref(handle);
+        }
+        ok
+    }
+
     /// Renders an `.svg` file directly onto `dst_surface` (`w × h`) at native vector resolution
     /// using aspect-fill (`scale-crop`, centered) over a solid `bg` backdrop.
     ///

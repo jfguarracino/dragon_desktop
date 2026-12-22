@@ -1,7 +1,7 @@
 //! `Alt+Tab` Window Switcher HUD layout, hit-testing, and Cairo rendering.
 
 use super::draw::{
-    draw_icon_png, draw_text_line, is_dark_theme, measure_text_w, rounded_rect, truncate_chars,
+    draw_icon, draw_text_line, is_dark_theme, measure_text_w, rounded_rect, truncate_chars,
 };
 use crate::config::BesThemeState;
 use crate::wallpaper::WallpaperImageApi;
@@ -265,7 +265,7 @@ pub unsafe fn render_window_switcher_surface(
         let icon_sz = 46.0;
         let icon_x = item.x + (item.w - icon_sz) * 0.5;
         let icon_y = item.y + if win.minimized { 14.0 } else { 20.0 };
-        draw_icon_png(api, wp_api, cr, &win.icon_stem, icon_x, icon_y, icon_sz);
+        draw_icon(api, wp_api, cr, &win.icon_stem, icon_x, icon_y, icon_sz);
 
         if win.minimized {
             let mtxt = "Minimized";

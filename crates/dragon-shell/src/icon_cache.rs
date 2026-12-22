@@ -6,19 +6,21 @@
 //! animating/hovering the Start Menu.
 
 use dragon_common::cairo::{
-    CairoApi, CAIRO_FORMAT_ARGB32, CAIRO_OPERATOR_OVER, CAIRO_STATUS_SUCCESS,
+    CairoApi, CairoMatrix, CAIRO_FILTER_BEST, CAIRO_FORMAT_ARGB32, CAIRO_OPERATOR_OVER,
+    CAIRO_STATUS_SUCCESS,
 };
 use dragon_common::icon_color::{normalize_icon_stem, AronnaxIconColor};
 use std::collections::HashMap;
 use std::ffi::{c_void, CString};
 use std::path::Path;
 
-const MAX_ICON_SURFACES: usize = 192;
+const MAX_ICON_SURFACES: usize = 256;
 const MAX_PATH_PROBES: usize = 256;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum IconCacheKind {
     Png(String),
+    SvgFile(String),
     RecoloredSvg { stem: String, color: &'static str },
 }
 
@@ -36,6 +38,13 @@ impl IconCacheKey {
         }
     }
 
+    pub fn svg_file(path: &str, target_px: i32) -> Self {
+        Self {
+            kind: IconCacheKind::SvgFile(path.to_string()),
+            target_px: normalize_icon_px(target_px),
+        }
+    }
+
     pub fn svg(stem: &str, color: AronnaxIconColor, target_px: i32) -> Self {
         Self {
             kind: IconCacheKind::RecoloredSvg {
@@ -47,9 +56,34 @@ impl IconCacheKey {
     }
 }
 
-/// Clamps and normalizes icon pixel dimensions to a compact deterministic integer size.
+/// Clamps and normalizes icon physical pixel dimensions to a compact deterministic integer size
+/// (supporting up to 4x HiDPI icons without downsampling).
 pub fn normalize_icon_px(px: i32) -> i32 {
-    px.clamp(8, 256)
+    px.clamp(8, 512)
+}
+
+/// Reads the active uniform device scale from `cr`'s Cairo CTM (1.0 on standard displays,
+/// 2.0–4.0 on HiDPI surfaces where `cairo_scale` has been applied).
+///
+/// # Safety
+/// `cr` must be a valid `cairo_t*` pointer (or null, in which case 1.0 is returned).
+pub unsafe fn effective_device_scale(api: &CairoApi, cr: *mut c_void) -> f64 {
+    if cr.is_null() {
+        return 1.0;
+    }
+    let Some(get_mat) = api.get_matrix else {
+        return 1.0;
+    };
+    let mut m = CairoMatrix::default();
+    get_mat(cr, &mut m);
+    let sx = m.xx.hypot(m.yx);
+    let sy = m.xy.hypot(m.yy);
+    let scale = sx.max(sy);
+    if !scale.is_finite() || scale <= 0.01 {
+        1.0
+    } else {
+        scale.clamp(1.0, 4.0)
+    }
 }
 
 /// Bounded cache of pre-rasterized `CAIRO_FORMAT_ARGB32` icon surfaces and icon path probes.
@@ -143,7 +177,9 @@ impl IconSurfaceCache {
         surf
     }
 
-    /// Blits a pre-rasterized `target_px × target_px` surface onto `cr` at `(x, y)` with size `target_sz`.
+    /// Blits a pre-rasterized `cached_px × cached_px` surface onto `cr` at `(x, y)` with logical
+    /// size `target_sz`, snapping coordinates to the physical pixel grid for razor-sharp 1:1 output
+    /// on both 1x and HiDPI displays and applying `CAIRO_FILTER_BEST` whenever scaling is needed.
     ///
     /// # Safety
     /// `cr` and `surf` must be valid Cairo context and image surface pointers.
@@ -168,15 +204,42 @@ impl IconSurfaceCache {
         ) else {
             return;
         };
+        let dev_scale = effective_device_scale(api, cr);
+        let (sx, sy) = if let Some(get_mat) = api.get_matrix {
+            let mut m = CairoMatrix::default();
+            get_mat(cr, &mut m);
+            if m.xx.abs() > 0.01 && m.yy.abs() > 0.01 && m.xy.abs() < 1e-4 && m.yx.abs() < 1e-4 {
+                let dev_x = m.xx * x + m.x0;
+                let dev_y = m.yy * y + m.y0;
+                ((dev_x.round() - m.x0) / m.xx, (dev_y.round() - m.y0) / m.yy)
+            } else {
+                ((x * dev_scale).round() / dev_scale, (y * dev_scale).round() / dev_scale)
+            }
+        } else {
+            ((x * dev_scale).round() / dev_scale, (y * dev_scale).round() / dev_scale)
+        };
+
         save(cr);
-        trans(cr, x, y);
+        trans(cr, sx, sy);
         let cpx = cached_px.max(1) as f64;
-        if (target_sz - cpx).abs() > 0.5 {
+        let desired_phys = target_sz * dev_scale;
+        let scale_val = if (desired_phys - cpx).abs() <= 0.5 {
+            1.0 / dev_scale
+        } else {
+            target_sz / cpx
+        };
+        if (scale_val - 1.0).abs() > 1e-4 {
             if let Some(scale) = api.scale {
-                scale(cr, target_sz / cpx, target_sz / cpx);
+                scale(cr, scale_val, scale_val);
             }
         }
         set_surf(cr, surf, 0.0, 0.0);
+        if let (Some(get_src), Some(set_flt)) = (api.get_source, api.pattern_set_filter) {
+            let pat = get_src(cr);
+            if !pat.is_null() {
+                set_flt(pat, CAIRO_FILTER_BEST);
+            }
+        }
         paint(cr);
         restore(cr);
     }
@@ -250,8 +313,20 @@ unsafe fn rasterize_png_to_surface(api: &CairoApi, path: &str, target_px: i32) -
     let cr = create_cr(dst);
     if !cr.is_null() {
         set_op(cr, CAIRO_OPERATOR_OVER);
-        scale(cr, target_px as f64 / iw as f64, target_px as f64 / ih as f64);
+        let sc = (target_px as f64 / iw as f64).min(target_px as f64 / ih as f64);
+        let ox = (target_px as f64 - iw as f64 * sc) * 0.5;
+        let oy = (target_px as f64 - ih as f64 * sc) * 0.5;
+        if let Some(trans) = api.translate {
+            trans(cr, ox, oy);
+        }
+        scale(cr, sc, sc);
         set_surf(cr, src, 0.0, 0.0);
+        if let (Some(get_src), Some(set_flt)) = (api.get_source, api.pattern_set_filter) {
+            let pat = get_src(cr);
+            if !pat.is_null() {
+                set_flt(pat, CAIRO_FILTER_BEST);
+            }
+        }
         paint(cr);
         destroy_cr(cr);
     }
@@ -269,11 +344,15 @@ mod tests {
         let b = IconCacheKey::svg("Aronnax.svg", AronnaxIconColor::Default, 24);
         let c = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Purple, 24);
         let d = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Default, 32);
+        let e = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", 48);
+        let f = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", 96);
         assert_ne!(a, b);
         assert_ne!(a, c);
         assert_ne!(a, d);
+        assert_ne!(e, f);
         assert_eq!(normalize_icon_px(2), 8);
-        assert_eq!(normalize_icon_px(512), 256);
+        assert_eq!(normalize_icon_px(512), 512);
+        assert_eq!(normalize_icon_px(1024), 512);
     }
 
     #[test]

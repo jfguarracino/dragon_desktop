@@ -268,9 +268,9 @@ pub(super) unsafe fn draw_desktop_item_tile(
     }
     if !drew_icon
         && !item.icon_primary.is_empty()
-        && (wp_api.draw_cached_png(api, cr, &item.icon_primary, ix, iy, target)
+        && (wp_api.draw_cached_icon(api, cr, &item.icon_primary, ix, iy, target)
             || (!item.icon_fallback.is_empty()
-                && wp_api.draw_cached_png(api, cr, &item.icon_fallback, ix, iy, target)))
+                && wp_api.draw_cached_icon(api, cr, &item.icon_fallback, ix, iy, target)))
     {
         drew_icon = true;
     }

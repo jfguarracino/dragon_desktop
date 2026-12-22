@@ -62,6 +62,8 @@ pub unsafe fn load_cairo_api() -> Option<CairoApi> {
     load!(set_source_rgba, b"cairo_set_source_rgba\0");
     load!(set_source_rgb, b"cairo_set_source_rgb\0");
     load!(set_source_surface, b"cairo_set_source_surface\0");
+    load!(get_source, b"cairo_get_source\0");
+    load!(pattern_set_filter, b"cairo_pattern_set_filter\0");
     load!(new_path, b"cairo_new_path\0");
     load!(new_sub_path, b"cairo_new_sub_path\0");
     load!(close_path, b"cairo_close_path\0");

@@ -46,12 +46,9 @@ pub fn create_desktop_launcher(home_dir: &Path, entry: &MenuAppEntry) -> io::Res
     let stem = sanitize_desktop_filename(&entry.app_id);
     let target = desktop_dir.join(format!("{}.desktop", stem));
 
-    let svg_icon = format!("/usr/share/icons/besos/{}.svg", entry.icon_stem);
-    let png_icon = format!("/usr/share/icons/besos/{}.png", entry.icon_stem);
-    let icon_val = if Path::new(&svg_icon).exists() {
-        svg_icon
-    } else if Path::new(&png_icon).exists() {
-        png_icon
+    let resolved_icon = crate::paths::resolve_icon_best(&entry.icon_stem);
+    let icon_val = if Path::new(&resolved_icon).is_file() {
+        resolved_icon
     } else {
         entry.icon_stem.clone()
     };
