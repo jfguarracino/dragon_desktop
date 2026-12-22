@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <!-- 1. Solid Black Squircle Container with Crisp White Outline -->
+  <rect x="48" y="48" width="416" height="416" rx="104" ry="104"
+        fill="#000000" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round" />
+
+  <!-- 2. Subtle Monitor Screen Frame & Baseline Grid -->
+  <rect x="108" y="128" width="296" height="214" rx="26" ry="26"
+        fill="none" stroke="#FFFFFF" stroke-width="14" stroke-opacity="0.32" />
+  <line x1="124" y1="256" x2="388" y2="256"
+        stroke="#00A896" stroke-width="6" stroke-dasharray="14 14" stroke-opacity="0.45" />
+
+  <!-- 3. Pine-Teal Activity Area Glow & Crisp White Pulse Waveform -->
+  <path d="M 118 256 L 176 256 L 204 206 L 236 312 L 274 166 L 306 280 L 332 256 L 394 256"
+        fill="none" stroke="#00A896" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.38" />
+  <path d="M 118 256 L 176 256 L 204 206 L 236 312 L 274 166 L 306 280 L 332 256 L 394 256"
+        fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="274" cy="166" r="14" fill="#00A896" stroke="#FFFFFF" stroke-width="6" />
+
+  <!-- 4. Bottom Resource Meter Bars (CPU / RAM / I/O) -->
+  <rect x="118" y="370" width="276" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.22" />
+  <rect x="118" y="370" width="174" height="18" rx="9" fill="#00A896" />
+</svg>

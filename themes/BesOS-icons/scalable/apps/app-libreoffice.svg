@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%">
+  <!-- LibreOffice Suite stylized document sheet -->
+  <path d="M 24 14 L 80 14 L 104 38 L 104 114 L 24 114 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="5" stroke-linejoin="round" />
+  <polygon points="80,14 104,38 80,38" fill="#1E293B" />
+  <rect x="36" y="48" width="56" height="8" rx="3" fill="#2563EB" />
+  <rect x="36" y="66" width="56" height="7" rx="3" fill="#64748B" />
+  <rect x="36" y="82" width="42" height="7" rx="3" fill="#64748B" />
+  <rect x="36" y="96" width="48" height="7" rx="3" fill="#10B981" />
+</svg>
