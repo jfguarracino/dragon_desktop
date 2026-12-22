@@ -1,6 +1,6 @@
 # Dragon Desktop — User Manual
 
-Welcome to **Dragon Desktop**, a lightweight Wayland desktop environment engineered in Rust on Weston, Cairo, and GTK3.
+Welcome to **Dragon Desktop**, a lightweight Wayland desktop environment engineered in Rust on Weston, Cairo, and GTK3, branded with the official coiled **Bearded Dragon** emblem across the floating launcher button, Start Menu, Lock Screen, and 4K vector wallpapers.
 
 ---
 

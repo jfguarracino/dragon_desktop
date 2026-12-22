@@ -1,5 +1,9 @@
 # Dragon Desktop
 
+<p align="center">
+  <img src="assets/backgrounds/besos-logo-side-by-side.svg" alt="Dragon Desktop Bearded Dragon Emblem" width="480" />
+</p>
+
 **A modern, ultra-lightweight Wayland desktop environment built in Rust on Weston, Cairo, and GTK3.**
 
 Extracted from [BesOS](https://github.com/jfguarracino/BesOS) as an independent desktop environment so any Debian, Ubuntu, Arch, or Fedora user can install or preview Dragon without a full OS image — while remaining BesOS's upstream default desktop core.
