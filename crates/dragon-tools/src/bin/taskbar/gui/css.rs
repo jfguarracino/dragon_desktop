@@ -13,21 +13,21 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
     let (win_bg, card_bg, task_bg, border, footer_bg, hover_bg) = if is_glass {
         if is_dark {
             (
-                "rgba(42, 50, 62, 0.62)",
-                "rgba(42, 50, 62, 0.62)",
-                "rgba(24, 30, 38, 0.72)",
-                "rgba(255, 255, 255, 0.18)",
-                "rgba(24, 30, 38, 0.74)",
-                "rgba(68, 78, 94, 0.78)",
+                "rgba(26, 31, 38, 0.86)",
+                "rgba(34, 40, 50, 0.82)",
+                "rgba(34, 40, 50, 0.88)",
+                "rgba(255, 255, 255, 0.14)",
+                "rgba(26, 31, 38, 0.88)",
+                "rgba(58, 68, 84, 0.86)",
             )
         } else {
             (
-                "rgba(246, 249, 254, 0.64)",
-                "rgba(246, 249, 254, 0.64)",
-                "rgba(226, 233, 245, 0.72)",
-                "rgba(255, 255, 255, 0.62)",
-                "rgba(220, 228, 240, 0.74)",
+                "rgba(244, 246, 249, 0.88)",
                 "rgba(255, 255, 255, 0.84)",
+                "rgba(231, 236, 242, 0.88)",
+                "rgba(148, 163, 184, 0.34)",
+                "rgba(244, 246, 249, 0.88)",
+                "rgba(255, 255, 255, 0.92)",
             )
         }
     } else {
@@ -36,7 +36,7 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             theme.menu_color.as_str(),
             theme.taskbar_color.as_str(),
             theme.window_border.as_str(),
-            if is_dark { "#1A1F26" } else { "#E7ECF2" },
+            if is_dark { "#1A1F26" } else { "#F4F6F9" },
             if is_dark { "#353E4D" } else { "#DCE3EC" },
         )
     };
@@ -70,11 +70,11 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
         r#"
         {base_css}
         .header-bar {{
-            background-color: {task_bg};
+            background-color: transparent;
             background-image: none;
-            color: {task_fg};
-            border-bottom: 1px solid {border};
-            padding: 12px 18px;
+            color: {win_fg};
+            border: none;
+            padding: 8px 18px 4px 18px;
         }}
         .header-sub {{
             font-size: 12px;
@@ -211,7 +211,8 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             border-bottom-left-radius: 0px;
             border-bottom-right-radius: 0px;
         }}
-        .primary-action-btn {{
+        button.primary-action-btn,
+        button.primary-action-btn:backdrop {{
             background-color: {accent};
             background-image: none;
             color: {accent_fg};
@@ -222,7 +223,11 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             border: 1px solid {accent};
             box-shadow: none;
         }}
-        .primary-action-btn:hover {{
+        button.primary-action-btn label,
+        button.primary-action-btn:backdrop label {{
+            color: {accent_fg};
+        }}
+        button.primary-action-btn:hover {{
             opacity: 0.92;
         }}
         button.apply-action-btn,

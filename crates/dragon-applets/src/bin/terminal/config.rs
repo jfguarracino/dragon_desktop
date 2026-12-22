@@ -195,18 +195,18 @@ pub fn build_terminal_css(theme: &BesTheme, cfg: &TerminalConfig) -> String {
         .map(|c| c.contrasting_text_hex())
         .unwrap_or("#FFFFFF");
     let border = &theme.window_border;
-    let tab_bar_bg = if is_dark { "#282D34" } else { "#C5CBD8" };
+    let tab_bar_bg = if is_dark { "#222832" } else { "#E7ECF2" };
     let tab_active_bg = &term_bg;
-    let tab_inactive_bg = if is_dark { "#323842" } else { "#D4D9E3" };
+    let tab_inactive_bg = if is_dark { "#2B3340" } else { "#F4F6F9" };
     let tab_inactive_fg = if is_dark { "#CBD5E1" } else { "#1E293B" };
     let hdr_btn_hover = if is_dark {
-        "rgba(255, 255, 255, 0.16)"
+        "rgba(255, 255, 255, 0.12)"
     } else {
-        "rgba(15, 23, 42, 0.16)"
+        "rgba(15, 23, 42, 0.08)"
     };
-    let hdr_fg = ColorRgb::from_hex(&theme.taskbar_color)
+    let hdr_fg = ColorRgb::from_hex(&theme.window_color)
         .map(|c| c.contrasting_text_hex())
-        .unwrap_or(if is_dark { "#FFFFFF" } else { "#000000" });
+        .unwrap_or(if is_dark { "#FFFFFF" } else { "#0F172A" });
 
     format!(
         "

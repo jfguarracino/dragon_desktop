@@ -112,11 +112,17 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
             background-color: {row_sel_bg};\n\
             border: 1px solid {row_sel_border};\n\
         }}\n\
+        .appearance-theme-card {{\n\
+            padding: 10px 14px;\n\
+        }}\n\
+        .appearance-footer-wrap {{\n\
+            padding: 8px 14px 10px 14px;\n\
+        }}\n\
         .appearance-preview-frame {{\n\
             background-color: {frame_bg};\n\
             border: 1px solid {frame_border};\n\
             border-radius: 10px;\n\
-            padding: 10px;\n\
+            padding: 8px;\n\
         }}\n\
         .appearance-badge {{\n\
             background-color: {badge_bg};\n\

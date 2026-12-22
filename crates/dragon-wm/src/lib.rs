@@ -40,6 +40,7 @@ pub use abi_guard::{
     ENV_ALLOW_UNVERIFIED_ABI, VERIFIED_ARCH, VERIFIED_LIBWESTON_MAJOR,
 };
 pub use commands::{adjust_backlight_in_dir, volume_shell_command};
+pub use drag::{classify_move_grab, MoveGrabDecision};
 pub use keybindings::is_besos_overridden_binding;
 pub use switcher::{cycle_window_id, order_switcher_windows_mru, step_switcher_index};
 pub use windows::{fnv1a_hash_str, should_publish_on_commit};

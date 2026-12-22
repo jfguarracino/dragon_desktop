@@ -269,10 +269,11 @@ unsafe extern "C" fn wrapped_committed(
         schedule_retile(st);
     }
     let focus_changed = focused_user_dsurf(st, ptr::null_mut()) != st.last_published_focus_dsurf;
+    let publish_geom = geom_changed_flag && !is_resizing && !is_dragging;
     if should_publish_on_commit(
         is_aux,
         just_mapped,
-        geom_changed_flag,
+        publish_geom,
         did_align,
         title_changed_flag,
         focus_changed,
@@ -289,13 +290,16 @@ unsafe extern "C" fn wrapped_resize_cb(
     user_data: *mut c_void,
 ) {
     let st = wm_mut();
+    let key = dsurf as usize;
     // Manual interactive edge/corner resize exits anchored/tiled alignment so user sizing is never fought.
-    if let Some(entry) = st.windows.get_mut(&(dsurf as usize)) {
+    if let Some(entry) = st.windows.get_mut(&key) {
         entry.clear_tiling();
     }
+    st.in_api_resize_dsurf = key;
     if let Some(real_resize) = st.real_desktop_api.and_then(|a| a.resize) {
         real_resize(dsurf, seat, serial, edges, user_data);
     }
+    st.in_api_resize_dsurf = 0;
 }
 
 unsafe extern "C" fn wrapped_move_cb(
@@ -306,12 +310,13 @@ unsafe extern "C" fn wrapped_move_cb(
 ) {
     let st = wm_mut();
     let key = dsurf as usize;
-    // Allow dragging even if natively maximized via titlebar button by unmaximizing first.
-    if let (Some(get_max), Some(set_max)) = (st.api.dsurf_get_maximized, st.api.dsurf_set_maximized)
-    {
-        if get_max(dsurf) != 0 {
-            set_max(dsurf, 0);
-            restore_window_floating(st, key, false);
+    // Allow dragging even if natively maximized via titlebar button by unmaximizing cleanly first.
+    if st.api.dsurf_get_maximized.is_some_and(|f| f(dsurf) != 0) {
+        restore_window_floating(st, key, false);
+        if st.api.dsurf_get_maximized.is_some_and(|f| f(dsurf) != 0) {
+            if let Some(set_max) = st.api.dsurf_set_maximized {
+                set_max(dsurf, 0);
+            }
         }
     }
     st.last_active_dsurf = key;

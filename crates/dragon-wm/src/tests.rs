@@ -219,3 +219,43 @@ fn test_commit_publish_gating_and_title_hash_skip_idle_frames() {
     assert!(should_publish_on_commit(false, false, false, false, true, false));
     assert!(should_publish_on_commit(false, false, false, false, false, true));
 }
+
+#[test]
+fn test_classify_move_grab_never_wraps_resize_or_unknown_grabs() {
+    let dsurf = 0x1000;
+    let wrapper = 0x9000;
+    let move_iface = 0x2000;
+    let resize_iface = 0x3000;
+    let busy_iface = 0x4000;
+
+    // Resizing BEFORE any move must record resize iface and never wrap.
+    assert_eq!(
+        classify_move_grab(dsurf, resize_iface, wrapper, 0, dsurf, 0, 0),
+        MoveGrabDecision::RecordResizeIgnore
+    );
+    // Busy cursor or Super+MiddleClick resize before move must be ignored (no heuristic!).
+    assert_eq!(
+        classify_move_grab(dsurf, busy_iface, wrapper, 0, 0, 0, resize_iface),
+        MoveGrabDecision::Ignore
+    );
+    // Re-entrant wrapper iface is always ignored.
+    assert_eq!(
+        classify_move_grab(dsurf, wrapper, wrapper, dsurf, 0, move_iface, resize_iface),
+        MoveGrabDecision::Ignore
+    );
+    // Titlebar move API learns and wraps the exact move grab interface.
+    assert_eq!(
+        classify_move_grab(dsurf, move_iface, wrapper, dsurf, 0, 0, resize_iface),
+        MoveGrabDecision::WrapAndLearn
+    );
+    // Subsequent Super+LeftClick move matches known move iface and wraps.
+    assert_eq!(
+        classify_move_grab(dsurf, move_iface, wrapper, 0, 0, move_iface, resize_iface),
+        MoveGrabDecision::WrapKnown
+    );
+    // Known resize iface is rejected even outside wrapped_resize_cb (e.g. Super+MiddleClick).
+    assert_eq!(
+        classify_move_grab(dsurf, resize_iface, wrapper, 0, 0, move_iface, resize_iface),
+        MoveGrabDecision::Ignore
+    );
+}

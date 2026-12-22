@@ -11,36 +11,36 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
         if is_glass {
             if is_dark {
                 (
-                    "rgba(32, 39, 49, 0.66)",
-                    "rgba(24, 30, 38, 0.72)",
-                    "rgba(24, 29, 37, 0.84)",
-                    "rgba(30, 36, 46, 0.74)",
-                    "rgba(255, 255, 255, 0.18)",
-                    "rgba(66, 76, 92, 0.80)",
-                    "rgba(30, 36, 46, 0.84)",
-                    "rgba(38, 45, 56, 0.56)",
+                    "rgba(34, 40, 50, 0.82)",
+                    "rgba(26, 31, 38, 0.86)",
+                    "rgba(20, 24, 30, 0.90)",
+                    "rgba(26, 31, 38, 0.84)",
+                    "rgba(255, 255, 255, 0.14)",
+                    "rgba(58, 68, 84, 0.86)",
+                    "rgba(26, 31, 38, 0.88)",
+                    "rgba(34, 40, 50, 0.72)",
                 )
             } else {
                 (
-                    "rgba(232, 238, 248, 0.64)",
-                    "rgba(222, 230, 242, 0.72)",
-                    "rgba(252, 253, 255, 0.86)",
-                    "rgba(238, 243, 250, 0.74)",
-                    "rgba(100, 116, 139, 0.34)",
-                    "rgba(255, 255, 255, 0.82)",
-                    "rgba(252, 253, 255, 0.88)",
-                    "rgba(222, 230, 242, 0.58)",
+                    "rgba(231, 236, 242, 0.82)",
+                    "rgba(244, 246, 249, 0.86)",
+                    "rgba(255, 255, 255, 0.92)",
+                    "rgba(244, 246, 249, 0.84)",
+                    "rgba(148, 163, 184, 0.34)",
+                    "rgba(255, 255, 255, 0.90)",
+                    "rgba(255, 255, 255, 0.92)",
+                    "rgba(231, 236, 242, 0.74)",
                 )
             }
         } else if is_dark {
             (
-                "#282D34", "#23282F", "#1E2329", "#252A31", "#49525E",
-                "#3C4450", "#1E2329", "#2D333C",
+                "#222832", "#1A1F26", "#14181E", "#1A1F26", "#343D4B",
+                "#2B3340", "#14181E", "#222832",
             )
         } else {
             (
-                "#E8EAEF", "#DFE2EA", "#FFFFFF", "#F1F3F7", "#9CA3B5",
-                "#CFD4DF", "#FFFFFF", "#DCE0E8",
+                "#E7ECF2", "#F4F6F9", "#FFFFFF", "#F4F6F9", "#D4DCE6",
+                "#DCE3EC", "#FFFFFF", "#E7ECF2",
             )
         };
     let editor_fg = if is_dark { "#F1F5F9" } else { "#0F172A" };
@@ -61,9 +61,9 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
     format!(
         "
         .editor-toolbar {{
-            background-color: {toolbar_bg};
+            background-color: transparent;
             border-bottom: 1px solid {border};
-            padding: 6px 10px;
+            padding: 4px 10px 6px 10px;
         }}
         .editor-find-bar,
         .editor-goto-bar {{

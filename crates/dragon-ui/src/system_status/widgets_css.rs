@@ -22,17 +22,7 @@ pub fn generate_notebook_tabs_css(theme: &BesTheme, active_tab_bg: &str) -> Stri
     } else {
         theme.window_border.as_str()
     };
-    let trough_bg = if is_glass {
-        if is_dark {
-            "rgba(24, 30, 38, 0.72)"
-        } else {
-            "rgba(231, 236, 242, 0.78)"
-        }
-    } else if is_dark {
-        "#222832"
-    } else {
-        "#E7ECF2"
-    };
+    let trough_bg = "transparent";
     let muted = if is_dark {
         if is_glass { "#CBD5E1" } else { "#94A3B8" }
     } else if is_glass {
@@ -51,7 +41,7 @@ pub fn generate_notebook_tabs_css(theme: &BesTheme, active_tab_bg: &str) -> Stri
         notebook > header.top:backdrop {{\n\
             background-color: {trough_bg};\n\
             border: none;\n\
-            border-bottom: 2px solid {border};\n\
+            border-bottom: 1px solid {border};\n\
             padding: 4px 6px 0 6px;\n\
         }}\n\
         notebook > header > tabs > tab,\n\

@@ -7,6 +7,7 @@ use dragon_common::icon_color::AronnaxIconColor;
 use dragon_ui::gtk_sys::*;
 
 use super::callbacks::on_browser_item_clicked;
+use super::css::apply_appearance_css;
 use super::model::{
     format_image_meta, list_directory_images, theme_for_appearance_toggles, AppearanceActionState,
     BrowserItem, BrowserItemKind,
@@ -105,7 +106,7 @@ pub(super) unsafe fn update_background_preview(s: &mut AppearanceUiState) -> boo
     let dims = (!info.is_null() && orig_w > 0 && orig_h > 0).then_some((orig_w, orig_h));
 
     let pb =
-        gdk_pixbuf_new_from_file_at_scale(c_path.as_ptr(), 430, 255, 1, std::ptr::null_mut());
+        gdk_pixbuf_new_from_file_at_scale(c_path.as_ptr(), 380, 185, 1, std::ptr::null_mut());
 
     let (fname, detail) = format_image_meta(&img_path, dims);
     let markup = format!("<b>{}</b>", escape_markup(&fname));
@@ -245,30 +246,48 @@ pub(super) unsafe fn navigate_to_directory(dir: PathBuf) {
     rebuild_file_browser_list();
 }
 
-pub(super) unsafe fn stage_appearance_toggles(
+pub(super) unsafe fn apply_live_appearance_toggles(
     s: &mut AppearanceUiState,
     dark_enabled: bool,
     glass_enabled: bool,
     active_border: bool,
 ) {
-    s.session.pending_dark = dark_enabled;
-    s.session.pending_glass = glass_enabled;
-    s.session.pending_active_border = active_border;
-    sync_theme_labels(s);
-    sync_action_buttons(s);
-    let target_theme = theme_for_appearance_toggles(dark_enabled, glass_enabled);
-    let border_note = if active_border {
-        " · Active Focus Border On"
-    } else {
-        ""
-    };
-    let msg = if s.session.has_pending_theme_change() {
-        format!(
-            "Selected {}{border_note} — click Apply to preview live or Save to keep.",
-            target_theme.name
-        )
-    } else {
-        format!("{}{border_note} is currently active.", target_theme.name)
-    };
-    gtk_label_set_text(s.lbl_status, cstr(&msg).as_ptr());
+    match s
+        .session
+        .apply_live_theme_toggles(dark_enabled, glass_enabled, active_border)
+    {
+        Ok(_) => {
+            apply_besos_theme();
+            apply_appearance_css(
+                s.css_provider,
+                s.session.applied.is_dark(),
+                s.session.applied.is_glass(),
+            );
+            sync_theme_labels(s);
+            sync_action_buttons(s);
+            let target_theme = theme_for_appearance_toggles(dark_enabled, glass_enabled);
+            let border_note = if active_border {
+                " · Active Focus Border On"
+            } else {
+                ""
+            };
+            let msg = if s.session.has_uncommitted_theme_change() {
+                format!(
+                    "Live preview: {}{border_note} — click Save to keep or Cancel to revert.",
+                    target_theme.name
+                )
+            } else {
+                format!("{}{border_note} is currently saved.", target_theme.name)
+            };
+            gtk_label_set_text(s.lbl_status, cstr(&msg).as_ptr());
+        }
+        Err(e) => {
+            sync_theme_labels(s);
+            sync_action_buttons(s);
+            gtk_label_set_text(
+                s.lbl_status,
+                cstr(&format!("⚠ Failed to update live theme: {e}")).as_ptr(),
+            );
+        }
+    }
 }

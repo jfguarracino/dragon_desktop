@@ -170,33 +170,37 @@ fn test_appearance_preview_cancel_apply_and_save_workflow() {
     assert!(!state.can_apply(), "Apply starts disabled when nothing changed");
     assert!(state.can_save(), "Save stays enabled for valid selection");
 
-    // 1. Selecting a new image and toggling Dark+Glass+ActiveBorder only updates preview/pending state — NO live update!
+    // 1. Toggling Dark+Glass+ActiveBorder live-updates the running theme immediately
+    //    while keeping saved baseline intact; selecting a new image only previews it.
+    assert!(state.apply_live_theme_toggles(true, true, true).unwrap());
+    assert_eq!(load_active_theme().id, "glass-dark");
+    assert!(load_active_theme().active_window_border);
+    assert!(state.has_uncommitted_theme_change());
+    assert_eq!(state.saved.theme.id, "solid-light");
+    assert!(!state.saved.theme.active_window_border);
+
     state.selected_image = Some(wp_b.clone());
-    state.pending_dark = true;
-    state.pending_glass = true;
-    state.pending_active_border = true;
     assert!(state.can_apply());
     assert!(state.can_save());
     assert_eq!(load_active_background().wallpaper, wp_a.to_string_lossy());
-    assert_eq!(load_active_theme().id, "solid-light");
-    assert!(!load_active_theme().active_window_border);
 
-    // 2. Clicking Apply writes live theme + active border + wallpaper while preserving saved baseline for Cancel
+    // 2. Clicking Apply writes the previewed wallpaper live while preserving saved baseline for Cancel
     assert!(state.apply_pending().unwrap());
     assert_eq!(load_active_background().wallpaper, wp_b.to_string_lossy());
     assert_eq!(load_active_theme().id, "glass-dark");
     assert!(load_active_theme().active_window_border);
     assert!(!state.can_apply(), "Apply disables once pending changes are live");
-    assert!(state.can_save(), "Save stays enabled to commit live Apply");
+    assert!(state.can_save(), "Save stays enabled to commit live changes");
     assert_eq!(state.saved.wallpaper, wp_a.to_string_lossy());
     assert_eq!(state.saved.theme.id, "solid-light");
     assert!(!state.saved.theme.active_window_border);
 
-    // 3. Clicking Cancel after Apply reverts live desktop background, theme & active border back to saved baseline
+    // 3. Clicking Cancel reverts BOTH live-toggled theme/border AND applied wallpaper back to saved baseline
     assert!(state.cancel_and_revert().unwrap());
     assert_eq!(load_active_background().wallpaper, wp_a.to_string_lossy());
     assert_eq!(load_active_theme().id, "solid-light");
     assert!(!load_active_theme().active_window_border);
+    assert!(!state.has_uncommitted_theme_change());
     assert!(!state.pending_dark);
     assert!(!state.pending_glass);
     assert!(!state.pending_active_border);

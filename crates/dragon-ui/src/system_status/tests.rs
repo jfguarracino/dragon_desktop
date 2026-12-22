@@ -285,6 +285,14 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     assert!(css_gd.contains("rgba(26, 31, 38, 0.90)"));
     assert!(css_gd.contains("linear-gradient("));
     assert!(css_gd.contains("box-shadow: 0 8px 28px"));
+    // Glass window body must have box-shadow: none so no bright horizontal seam splits headerbar from body.
+    let gd_win_block = css_gd
+        .split("window,\n")
+        .nth(1)
+        .and_then(|s| s.split('}').next())
+        .expect("Glass Dark window block");
+    assert!(gd_win_block.contains("box-shadow: none;"));
+    assert!(gd_win_block.contains("background-image: none;"));
 
     let user_weston_glass = root.join("home/.config/weston-glass.ini");
     sync_weston_ini_file_for_session(

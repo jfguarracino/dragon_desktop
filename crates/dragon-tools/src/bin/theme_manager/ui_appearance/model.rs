@@ -275,6 +275,32 @@ impl AppearanceActionState {
         self.selection_usable()
     }
 
+    /// Returns `true` when live theme toggles differ from the saved session baseline.
+    pub fn has_uncommitted_theme_change(&self) -> bool {
+        self.applied.theme != self.saved.theme
+    }
+
+    /// Applies segmented theme toggles (`Light/Dark`, `Solid/Frosted Glass`, `Active Window Border`)
+    /// live to the running desktop immediately while preserving `saved` so `Cancel` can still revert.
+    pub fn apply_live_theme_toggles(
+        &mut self,
+        dark_enabled: bool,
+        glass_enabled: bool,
+        active_border: bool,
+    ) -> anyhow::Result<bool> {
+        self.pending_dark = dark_enabled;
+        self.pending_glass = glass_enabled;
+        self.pending_active_border = active_border;
+        if !self.has_pending_theme_change() {
+            return Ok(false);
+        }
+        let target_theme = theme_for_appearance_toggles(dark_enabled, glass_enabled)
+            .with_active_window_border(active_border);
+        apply_theme(&target_theme)?;
+        self.applied.theme = target_theme;
+        Ok(true)
+    }
+
     /// Applies any pending theme/background selection live to the running desktop while
     /// keeping `saved` intact so `Cancel` can still revert the session.
     pub fn apply_pending(&mut self) -> anyhow::Result<bool> {

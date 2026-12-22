@@ -18,11 +18,11 @@ window.background,
 window.csd,
 dialog {
 background-color: rgba(26, 31, 38, 0.90);
-background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, rgba(26, 31, 38, 0.04) 55%, rgba(12, 16, 22, 0.18) 100%);
+background-image: none;
 color: #F8FAFC;
 border-radius: 12px;
 border-color: rgba(255, 255, 255, 0.14);
-box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+box-shadow: none;
 }
 window.csd,
 window.background.csd {
@@ -45,7 +45,7 @@ window headerbar:only-child,
 window separator:first-child + headerbar,
 .titlebar:not(headerbar) {
 background-color: rgba(26, 31, 38, 0.90);
-background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(26, 31, 38, 0.0) 100%);
+background-image: none;
 color: #F8FAFC;
 border: none;
 border-bottom: none;
@@ -53,7 +53,7 @@ border-top-left-radius: 12px;
 border-top-right-radius: 12px;
 border-bottom-left-radius: 0px;
 border-bottom-right-radius: 0px;
-box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 margin: 0;
 }
 headerbar label,
@@ -324,9 +324,9 @@ notebook > header,
 notebook > header:backdrop,
 notebook > header.top,
 notebook > header.top:backdrop {
-background-color: rgba(24, 30, 38, 0.72);
+background-color: transparent;
 border: none;
-border-bottom: 2px solid rgba(255, 255, 255, 0.18);
+border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 padding: 4px 6px 0 6px;
 }
 notebook > header > tabs > tab,

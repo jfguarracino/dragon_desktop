@@ -320,9 +320,9 @@ notebook > header,
 notebook > header:backdrop,
 notebook > header.top,
 notebook > header.top:backdrop {
-background-color: #222832;
+background-color: transparent;
 border: none;
-border-bottom: 2px solid #343D4B;
+border-bottom: 1px solid #343D4B;
 padding: 4px 6px 0 6px;
 }
 notebook > header > tabs > tab,

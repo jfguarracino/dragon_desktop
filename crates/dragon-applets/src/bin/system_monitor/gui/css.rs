@@ -11,38 +11,38 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
         if is_glass {
             if is_dark {
                 (
-                    "rgba(28, 34, 43, 0.66)",
-                    "rgba(24, 30, 38, 0.72)",
-                    "rgba(42, 50, 62, 0.62)",
-                    "rgba(30, 36, 46, 0.72)",
-                    "rgba(24, 30, 38, 0.68)",
-                    "rgba(56, 66, 80, 0.78)",
-                    "rgba(255, 255, 255, 0.18)",
-                    "rgba(54, 63, 76, 0.66)",
-                    "rgba(70, 81, 96, 0.78)",
+                    "rgba(34, 40, 50, 0.82)",
+                    "rgba(26, 31, 38, 0.86)",
+                    "rgba(34, 40, 50, 0.82)",
+                    "rgba(26, 31, 38, 0.84)",
+                    "rgba(22, 27, 34, 0.80)",
+                    "rgba(52, 62, 76, 0.86)",
+                    "rgba(255, 255, 255, 0.14)",
+                    "rgba(43, 51, 64, 0.82)",
+                    "rgba(58, 68, 84, 0.88)",
                 )
             } else {
                 (
-                    "rgba(226, 233, 245, 0.64)",
-                    "rgba(220, 228, 240, 0.72)",
-                    "rgba(248, 250, 255, 0.66)",
-                    "rgba(252, 253, 255, 0.78)",
-                    "rgba(238, 243, 250, 0.70)",
-                    "rgba(224, 236, 244, 0.82)",
-                    "rgba(255, 255, 255, 0.62)",
-                    "rgba(248, 250, 255, 0.64)",
+                    "rgba(231, 236, 242, 0.82)",
+                    "rgba(244, 246, 249, 0.86)",
                     "rgba(255, 255, 255, 0.84)",
+                    "rgba(255, 255, 255, 0.88)",
+                    "rgba(244, 246, 249, 0.84)",
+                    "rgba(231, 236, 242, 0.90)",
+                    "rgba(148, 163, 184, 0.34)",
+                    "rgba(231, 236, 242, 0.82)",
+                    "rgba(255, 255, 255, 0.92)",
                 )
             }
         } else if is_dark {
             (
-                "#282D34", "#23282F", "#303740", "#2A3038", "#252B33",
-                "#38414D", "#49525E", "#353D48", "#404956",
+                "#222832", "#1A1F26", "#222832", "#222832", "#1E242D",
+                "#2B3340", "#343D4B", "#2B3340", "#353E4D",
             )
         } else {
             (
-                "#E6E9F0", "#DDE1EA", "#F8FAFC", "#FFFFFF", "#F3F6FA",
-                "#E4ECF2", "#B0B9CA", "#DCE1EB", "#CDD4E2",
+                "#E7ECF2", "#F4F6F9", "#FFFFFF", "#FFFFFF", "#F8FAFC",
+                "#E7ECF2", "#D4DCE6", "#E7ECF2", "#DCE3EC",
             )
         };
     let text_primary = if is_dark { "#F8FAFC" } else { "#0F172A" };
@@ -62,9 +62,9 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
     format!(
         "
         .mon-tabbar {{
-            background-color: {bar_bg};
+            background-color: transparent;
             border-bottom: 1px solid {border};
-            padding: 7px 12px;
+            padding: 4px 12px 7px 12px;
         }}
         .mon-tab-btn {{
             background-color: transparent;

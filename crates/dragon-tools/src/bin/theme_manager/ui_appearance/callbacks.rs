@@ -9,7 +9,7 @@ use dragon_ui::theme_model::BesTheme;
 use dragon_common::icon_color::load_aronnax_icon_color;
 
 use super::browser::{
-    navigate_to_directory, rebuild_file_browser_list, stage_appearance_toggles,
+    apply_live_appearance_toggles, navigate_to_directory, rebuild_file_browser_list,
     sync_action_buttons, sync_theme_labels, update_background_preview, APPEARANCE_UI,
 };
 use super::css::apply_appearance_css;
@@ -30,7 +30,7 @@ pub(super) unsafe extern "C" fn on_color_mode_clicked(
     let dark = (user_data as usize) != 0;
     let glass = s.session.pending_glass;
     let border = s.session.pending_active_border;
-    stage_appearance_toggles(s, dark, glass, border);
+    apply_live_appearance_toggles(s, dark, glass, border);
 }
 
 pub(super) unsafe extern "C" fn on_surface_style_clicked(
@@ -46,7 +46,7 @@ pub(super) unsafe extern "C" fn on_surface_style_clicked(
     let dark = s.session.pending_dark;
     let glass = (user_data as usize) != 0;
     let border = s.session.pending_active_border;
-    stage_appearance_toggles(s, dark, glass, border);
+    apply_live_appearance_toggles(s, dark, glass, border);
 }
 
 pub(super) unsafe extern "C" fn on_active_border_clicked(
@@ -62,7 +62,7 @@ pub(super) unsafe extern "C" fn on_active_border_clicked(
     let dark = s.session.pending_dark;
     let glass = s.session.pending_glass;
     let border = (user_data as usize) != 0;
-    stage_appearance_toggles(s, dark, glass, border);
+    apply_live_appearance_toggles(s, dark, glass, border);
 }
 
 pub(super) unsafe extern "C" fn on_search_changed(_entry: *mut c_void, _data: *mut c_void) {

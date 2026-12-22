@@ -172,7 +172,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             }
         }
 
-        gtk_window_set_default_size(window, 840, 628);
+        gtk_window_set_default_size(window, 820, 610);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         g_signal_connect_data(
             window,
@@ -183,41 +183,21 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             0,
         );
 
+        let window_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+        gtk_container_add(window, window_box);
+
         let root_scroll = gtk_scrolled_window_new(std::ptr::null_mut(), std::ptr::null_mut());
         gtk_scrolled_window_set_policy(root_scroll, GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-        gtk_container_add(window, root_scroll);
+        gtk_box_pack_start(window_box, root_scroll, 1, 1, 0);
 
         let main_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
         gtk_container_set_border_width(main_box, 12);
         gtk_container_add(root_scroll, main_box);
 
-        // Header
-        let header_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-        gtk_box_pack_start(main_box, header_box, 0, 0, 0);
-        if let Some(icon_w) =
-            load_scaled_icon_widget(&["icon-appearance.svg", "icon-appearance.png"], 34)
-        {
-            gtk_box_pack_start(header_box, icon_w, 0, 0, 0);
-        }
-        let title_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
-        gtk_box_pack_start(header_box, title_col, 1, 1, 0);
-
-        let lbl_title = gtk_label_new(c"Appearance".as_ptr());
-        gtk_label_set_xalign(lbl_title, 0.0);
-        set_css_class(lbl_title, "header-title", true);
-        gtk_box_pack_start(title_col, lbl_title, 0, 0, 0);
-
-        let lbl_sub = gtk_label_new(
-            c"Choose Solid or Glass style, Light or Dark mode, and your desktop background."
-                .as_ptr(),
-        );
-        gtk_label_set_xalign(lbl_sub, 0.0);
-        set_css_class(lbl_sub, "header-sub", true);
-        gtk_box_pack_start(title_col, lbl_sub, 0, 0, 0);
-
-        // Top Card: Color Mode + Surface Style
-        let theme_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+        // Top Card: Color Mode + Surface Style + Active Window Border (seamless below CSD titlebar)
+        let theme_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
         set_css_class(theme_card, "card", true);
+        set_css_class(theme_card, "appearance-theme-card", true);
         gtk_box_pack_start(main_box, theme_card, 0, 0, 0);
 
         let theme_head_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -343,7 +323,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
 
         let preview_frame = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
         set_css_class(preview_frame, "appearance-preview-frame", true);
-        gtk_widget_set_size_request(preview_frame, 210, 180);
+        gtk_widget_set_size_request(preview_frame, 210, 155);
         gtk_box_pack_start(right_card, preview_frame, 1, 1, 0);
 
         let img_preview = gtk_image_new();
@@ -366,13 +346,15 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
         set_css_class(lbl_preview_meta, "appearance-path", true);
         gtk_box_pack_start(meta_box, lbl_preview_meta, 0, 0, 0);
 
-        // Footer Action Bar: Status + [ Cancel ] [ Apply ] [ Save ]
-        gtk_box_pack_start(main_box, gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), 0, 0, 0);
+        // Pinned Footer Action Bar (outside root_scroll so Cancel / Apply / Save are always visible)
+        let footer_sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
+        gtk_box_pack_start(window_box, footer_sep, 0, 0, 0);
         let footer_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-        gtk_box_pack_end(main_box, footer_row, 0, 0, 0);
+        set_css_class(footer_row, "appearance-footer-wrap", true);
+        gtk_box_pack_end(window_box, footer_row, 0, 0, 0);
 
         let lbl_status = gtk_label_new(
-            c"Select a background or theme to preview, then click Apply or Save.".as_ptr(),
+            c"Toggle theme options live or select a background to preview, then click Save.".as_ptr(),
         );
         gtk_label_set_xalign(lbl_status, 0.0);
         gtk_label_set_ellipsize(lbl_status, PANGO_ELLIPSIZE_END);

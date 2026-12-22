@@ -110,14 +110,31 @@ unsafe extern "C" fn wrapped_move_motion(
     event: *const c_void,
 ) {
     let st = wm_mut();
+    if grab.is_null() {
+        return;
+    }
+    // Snapshot pointer & shsurf BEFORE invoking real motion handler, which could end/free grab.
+    let pointer = (*grab).pointer;
+    let shsurf = (*grab).shsurf;
     if let Some(f) = st.real_move_iface.and_then(|i| i.motion) {
         f(grab, time, event);
     }
 
-    let pointer = (*grab).pointer;
     if pointer.is_null() {
         return;
     }
+    let Some(active_dsurf) = st
+        .drag
+        .as_ref()
+        .filter(|d| d.grab_ptr == grab as usize)
+        .map(|d| d.dsurf)
+    else {
+        return;
+    };
+    if !st.windows.contains_key(&active_dsurf) {
+        return;
+    }
+
     let px = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_X) as *const f64);
     let py = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_Y) as *const f64);
 
@@ -134,7 +151,7 @@ unsafe extern "C" fn wrapped_move_motion(
             && zone.is_none()
             && (px - d.start_px).hypot(py - d.start_py) > 16.0
         {
-            Some((d.dsurf, (*grab).shsurf))
+            Some((d.dsurf, shsurf))
         } else {
             None
         }
@@ -270,8 +287,47 @@ static MOVE_GRAB_WRAPPER_IFACE: WestonPointerGrabInterface = WestonPointerGrabIn
     cancel: Some(wrapped_move_cancel),
 };
 
-/// Inspects an incoming `weston_pointer_start_grab` call and wraps move grabs with
-/// drag-to-snap detection and preview curtains before forwarding to libweston.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MoveGrabDecision {
+    WrapAndLearn,
+    WrapKnown,
+    RecordResizeIgnore,
+    Ignore,
+}
+
+/// Pure decision guard for `weston_pointer_start_grab` move-grab classification.
+/// Never guesses via heuristic fields: only wraps grabs originated inside `wrapped_move_cb`
+/// or matching the exact previously learned `move_grab_interface` pointer, and explicitly
+/// rejects active resize grabs, known resize interfaces, and our own wrapper interface.
+pub fn classify_move_grab(
+    dsurf: usize,
+    iface_ptr: usize,
+    wrapper_iface_ptr: usize,
+    in_api_move_dsurf: usize,
+    in_api_resize_dsurf: usize,
+    real_move_iface_ptr: usize,
+    known_resize_iface_ptr: usize,
+) -> MoveGrabDecision {
+    if iface_ptr == 0 || iface_ptr == wrapper_iface_ptr {
+        return MoveGrabDecision::Ignore;
+    }
+    if in_api_resize_dsurf != 0 && in_api_resize_dsurf == dsurf {
+        return MoveGrabDecision::RecordResizeIgnore;
+    }
+    if known_resize_iface_ptr != 0 && iface_ptr == known_resize_iface_ptr {
+        return MoveGrabDecision::Ignore;
+    }
+    if in_api_move_dsurf != 0 && in_api_move_dsurf == dsurf {
+        return MoveGrabDecision::WrapAndLearn;
+    }
+    if real_move_iface_ptr != 0 && iface_ptr == real_move_iface_ptr {
+        return MoveGrabDecision::WrapKnown;
+    }
+    MoveGrabDecision::Ignore
+}
+
+/// Inspects an incoming `weston_pointer_start_grab` call and wraps verified move grabs
+/// with drag-to-snap detection and preview curtains before forwarding to libweston.
 pub(crate) unsafe fn maybe_wrap_move_grab(
     st: &mut WmState,
     pointer: *mut c_void,
@@ -281,56 +337,59 @@ pub(crate) unsafe fn maybe_wrap_move_grab(
         return;
     }
     let iface_ptr = (*grab).interface as usize;
-    let iface = *(*grab).interface;
     let shsurf = (*grab).shsurf as usize;
     let Some(&dsurf) = st.shsurf_to_dsurf.get(&shsurf) else {
         return;
     };
 
-    let not_resizing = st
-        .api
-        .dsurf_get_resizing
-        .is_none_or(|f| f(dsurf as *mut c_void) == 0);
-    let btn_cnt =
-        ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_BUTTON_COUNT) as *const u32);
-    let from_move_api = st.in_api_move_dsurf == dsurf;
-    let is_known_move_iface = st.real_move_iface_ptr != 0 && iface_ptr == st.real_move_iface_ptr;
-    let looks_like_move = st.real_move_iface_ptr == 0
-        && not_resizing
-        && btn_cnt > 0
-        && iface.focus.is_some()
-        && iface.motion.is_some()
-        && iface.button.is_some()
-        && iface.cancel.is_some();
+    let wrapper_ptr = (&MOVE_GRAB_WRAPPER_IFACE as *const WestonPointerGrabInterface) as usize;
+    let decision = classify_move_grab(
+        dsurf,
+        iface_ptr,
+        wrapper_ptr,
+        st.in_api_move_dsurf,
+        st.in_api_resize_dsurf,
+        st.real_move_iface_ptr,
+        st.known_resize_iface_ptr,
+    );
 
-    if from_move_api || is_known_move_iface || looks_like_move {
-        if from_move_api || st.real_move_iface.is_none() {
-            st.real_move_iface = Some(iface);
+    match decision {
+        MoveGrabDecision::RecordResizeIgnore => {
+            st.known_resize_iface_ptr = iface_ptr;
+            return;
         }
-        if from_move_api {
+        MoveGrabDecision::Ignore => return,
+        MoveGrabDecision::WrapAndLearn => {
+            st.real_move_iface = Some(*(*grab).interface);
             st.real_move_iface_ptr = iface_ptr;
         }
-        (*grab).interface = &MOVE_GRAB_WRAPPER_IFACE;
-
-        let was_docked = st
-            .windows
-            .get(&dsurf)
-            .is_some_and(|w| w.anchor.is_some() || w.tiled);
-        destroy_drag_curtain(st);
-        let px = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_X) as *const f64);
-        let py = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_Y) as *const f64);
-        st.drag = Some(DragState {
-            grab_ptr: grab as usize,
-            dsurf,
-            start_px: px,
-            start_py: py,
-            was_docked_on_start: was_docked,
-            restored_during_drag: false,
-            hovered_zone: None,
-            hovered_output: 0,
-            curtain: 0,
-            curtain_zone: None,
-        });
-        st.last_active_dsurf = dsurf;
+        MoveGrabDecision::WrapKnown => {
+            if st.real_move_iface.is_none() {
+                st.real_move_iface = Some(*(*grab).interface);
+            }
+        }
     }
+
+    (*grab).interface = &MOVE_GRAB_WRAPPER_IFACE;
+
+    let was_docked = st
+        .windows
+        .get(&dsurf)
+        .is_some_and(|w| w.anchor.is_some() || w.tiled);
+    destroy_drag_curtain(st);
+    let px = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_X) as *const f64);
+    let py = ptr::read_unaligned((pointer as *const u8).add(OFF_PTR_POS_Y) as *const f64);
+    st.drag = Some(DragState {
+        grab_ptr: grab as usize,
+        dsurf,
+        start_px: px,
+        start_py: py,
+        was_docked_on_start: was_docked,
+        restored_during_drag: false,
+        hovered_zone: None,
+        hovered_output: 0,
+        curtain: 0,
+        curtain_zone: None,
+    });
+    st.last_active_dsurf = dsurf;
 }

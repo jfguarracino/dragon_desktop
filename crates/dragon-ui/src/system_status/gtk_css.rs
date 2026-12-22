@@ -40,7 +40,8 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         .get_component_color(ComponentType::Accent)
         .contrasting_text_hex();
 
-    // Glass windows use high-legibility 0.90 opacity + crisp 1px specular border (Suggestion #8).
+    // Glass windows use high-legibility 0.90 opacity + crisp 1px specular outer border.
+    // Headerbar and window body share identical flat rgba fill with zero seam shadow at the junction.
     let (
         deco_bg,
         deco_border,
@@ -61,11 +62,11 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
                 "rgba(255, 255, 255, 0.16)",
                 "0 8px 28px rgba(0, 0, 0, 0.45)",
                 "rgba(26, 31, 38, 0.90)",
-                "linear-gradient(160deg, rgba(255, 255, 255, 0.06) 0%, rgba(26, 31, 38, 0.04) 55%, rgba(12, 16, 22, 0.18) 100%)",
-                "inset 0 1px 0 rgba(255, 255, 255, 0.14)",
+                "none",
+                "none",
                 "rgba(26, 31, 38, 0.90)",
-                "linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(26, 31, 38, 0.0) 100%)",
-                "inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+                "none",
+                "inset 0 1px 0 rgba(255, 255, 255, 0.14)",
                 "rgba(34, 40, 50, 0.88)",
                 "rgba(43, 51, 64, 0.86)",
                 "rgba(255, 255, 255, 0.14)",
@@ -76,11 +77,11 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
                 "rgba(255, 255, 255, 0.72)",
                 "0 8px 24px rgba(15, 23, 42, 0.16)",
                 "rgba(244, 246, 249, 0.90)",
-                "linear-gradient(160deg, rgba(255, 255, 255, 0.42) 0%, rgba(244, 246, 249, 0.12) 55%, rgba(231, 236, 242, 0.22) 100%)",
-                "inset 0 1px 0 rgba(255, 255, 255, 0.82)",
+                "none",
+                "none",
                 "rgba(244, 246, 249, 0.90)",
-                "linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(244, 246, 249, 0.0) 100%)",
-                "inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+                "none",
+                "inset 0 1px 0 rgba(255, 255, 255, 0.82)",
                 "rgba(231, 236, 242, 0.88)",
                 "rgba(255, 255, 255, 0.88)",
                 "rgba(148, 163, 184, 0.34)",

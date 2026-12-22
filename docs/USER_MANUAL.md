@@ -68,7 +68,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 ## 4. Core Tools & Optional Applets
 
 ### Core DE Tools (`dragon-tools`)
-- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Segmented-pill Appearance settings for **Color Mode** (`Light | Dark`), **Surface Style** (`Solid | Frosted Glass`), and **Active Window Border** (`Off | On`, default `Off`), wallpaper file browser & live preview with `Cancel` / `Apply` / `Save`, plus multi-monitor Display Settings (arrangement, resolution, refresh rate, rotation, and HiDPI scaling).
+- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Compact, zero-scroll Appearance settings with a pinned `Cancel` / `Apply` / `Save` footer and segmented-pill toggles for **Color Mode** (`Light | Dark`), **Surface Style** (`Solid | Frosted Glass`), and **Active Window Border** (`Off | On`, default `Off`). Toggling any theme pill updates the running desktop live immediately before clicking **Save**, while **Cancel** cleanly reverts all live toggles and any applied wallpaper back to your saved baseline. Also includes a wallpaper file browser & preview pane plus multi-monitor Display Settings (arrangement, resolution, refresh rate, rotation, and HiDPI scaling).
   - CLI examples:
     - `dragon-appearance --status` — inspect active theme, surface style, active-border state, and wallpaper.
     - `dragon-appearance --set solid-light|solid-dark|glass-light|glass-dark` (also accepts `dragon-light`, `dragon-dark`, `dragon-glass-light`, `dragon-glass-dark`).
