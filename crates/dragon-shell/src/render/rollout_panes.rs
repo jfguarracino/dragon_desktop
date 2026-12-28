@@ -116,11 +116,7 @@ pub(super) unsafe fn draw_rollout_categories_pane(
     let by = BOTTOM_BTN_Y as f64;
     let bh = BOTTOM_BTN_H as f64;
 
-    let logo_stem = if is_light {
-        "besos-logo-light"
-    } else {
-        "besos-logo-dark"
-    };
+    let logo_stem = dragon_common::paths::resolve_brand_logo_stem(is_light);
     let logo_path = dragon_common::paths::resolve_icon_best(logo_stem);
     draw_icon_cached(api, wp_api, cr, &logo_path, 18.0, by + 6.0, 22.0);
     sel_font(cr, c"Bes Sans Serif".as_ptr(), CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);

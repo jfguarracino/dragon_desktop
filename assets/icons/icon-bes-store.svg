@@ -1,43 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <!-- Fully Transparent Background (No outer container rect) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" role="img" aria-label="Bes Store">
+  <defs>
+    <!-- 1. Ambient Lighting & Surface Linear Gradients -->
+    <linearGradient id="bagFront" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#026B6C" />
+      <stop offset="40%" stop-color="#014D4E" />
+      <stop offset="100%" stop-color="#012C2D" />
+    </linearGradient>
 
-  <!-- 1. Flat Shopping Bag Handle with Rounded Ends (#00A896) -->
-  <path d="M 178,150 C 178,64 334,64 334,150"
-        fill="none"
-        stroke="#00A896"
-        stroke-width="24"
-        stroke-linecap="round" />
+    <linearGradient id="bagRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#028283" />
+      <stop offset="50%" stop-color="#014D4E" />
+      <stop offset="100%" stop-color="#013132" />
+    </linearGradient>
 
-  <!-- 2. Flat Main Bag Body with Rounded Corners (#014D4E with crisp #00A896 edge) -->
-  <path d="
-    M 68,148
-    L 444,148
-    L 412,440
-    C 410,454 398,464 384,464
-    L 128,464
-    C 114,464 102,454 100,440
-    Z
-  " fill="#014D4E" stroke="#00A896" stroke-width="6" stroke-linejoin="round" />
+    <linearGradient id="handleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00A896" />
+      <stop offset="100%" stop-color="#014D4E" />
+    </linearGradient>
 
-  <!-- 3. Bag Top Fold Rim (#00A896) -->
-  <rect x="64" y="142" width="384" height="30" rx="8" ry="8" fill="#00A896" />
+    <!-- 2. Gaussian Drop Shadow Filter Convolutions -->
+    <filter id="bagShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.32" />
+    </filter>
 
-  <!-- 4. Centered BesOS Bearded Dragon Logo (Flat Pure White) -->
-  <g transform="translate(174, 240) scale(0.32)" fill="#FFFFFF" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="none" d="
-      M 118,245 C 112,230 115,215 125,205 C 135,195 152,198 162,212 L 175,230
-      C 182,240 185,255 180,268 L 172,264 L 175,274 L 164,272 L 166,282 L 152,278 L 150,288 L 138,280
-      C 125,274 118,260 118,245 Z" />
-    <path stroke="none" d="
-      M 148,282 C 155,310 175,342 205,365 C 245,395 300,400 350,380
-      C 395,360 435,315 442,260 C 450,195 420,130 365,90 C 320,58 255,55 205,80
-      C 185,90 168,105 155,122 C 152,126 156,132 161,130 C 182,110 215,95 255,92
-      C 310,88 368,118 395,165 C 420,208 418,268 385,312 C 355,350 305,368 255,360
-      C 215,352 180,330 158,295 L 148,282 Z" />
-    <path stroke="none" d="
-      M 390,105 C 425,138 450,185 452,238 C 454,268 446,298 432,324
-      C 430,328 436,331 439,326 C 456,294 466,256 464,222
-      C 462,175 438,132 402,100 C 397,96 391,100 390,105 Z" />
-    <circle cx="140" cy="225" r="5" fill="#014D4E" />
+    <filter id="logoGlow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.2" />
+    </filter>
+  </defs>
+
+  <!-- Ground Drop Shadow -->
+  <ellipse cx="256" cy="486" rx="205" ry="16" fill="#000000" opacity="0.25" />
+
+  <!-- Rear Handle -->
+  <path d="M 186,128 C 186,22 326,22 326,128" fill="none" stroke="#003536" stroke-width="18" stroke-linecap="round" />
+
+  <!-- Main Bag Body -->
+  <g filter="url(#bagShadow)">
+    <path d="
+      M 72,124
+      L 440,124
+      L 468,468
+      C 468,474 462,478 454,478
+      L 58,478
+      C 50,478 44,474 44,468
+      Z
+    " fill="url(#bagFront)" stroke="#027F7E" stroke-width="2.5" />
+    <path d="M 70,124 L 442,124 L 439,148 L 73,148 Z" fill="url(#bagRim)" />
+  </g>
+
+  <!-- Front Handle & Eyelets -->
+  <path d="M 194,136 C 194,36 318,36 318,136" fill="none" stroke="url(#handleGrad)" stroke-width="18" stroke-linecap="round" />
+  <circle cx="194" cy="136" r="9" fill="#012425" />
+  <circle cx="318" cy="136" r="9" fill="#012425" />
+
+  <!-- Official BES Tri-Pillar Rounded Hexagon Emblem (Biology · Energy · Software) -->
+  <g transform="translate(128, 184) scale(2.0)" fill="#FFFFFF" opacity="0.96" filter="url(#logoGlow)">
+    <path d="M 68.25,14.67 Q 68.32,9.17 72.97,12.10 L 106.98,33.57 Q 111.63,36.50 111.85,42.00 L 113.43,82.18 Q 113.64,87.68 108.85,84.98 L 93.92,76.59 Q 89.12,73.90 86.88,68.87 L 82.70,59.52 Q 80.45,54.50 77.23,50.05 L 71.22,41.75 Q 67.99,37.30 68.05,31.80 Z" />
+    <path d="M 104.60,92.35 Q 109.33,95.15 104.46,97.71 L 68.87,116.44 Q 64.00,119.00 59.13,116.44 L 23.54,97.71 Q 18.67,95.15 23.40,92.35 L 38.14,83.61 Q 42.87,80.81 48.34,81.38 L 58.53,82.43 Q 64.00,83.00 69.47,82.43 L 79.66,81.38 Q 85.13,80.81 89.86,83.61 Z" />
+    <path d="M 19.15,84.98 Q 14.36,87.68 14.57,82.18 L 16.15,42.00 Q 16.37,36.50 21.02,33.57 L 55.03,12.10 Q 59.68,9.17 59.75,14.67 L 59.95,31.80 Q 60.01,37.30 56.78,41.75 L 50.77,50.05 Q 47.55,54.50 45.30,59.52 L 41.12,68.87 Q 38.88,73.90 34.08,76.59 Z" />
   </g>
 </svg>

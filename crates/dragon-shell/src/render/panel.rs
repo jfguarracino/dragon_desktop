@@ -134,11 +134,7 @@ pub unsafe fn render_panel_buffer(
         num_ws,
     );
 
-    let logo_base = if theme.taskbar_bg.luma() > 140.0 {
-        "besos-logo-light"
-    } else {
-        "besos-logo-dark"
-    };
+    let logo_base = dragon_common::paths::resolve_brand_logo_stem(theme.taskbar_bg.luma() > 140.0);
     let total_fixed = 1 + pinned_count;
 
     let mut start_slot_rect = (0.0f64, 0.0f64, 0.0f64, 0.0f64);

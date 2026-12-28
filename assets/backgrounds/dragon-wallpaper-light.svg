@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="100%" height="100%" role="img" aria-label="Dragon Desktop Light Wallpaper">
+  <rect width="3840" height="2160" fill="#F4F6F9" />
+  <g transform="translate(1920, 1080) scale(10.8) translate(-64, -64)">
+    <!-- Left Vertical Master Pane -->
+    <rect x="18" y="14" width="32" height="80" rx="10" fill="#0B5563" />
+    <!-- Upper-Right Curved Pane -->
+    <path d="M 58,22 Q 58,14 66,14 L 80,14 A 30,30 0 0,1 110,44 L 110,45 Q 110,50 105,50 L 66,50 Q 58,50 58,42 Z" fill="#00A896" />
+    <!-- Lower-Right Curved Pane -->
+    <path d="M 58,66 Q 58,58 66,58 L 105,58 Q 110,58 110,63 L 110,64 A 30,30 0 0,1 80,94 L 66,94 Q 58,94 58,86 Z" fill="#2DD4BF" />
+    <!-- Signature Detached Floating Panel Pill -->
+    <rect x="26" y="103" width="76" height="12" rx="6" fill="#0B5563" />
+  </g>
+</svg>

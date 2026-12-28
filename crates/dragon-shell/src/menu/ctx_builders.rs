@@ -228,7 +228,7 @@ pub fn build_taskbar_ctx_items(
         CtxMenuItem::new("Taskbar & Dock Settings", CtxAction::OpenTaskbarSettings)
             .with_icon(resolve_icon_best("icon-taskbar")),
         CtxMenuItem::new("Open Applications Menu", CtxAction::OpenStartMenu)
-            .with_icon(resolve_icon_best("besos-icon"))
+            .with_icon(resolve_icon_best(dragon_common::paths::resolve_brand_icon_stem()))
             .with_sep(),
         CtxMenuItem::new("System Monitor", CtxAction::OpenSystemMonitor)
             .with_icon(resolve_icon_best("icon-system-monitor")),

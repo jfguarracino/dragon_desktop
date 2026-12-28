@@ -167,8 +167,24 @@ pub fn generate_bes_terminal_toml() -> &'static str {
 const BESOS_DEFAULT_WALLPAPER_SVG: &str =
     include_str!("../../../../assets/backgrounds/besos-wallpaper-dark.svg");
 
-/// Generates a customized 4K BesOS default wallpaper SVG with user-selected
-/// solid background fill (`bg_hex`) and Bearded Dragon emblem fill (`logo_hex`).
+fn derive_vault_shades(rgb: &ColorRgb) -> (String, String, String) {
+    let luma = 0.299 * rgb.r as f32 + 0.587 * rgb.g as f32 + 0.114 * rgb.b as f32;
+    let step = |factor: f32| -> String {
+        let ch = |c: u8| -> u8 {
+            let v = if luma < 195.0 {
+                c as f32 + (255.0 - c as f32) * factor
+            } else {
+                c as f32 * (1.0 - factor * 0.65)
+            };
+            v.round().clamp(0.0, 255.0) as u8
+        };
+        ColorRgb { r: ch(rgb.r), g: ch(rgb.g), b: ch(rgb.b) }.to_hex()
+    };
+    (rgb.to_hex(), step(0.28), step(0.58))
+}
+
+/// Generates a customized 4K default wallpaper SVG with user-selected
+/// solid background fill (`bg_hex`) and 3-shade emblem fill (`logo_hex`).
 pub fn generate_custom_default_background_svg(
     bg_hex: &str,
     logo_hex: &str,
@@ -176,24 +192,26 @@ pub fn generate_custom_default_background_svg(
     let norm_bg = ColorRgb::from_hex(bg_hex)
         .map_err(|e| format!("Invalid background color '{}': {}", bg_hex, e))?
         .to_hex();
-    let norm_logo = ColorRgb::from_hex(logo_hex)
-        .map_err(|e| format!("Invalid logo color '{}': {}", logo_hex, e))?
-        .to_hex();
+    let logo_rgb = ColorRgb::from_hex(logo_hex)
+        .map_err(|e| format!("Invalid logo color '{}': {}", logo_hex, e))?;
+    let (norm_left, norm_right, norm_core) = derive_vault_shades(&logo_rgb);
 
-    // Single-pass scan over the template SVG replacing `#424952` -> `norm_bg` and `#00A896` -> `norm_logo`
+    // Single-pass scan replacing `#424952` -> `norm_bg` and `#00A896`/`#2DD4BF`/`#99F6E4` without collision.
     let src = BESOS_DEFAULT_WALLPAPER_SVG;
     let mut svg = String::with_capacity(src.len() + 16);
     let mut i = 0;
     let bytes = src.as_bytes();
     while i < bytes.len() {
         if bytes[i] == b'#' && i + 7 <= bytes.len() {
-            let candidate = &src[i..i + 7];
-            if candidate == "#424952" {
-                svg.push_str(&norm_bg);
-                i += 7;
-                continue;
-            } else if candidate == "#00A896" {
-                svg.push_str(&norm_logo);
+            let replacement = match &src[i..i + 7] {
+                "#424952" => Some(norm_bg.as_str()),
+                "#00A896" => Some(norm_left.as_str()),
+                "#2DD4BF" => Some(norm_right.as_str()),
+                "#99F6E4" => Some(norm_core.as_str()),
+                _ => None,
+            };
+            if let Some(rep) = replacement {
+                svg.push_str(rep);
                 i += 7;
                 continue;
             }

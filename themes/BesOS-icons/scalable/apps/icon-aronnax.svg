@@ -1,62 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
-  <!-- ========================================================================= -->
-  <!-- 1. TRANSPARENT BACKGROUND & OUTLINE                                       -->
-  <!-- Fully transparent canvas with no outer container backdrop or border       -->
-  <!-- ========================================================================= -->
-
-  <!-- ========================================================================= -->
-  <!-- 2. ARONNAX FILE MANAGER FOLDER SILHOUETTE                                 -->
-  <!-- ========================================================================= -->
-  <!-- Back Plate with Folder Tab (#00A896, no outline) -->
-  <path d="M 56,130 C 56,106 72,90 97,90 L 194,90 C 210,90 224,98 232,111 L 253,141 C 259,149 270,155 280,155 L 415,155 C 440,155 456,171 456,195 L 456,374 C 456,398 440,414 415,414 L 97,414 C 72,414 56,398 56,374 Z"
-        fill="#00A896" />
-
-  <!-- Inner Document Sheet Hint (#FFFFFF) -->
-  <rect x="94" y="122" width="324" height="95" rx="11" ry="11" fill="#FFFFFF" fill-opacity="0.85" />
-
-  <!-- Front Folder Body (#014D4E, no outline) -->
-  <path d="M 56,192 C 56,168 72,152 97,152 L 415,152 C 440,152 456,168 456,192 L 456,382 C 456,406 440,422 415,422 L 97,422 C 72,422 56,406 56,382 Z"
-        fill="#014D4E" />
-
-  <!-- ========================================================================= -->
-  <!-- 3. ARONNAX MARINE NAVIGATOR NAUTICAL COMPASS EMBLEM                       -->
-  <!-- ========================================================================= -->
-  <g id="aronnax-compass" transform="translate(256, 287) scale(1.35)">
-    <!-- Outer Dashed Compass Dial Ring -->
-    <circle cx="0" cy="0" r="54" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="6 4" />
-    <circle cx="0" cy="0" r="42" fill="#014D4E" stroke="#2DD4BF" stroke-width="2.5" />
-
-    <!-- Major Axis Ticks -->
-    <line x1="0" y1="-60" x2="0" y2="-48" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
-    <line x1="0" y1="48" x2="0" y2="60" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
-    <line x1="-60" y1="0" x2="-48" y2="0" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
-    <line x1="48" y1="0" x2="60" y2="0" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" />
-
-    <!-- 8-Point Navigational Compass Star -->
-    <!-- North Point (White & Silver) -->
-    <polygon points="0,-46 8,-12 0,-16" fill="#FFFFFF" />
-    <polygon points="0,-46 -8,-12 0,-16" fill="#94A3B8" />
-
-    <!-- South Point -->
-    <polygon points="0,46 8,12 0,16" fill="#94A3B8" />
-    <polygon points="0,46 -8,12 0,16" fill="#FFFFFF" />
-
-    <!-- East Point -->
-    <polygon points="46,0 12,8 16,0" fill="#94A3B8" />
-    <polygon points="46,0 12,-8 16,0" fill="#FFFFFF" />
-
-    <!-- West Point -->
-    <polygon points="-46,0 -12,-8 -16,0" fill="#94A3B8" />
-    <polygon points="-46,0 -12,8 -16,0" fill="#FFFFFF" />
-
-    <!-- Diagonal Ordinal Points (NE, NW, SE, SW) -->
-    <polygon points="26,-26 5,-10 9,-9" fill="#2DD4BF" />
-    <polygon points="-26,-26 -5,-10 -9,-9" fill="#00A896" />
-    <polygon points="26,26 5,10 9,9" fill="#00A896" />
-    <polygon points="-26,26 -5,10 -9,9" fill="#2DD4BF" />
-
-    <!-- Central Navigational Pivot -->
-    <circle cx="0" cy="0" r="7.5" fill="#FFFFFF" />
-    <circle cx="0" cy="0" r="3.5" fill="#014D4E" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%" role="img" aria-label="Aronnax File Manager">
+  <!-- Modular Nautilus Folder Back Tab (recolor token: #00A896) -->
+  <path d="M 14,33 C 14,24.5 20.5,18 29,18 L 49,18 C 54,18 58.5,20.5 61.5,24.5 L 66.5,31 L 106,31 C 110.5,31 114,34.5 114,39 L 114,40 L 14,40 Z" fill="#00A896" />
+  <!-- Modular Folder Front Body with Negative-Space Golden-Spiral Nautilus Chambers (recolor token: #014D4E) -->
+  <path fill-rule="evenodd" d="M 14,50 C 14,45.6 17.6,42 22,42 L 106,42 C 110.4,42 114,45.6 114,50 L 114,96 C 114,104.8 106.8,112 98,112 L 30,112 C 21.2,112 14,104.8 14,96 Z M 51.84,66.00 L 50.01,67.09 L 48.29,68.44 L 46.73,70.04 L 45.36,71.87 L 44.22,73.90 L 43.32,76.11 L 42.71,78.46 L 42.39,80.92 L 42.40,83.45 L 42.74,86.01 L 54.29,81.80 L 54.07,80.80 L 53.98,79.79 L 54.01,78.78 L 54.17,77.79 L 54.45,76.84 L 54.85,75.94 L 55.35,75.10 L 55.95,74.34 L 56.63,73.67 L 57.38,73.09 Z M 44.59,90.74 L 45.99,93.12 L 47.71,95.33 L 49.73,97.32 L 52.04,99.06 L 54.59,100.51 L 57.36,101.63 L 60.28,102.39 L 63.33,102.76 L 66.44,102.74 L 69.57,102.30 L 64.78,87.56 L 63.64,87.77 L 62.49,87.83 L 61.36,87.74 L 60.25,87.50 L 59.20,87.13 L 58.21,86.63 L 57.30,86.01 L 56.49,85.29 L 55.79,84.48 L 55.20,83.59 Z M 75.25,100.20 L 78.09,98.46 L 80.71,96.33 L 83.04,93.84 L 85.04,91.05 L 86.67,87.98 L 87.88,84.69 L 88.66,81.24 L 88.97,77.68 L 88.80,74.08 L 88.15,70.50 L 71.32,75.97 L 71.56,77.25 L 71.63,78.53 L 71.53,79.80 L 71.26,81.04 L 70.83,82.21 L 70.26,83.32 L 69.55,84.33 L 68.72,85.22 L 67.79,86.00 L 66.77,86.63 Z" fill="#014D4E" />
+  <!-- NE Compass Pointer & Central Pivot (recolor highlight token: #2DD4BF) -->
+  <g id="aronnax-compass" fill="#2DD4BF">
+    <path d="M 78.16,56.75 L 70.54,74.84 L 64.65,75.36 L 63.32,69.59 Z" />
+    <circle cx="62" cy="79" r="4.2" />
   </g>
 </svg>

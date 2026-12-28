@@ -101,15 +101,15 @@ pub fn launch_native_bar(config: TaskbarConfig) {
         );
         gtk_container_add(window, bar_box);
 
-        let logo_name = if theme.is_dark() {
-            "besos-logo-dark.svg"
+        let (dragon_logo, besos_logo) = if theme.is_dark() {
+            ("dragon-logo-dark.svg", "besos-logo-dark.svg")
         } else {
-            "besos-logo-light.svg"
+            ("dragon-logo-light.svg", "besos-logo-light.svg")
         };
         let is_dock_flag = usize::from(config.mode == TaskbarMode::Dock);
         add_bar_icon_button(
             bar_box,
-            &[logo_name, "besos-icon.svg"],
+            &[dragon_logo, besos_logo, "dragon-icon.svg", "besos-icon.svg"],
             "Launch",
             icon_px,
             4,

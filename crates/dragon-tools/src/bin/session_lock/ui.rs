@@ -283,12 +283,12 @@ pub fn launch_lock_ui(username: String, password_required: bool) {
 
         let emblem_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
         gtk_widget_set_halign(emblem_row, GTK_ALIGN_CENTER);
-        let logo_name = if active_theme.is_dark() {
-            "besos-logo-dark.svg"
+        let (dragon_logo, besos_logo) = if active_theme.is_dark() {
+            ("dragon-logo-dark.svg", "besos-logo-dark.svg")
         } else {
-            "besos-logo-light.svg"
+            ("dragon-logo-light.svg", "besos-logo-light.svg")
         };
-        if let Some(logo) = load_scaled_icon_widget(&[logo_name, "besos-icon.svg"], 44) {
+        if let Some(logo) = load_scaled_icon_widget(&[dragon_logo, besos_logo, "dragon-icon.svg", "besos-icon.svg"], 44) {
             gtk_box_pack_start(emblem_row, logo, 0, 0, 0);
         }
         gtk_box_pack_start(emblem_row, build_lock_squircle_widget(44), 0, 0, 0);

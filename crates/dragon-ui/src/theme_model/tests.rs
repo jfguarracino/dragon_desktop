@@ -119,7 +119,8 @@ fn test_deploy_bes_theme_defaults_in_temp_dir() {
 fn test_generate_custom_default_background_svg_swaps_colors_without_collision() {
     let svg = generate_custom_default_background_svg("00A896", "#424952").unwrap();
     assert!(svg.contains("<rect width=\"3840\" height=\"2160\" fill=\"#00A896\""));
-    assert!(svg.contains("<path stroke=\"#00A896\" stroke-width=\"4\""));
-    assert!(svg.contains("<g fill=\"#424952\" stroke=\"#424952\""));
+    assert!(svg.contains("fill=\"#424952\""));
+    assert!(!svg.contains("fill=\"#2DD4BF\""));
+    assert!(!svg.contains("fill=\"#99F6E4\""));
     assert!(generate_custom_default_background_svg("not-a-hex", "#FFFFFF").is_err());
 }

@@ -1,7 +1,7 @@
 # Dragon Desktop
 
 <p align="center">
-  <img src="assets/backgrounds/besos-logo-side-by-side.svg" alt="Dragon Desktop Bearded Dragon Emblem" width="480" />
+  <img src="assets/backgrounds/dragon-desktop-logo-side-by-side.svg" alt="Dragon Desktop Logo" width="480" />
 </p>
 
 **A modern, ultra-lightweight Wayland desktop environment built in Rust on Weston, Cairo, and GTK3.**

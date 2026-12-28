@@ -173,6 +173,30 @@ pub fn icon_stem_exists(stem: &str) -> bool {
         .any(|dir| dir.join(&svg).is_file() || dir.join(&png).is_file())
 }
 
+/// Resolves the active brand logo stem (`dragon-logo-*` on standalone Dragon Desktop
+/// installs, falling back seamlessly to `besos-logo-*` when running inside BesOS).
+pub fn resolve_brand_logo_stem(is_light: bool) -> &'static str {
+    let (dragon, besos) = if is_light {
+        ("dragon-logo-light", "besos-logo-light")
+    } else {
+        ("dragon-logo-dark", "besos-logo-dark")
+    };
+    if icon_stem_exists(dragon) {
+        dragon
+    } else {
+        besos
+    }
+}
+
+/// Resolves the primary brand icon stem (`dragon-icon` when present, else `besos-icon`).
+pub fn resolve_brand_icon_stem() -> &'static str {
+    if icon_stem_exists("dragon-icon") {
+        "dragon-icon"
+    } else {
+        "besos-icon"
+    }
+}
+
 /// Returns ordered background/wallpaper search directories (honoring `DRAGON_DATA_DIR` first).
 pub fn background_search_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::with_capacity(SYSTEM_BACKGROUND_DIRS.len() + 2);
@@ -282,6 +306,17 @@ mod tests {
             bg_file.to_string_lossy()
         );
         assert_eq!(resolve_icon_file("/abs/path.svg"), "/abs/path.svg");
+
+        // Brand logo resolution: prefers dragon-logo-* when installed, falls back to besos-logo-*
+        assert_eq!(resolve_brand_logo_stem(true), "besos-logo-light");
+        assert_eq!(resolve_brand_logo_stem(false), "besos-logo-dark");
+        assert_eq!(resolve_brand_icon_stem(), "besos-icon");
+        fs::write(icons.join("dragon-logo-light.svg"), b"<svg/>").unwrap();
+        fs::write(icons.join("dragon-logo-dark.svg"), b"<svg/>").unwrap();
+        fs::write(icons.join("dragon-icon.svg"), b"<svg/>").unwrap();
+        assert_eq!(resolve_brand_logo_stem(true), "dragon-logo-light");
+        assert_eq!(resolve_brand_logo_stem(false), "dragon-logo-dark");
+        assert_eq!(resolve_brand_icon_stem(), "dragon-icon");
 
         match prev {
             Some(v) => env::set_var("DRAGON_DATA_DIR", v),

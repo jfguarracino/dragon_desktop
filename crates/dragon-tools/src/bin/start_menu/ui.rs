@@ -194,8 +194,12 @@ unsafe fn build_taskbar_rollout_ui(window: *mut c_void, theme: &BesTheme) {
 
     let header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
     set_css_class(header, "launcher-header", true);
-    let logo_name = if theme.is_dark() { "besos-logo-dark.svg" } else { "besos-logo-light.svg" };
-    if let Some(img) = load_scaled_icon_widget(&[logo_name, "besos-icon.svg"], 28) {
+    let (dragon_logo, besos_logo) = if theme.is_dark() {
+        ("dragon-logo-dark.svg", "besos-logo-dark.svg")
+    } else {
+        ("dragon-logo-light.svg", "besos-logo-light.svg")
+    };
+    if let Some(img) = load_scaled_icon_widget(&[dragon_logo, besos_logo, "dragon-icon.svg", "besos-icon.svg"], 28) {
         gtk_box_pack_start(header, img, 0, 0, 0);
     }
     let lbl_title = gtk_label_new(ptr::null());
@@ -256,8 +260,12 @@ unsafe fn build_dock_launchpad_ui(window: *mut c_void, theme: &BesTheme) {
     set_css_class(hb, "launchpad-titlebar", true);
 
     let left_hdr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-    let logo_name = if theme.is_dark() { "besos-logo-dark.svg" } else { "besos-logo-light.svg" };
-    if let Some(img) = load_scaled_icon_widget(&[logo_name, "besos-icon.svg"], 28) {
+    let (dragon_logo, besos_logo) = if theme.is_dark() {
+        ("dragon-logo-dark.svg", "besos-logo-dark.svg")
+    } else {
+        ("dragon-logo-light.svg", "besos-logo-light.svg")
+    };
+    if let Some(img) = load_scaled_icon_widget(&[dragon_logo, besos_logo, "dragon-icon.svg", "besos-icon.svg"], 28) {
         gtk_box_pack_start(left_hdr, img, 0, 0, 0);
     }
 
