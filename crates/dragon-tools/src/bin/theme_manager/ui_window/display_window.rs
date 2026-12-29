@@ -106,7 +106,7 @@ pub fn run_display_gui() -> anyhow::Result<()> {
             }
         }
 
-        gtk_window_set_default_size(window, 860, 620);
+        gtk_window_set_default_size(window, 980, 620);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         gtk_container_set_border_width(window, 10);
         g_signal_connect_data(
@@ -163,6 +163,7 @@ pub fn run_display_gui() -> anyhow::Result<()> {
 
         let lbl_disp_summary = gtk_label_new(std::ptr::null());
         gtk_label_set_xalign(lbl_disp_summary, 0.0);
+        gtk_label_set_ellipsize(lbl_disp_summary, PANGO_ELLIPSIZE_END);
         gtk_box_pack_start(card_disp_summary, lbl_disp_summary, 1, 1, 2);
         gtk_box_pack_start(card_disp_summary, gtk_separator_new(GTK_ORIENTATION_VERTICAL), 0, 0, 2);
 
@@ -249,6 +250,7 @@ pub fn run_display_gui() -> anyhow::Result<()> {
 
         let lbl_selected_disp_title = gtk_label_new(std::ptr::null());
         gtk_label_set_xalign(lbl_selected_disp_title, 0.0);
+        gtk_label_set_ellipsize(lbl_selected_disp_title, PANGO_ELLIPSIZE_END);
         gtk_box_pack_start(head_disp_ctrl, lbl_selected_disp_title, 1, 1, 0);
         gtk_box_pack_start(head_disp_ctrl, gtk_label_new(c"Select Monitor:".as_ptr()), 0, 0, 2);
 

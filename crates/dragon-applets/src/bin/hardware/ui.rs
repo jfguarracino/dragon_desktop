@@ -270,9 +270,9 @@ pub fn launch_gui(initial_report: HardwareReport) {
         let win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
         set_window_rgba_visual(win);
         gtk_window_set_title(win, c"BesOS Hardware & Acceleration Dashboard".as_ptr());
-        gtk_window_set_default_size(win, 680, 540);
+        gtk_window_set_default_size(win, 940, 645);
         gtk_window_set_position(win, GTK_WIN_POS_CENTER);
-        gtk_container_set_border_width(win, 16);
+        gtk_container_set_border_width(win, 12);
         g_signal_connect_data(
             win,
             c"destroy".as_ptr(),
@@ -286,7 +286,7 @@ pub fn launch_gui(initial_report: HardwareReport) {
         gtk_scrolled_window_set_policy(root_scroll, GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
         gtk_container_add(win, root_scroll);
 
-        let main_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+        let main_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
         gtk_container_add(root_scroll, main_box);
 
         let title_lbl = gtk_label_new(c"Hardware & Acceleration Dashboard".as_ptr());

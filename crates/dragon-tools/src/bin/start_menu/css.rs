@@ -165,7 +165,7 @@ pub fn build_launcher_theme_css(theme: &BesTheme) -> String {
             color: {task_fg};
             border: 1px solid transparent;
             border-radius: 8px;
-            padding: 4px 10px;
+            padding: 3px 10px;
         }}
         button.sidebar-btn label {{
             color: {task_fg};

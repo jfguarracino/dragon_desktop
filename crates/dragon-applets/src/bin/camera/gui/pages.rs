@@ -201,7 +201,7 @@ pub(super) unsafe fn build_gallery_page() -> (*mut c_void, GalleryPageWidgets) {
 
     let list_scroll = gtk_scrolled_window_new(null, null);
     gtk_scrolled_window_set_policy(list_scroll, GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    gtk_widget_set_size_request(list_scroll, 200, -1);
+    gtk_widget_set_size_request(list_scroll, 185, -1);
     let list_wrap = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     let list_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
     gtk_box_pack_start(list_wrap, list_box, 1, 1, 0);
@@ -247,7 +247,7 @@ pub(super) unsafe fn build_gallery_page() -> (*mut c_void, GalleryPageWidgets) {
     gtk_box_pack_end(video_bar, chk_vid_loop, 0, 0, 0);
     gtk_box_pack_start(right_col, video_bar, 0, 0, 0);
 
-    let viewer_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    let viewer_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
     let btn_prev = gtk_button_new_with_label(c"◀ Prev".as_ptr());
     let btn_next = gtk_button_new_with_label(c"Next ▶".as_ptr());
     let btn_zout = gtk_button_new_with_label(c"−".as_ptr());
@@ -269,6 +269,7 @@ pub(super) unsafe fn build_gallery_page() -> (*mut c_void, GalleryPageWidgets) {
         (btn_open_dir, on_open_folder_clicked),
         (btn_delete, on_delete_clicked),
     ] {
+        set_css_class(btn, "cam-compact-btn", true);
         connect_signal(btn, c"clicked", cb, null);
     }
 

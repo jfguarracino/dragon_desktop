@@ -184,7 +184,7 @@ unsafe fn build_taskbar_rollout_ui(window: *mut c_void, theme: &BesTheme) {
         .contrasting_text_hex();
 
     gtk_window_set_title(window, c"BesOS Start Menu".as_ptr());
-    gtk_window_set_default_size(window, 620, 540);
+    gtk_window_set_default_size(window, 640, 585);
     gtk_window_set_decorated(window, 0);
     set_css_class(window, "launcher-window-frameless", true);
 
@@ -252,7 +252,7 @@ unsafe fn build_dock_launchpad_ui(window: *mut c_void, theme: &BesTheme) {
         .contrasting_text_hex();
 
     gtk_window_set_title(window, c"BesOS Applications".as_ptr());
-    gtk_window_set_default_size(window, 910, 580);
+    gtk_window_set_default_size(window, 1020, 585);
     gtk_window_set_decorated(window, 1);
 
     let hb = gtk_header_bar_new();

@@ -171,7 +171,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             }
         }
 
-        gtk_window_set_default_size(window, 820, 610);
+        gtk_window_set_default_size(window, 880, 610);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         g_signal_connect_data(
             window,
@@ -255,7 +255,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
 
         let left_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
         set_css_class(left_card, "bes-section", true);
-        gtk_widget_set_size_request(left_card, 210, -1);
+        gtk_widget_set_size_request(left_card, 265, -1);
         gtk_box_pack_start(split_box, left_card, 0, 1, 0);
 
         let left_head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);

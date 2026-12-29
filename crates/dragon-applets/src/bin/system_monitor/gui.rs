@@ -59,7 +59,7 @@ pub fn launch_monitor_gui(initial_tab: MonitorTab, initial_interval_ms: u32) {
         set_window_rgba_visual(window);
         let c_title = cstr("System Monitor");
         gtk_window_set_title(window, c_title.as_ptr());
-        gtk_window_set_default_size(window, 1020, 640);
+        gtk_window_set_default_size(window, 1080, 640);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         gtk_window_set_resizable(window, 1);
 

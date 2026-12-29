@@ -145,6 +145,7 @@ extern "C" {
 
     pub fn gtk_entry_new() -> *mut c_void;
     pub fn gtk_search_entry_new() -> *mut c_void;
+    pub fn gtk_entry_set_width_chars(entry: *mut c_void, n_chars: i32);
     pub fn gtk_entry_set_text(entry: *mut c_void, text: *const c_char);
     /// Returns a borrowed pointer to the entry's internal UTF-8 buffer.
     pub fn gtk_entry_get_text(entry: *mut c_void) -> *const c_char;

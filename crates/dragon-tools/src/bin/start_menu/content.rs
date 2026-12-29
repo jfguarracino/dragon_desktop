@@ -89,7 +89,7 @@ pub unsafe fn rebuild_content_pane(state: &mut LauncherState) {
     state.entry_buttons.clear();
     state.store_button = ptr::null_mut();
     state.entry_cols = if state.is_dock {
-        if state.selected_cat == MenuCategory::RecentFiles { 2 } else { 4 }
+        if state.selected_cat == MenuCategory::RecentFiles { 2 } else { 5 }
     } else {
         1
     };
@@ -139,9 +139,9 @@ pub unsafe fn rebuild_content_pane(state: &mut LauncherState) {
         empty_box
     } else if state.is_dock {
         let grid = gtk_grid_new();
-        gtk_grid_set_column_spacing(grid, 10);
-        gtk_grid_set_row_spacing(grid, 10);
-        gtk_container_set_border_width(grid, 14);
+        gtk_grid_set_column_spacing(grid, 8);
+        gtk_grid_set_row_spacing(grid, 8);
+        gtk_container_set_border_width(grid, 10);
         gtk_widget_set_halign(grid, GTK_ALIGN_START);
         let cols = state.entry_cols;
         for (idx, entry) in state.current_entries.iter().enumerate() {
@@ -151,7 +151,7 @@ pub unsafe fn rebuild_content_pane(state: &mut LauncherState) {
                 gtk_widget_set_size_request(btn, 310, 68);
                 gtk_container_add(btn, build_entry_row(entry, 32, 2));
             } else {
-                gtk_widget_set_size_request(btn, 152, 98);
+                gtk_widget_set_size_request(btn, 142, 92);
                 let tile_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
                 gtk_widget_set_halign(tile_box, GTK_ALIGN_CENTER);
                 gtk_widget_set_valign(tile_box, GTK_ALIGN_CENTER);

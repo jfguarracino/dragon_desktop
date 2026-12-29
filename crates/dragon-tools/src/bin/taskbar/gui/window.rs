@@ -93,7 +93,7 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
         let window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
         set_window_rgba_visual(window);
         gtk_window_set_title(window, c"Taskbar & Dock Settings".as_ptr());
-        gtk_window_set_default_size(window, 780, 620);
+        gtk_window_set_default_size(window, 840, 645);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         gtk_container_set_border_width(window, 0);
 
@@ -151,8 +151,8 @@ pub fn launch_gui(initial_config: TaskbarConfig) {
             gtk_label_new(c"Window Anchoring & Tiling".as_ptr()),
         );
 
-        let content_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-        gtk_container_set_border_width(content_box, 12);
+        let content_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+        gtk_container_set_border_width(content_box, 8);
         gtk_container_add(scrolled, content_box);
 
         // Section 1: Appearance Style (Floating Bar, Taskbar, Dock)

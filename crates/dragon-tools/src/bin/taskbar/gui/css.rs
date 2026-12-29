@@ -74,7 +74,7 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             background-image: none;
             color: {win_fg};
             border: none;
-            padding: 8px 18px 4px 18px;
+            padding: 6px 16px 2px 16px;
         }}
         .header-sub {{
             font-size: 12px;
@@ -86,8 +86,8 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             border: none;
             border-bottom: 1px solid {border};
             border-radius: 0px;
-            padding: 8px 4px 12px 4px;
-            margin-bottom: 4px;
+            padding: 4px 4px 7px 4px;
+            margin-bottom: 1px;
         }}
         .mode-choice-btn, .pos-choice-btn {{
             background-color: {card_bg};
@@ -95,7 +95,7 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             color: {card_fg};
             border: 1px solid {border};
             border-radius: 8px;
-            padding: 7px 12px;
+            padding: 5px 10px;
             font-weight: 600;
             font-size: 12px;
             box-shadow: none;
@@ -117,13 +117,13 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             background-color: #1A202C;
             border: 2px solid {border};
             border-radius: 10px;
-            padding: 8px;
+            padding: 6px;
         }}
         .preview-screen-surface {{
             background-color: {win_bg};
             border-radius: 8px;
             border: 1px solid {border};
-            min-height: 138px;
+            min-height: 82px;
         }}
         .preview-floating-horizontal {{
             background-color: {task_bg};
@@ -200,7 +200,12 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             border-top: 1px solid {border};
             border-bottom-left-radius: 11px;
             border-bottom-right-radius: 11px;
-            padding: 10px 16px;
+            padding: 8px 16px;
+        }}
+        button.wm-anchor-btn {{
+            padding: 4px 10px;
+            font-size: 12px;
+            min-height: 24px;
         }}
         window.maximized .bes-footer-bar,
         window.maximized:backdrop .bes-footer-bar,

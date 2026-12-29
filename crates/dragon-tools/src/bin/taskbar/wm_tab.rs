@@ -198,7 +198,7 @@ unsafe extern "C" fn on_wm_action_clicked(_button: *mut c_void, data: *mut c_voi
 }
 
 unsafe fn add_section_card(parent: *mut c_void) -> *mut c_void {
-    let card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    let card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
     set_css_class(card, "section-card", true);
     gtk_box_pack_start(parent, card, 0, 0, 0);
     card
@@ -227,6 +227,7 @@ unsafe fn add_anchor_button(
         if primary { "primary-action-btn" } else { "secondary-action-btn" },
         true,
     );
+    set_css_class(btn, "wm-anchor-btn", true);
     g_signal_connect_data(
         btn,
         c"clicked".as_ptr(),
@@ -246,8 +247,8 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
     let scrolled = gtk_scrolled_window_new(std::ptr::null_mut(), std::ptr::null_mut());
     gtk_scrolled_window_set_policy(scrolled, GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 
-    let container = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    gtk_container_set_border_width(container, 12);
+    let container = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    gtk_container_set_border_width(container, 8);
     gtk_container_add(scrolled, container);
 
     // Card 1: Automatic Tiling & Grid Spacing
@@ -271,10 +272,13 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
     gtk_box_pack_start(row_auto, switch_auto, 0, 0, 0);
     gtk_box_pack_start(card_tile, row_auto, 0, 0, 2);
 
-    let lbl_status = add_markup_label(card_tile, format_auto_tile_status(cfg.auto_tile), true, 2);
-    add_markup_label(card_tile, "<b>Tile &amp; Snap Gap</b>", false, 4);
+    let lbl_status = add_markup_label(card_tile, format_auto_tile_status(cfg.auto_tile), true, 1);
 
     let box_gap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    let lbl_gap = gtk_label_new(std::ptr::null());
+    gtk_label_set_markup(lbl_gap, c"<b>Tile &amp; Snap Gap:</b>".as_ptr());
+    gtk_label_set_xalign(lbl_gap, 0.0);
+    gtk_box_pack_start(box_gap, lbl_gap, 0, 0, 0);
     let gap_preset = nearest_gap_preset(cfg.tile_gap);
     let r_gap_0 = gtk_radio_button_new_with_label(std::ptr::null_mut(), c"Flush (0 px)".as_ptr());
     let r_gap_8 =
@@ -294,7 +298,7 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
         );
         gtk_box_pack_start(box_gap, radio, 1, 1, 0);
     }
-    gtk_box_pack_start(card_tile, box_gap, 0, 0, 2);
+    gtk_box_pack_start(card_tile, box_gap, 0, 0, 1);
 
     let row_spotlight = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
     let lbl_spotlight = gtk_label_new(std::ptr::null());
@@ -316,7 +320,7 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
     );
     gtk_box_pack_start(row_spotlight, lbl_spotlight, 1, 1, 0);
     gtk_box_pack_start(row_spotlight, switch_spotlight, 0, 0, 0);
-    gtk_box_pack_start(card_tile, row_spotlight, 0, 0, 4);
+    gtk_box_pack_start(card_tile, row_spotlight, 0, 0, 2);
 
     let row_tile_now = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     add_anchor_button(
@@ -325,16 +329,16 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
         b"tile-all\0",
         true,
     );
-    gtk_box_pack_start(card_tile, row_tile_now, 0, 0, 4);
+    add_anchor_button(row_tile_now, "Restore Floating Size", b"float\0", false);
+    gtk_box_pack_start(card_tile, row_tile_now, 0, 0, 2);
 
     // Card 2: Quick Anchor Positions (Edges & Corners)
     let card_anchor = add_section_card(container);
-    add_markup_label(card_anchor, "<b>Quick Anchor Sides &amp; Corners</b>", false, 0);
     add_markup_label(
         card_anchor,
-        "<span size='small' foreground='#64748B'>Snaps the active window immediately, or drag any titlebar to a screen edge/corner.</span>",
+        "<b>Quick Anchor Sides &amp; Corners</b>  <span size='small' foreground='#64748B'>(snaps active window immediately, or drag any titlebar to a screen edge/corner)</span>",
         true,
-        2,
+        1,
     );
 
     let anchor_rows: &[&[(&str, &'static [u8])]] = &[
@@ -362,26 +366,19 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
         gtk_box_pack_start(card_anchor, row, 0, 0, 0);
     }
 
-    let row4 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    add_anchor_button(row4, "Restore Floating Size", b"float\0", false);
-    gtk_box_pack_start(card_anchor, row4, 0, 0, 2);
-
     // Card 3: Drag-to-Snap & Keyboard Shortcuts Reference
     let card_help = add_section_card(container);
     add_markup_label(
         card_help,
         "<b>Drag-to-Anchor &amp; Keyboard Shortcuts</b>\n\
          <span size='small'>\
-         • <b>Mouse Drag Snap:</b> Drag a titlebar to any edge (Left/Right/Top/Bottom) or corner; a teal preview highlights before release. Drag away to restore floating size.\n\
-         • <b>Super + Arrows:</b> Step between Left/Right halves, 4 corners, and Maximize.\n\
-         • <b>Super + Alt + Arrows:</b> Anchor Left / Right / Top / Bottom half directly.\n\
-         • <b>Super + Alt + 1 / 2 / 3 / 4:</b> Anchor Top-Left / Top-Right / Bottom-Left / Bottom-Right corner.\n\
-         • <b>Super + G:</b> Tile all open windows into a clean grid.\n\
-         • <b>Super + Shift + T:</b> Toggle Auto-Tiling on/off.\n\
+         • <b>Mouse Drag:</b> Drag a titlebar to any edge or corner for a teal snap preview; drag away to float.\n\
+         • <b>Super + Arrows:</b> Step Left/Right, 4 corners &amp; Maximize · <b>Super + Alt + Arrows:</b> Direct half-screen anchor.\n\
+         • <b>Super + Alt + 1/2/3/4:</b> Corners (TL/TR/BL/BR) · <b>Super + G:</b> Tile all · <b>Super + Shift + T:</b> Auto-Tile.\n\
          • <b>Super + Alt + 0</b> or <b>Super + BackSpace:</b> Restore window to floating size.\
          </span>",
         true,
-        2,
+        1,
     );
 
     WM_STATE = Some(WmTabState {

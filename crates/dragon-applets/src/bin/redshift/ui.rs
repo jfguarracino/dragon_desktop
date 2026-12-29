@@ -40,9 +40,9 @@ pub fn launch_gui(initial_cfg: RedshiftConfig) {
         let win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
         set_window_rgba_visual(win);
         gtk_window_set_title(win, c"BesOS Redshift & Night Light".as_ptr());
-        gtk_window_set_default_size(win, 480, 520);
+        gtk_window_set_default_size(win, 560, 610);
         gtk_window_set_position(win, GTK_WIN_POS_CENTER);
-        gtk_container_set_border_width(win, 20);
+        gtk_container_set_border_width(win, 14);
 
         let icon_path = dragon_common::paths::resolve_icon_svg("icon-redshift");
         if Path::new(&icon_path).exists() {
@@ -62,7 +62,7 @@ pub fn launch_gui(initial_cfg: RedshiftConfig) {
         gtk_scrolled_window_set_policy(root_scroll, GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
         gtk_container_add(win, root_scroll);
 
-        let main_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
+        let main_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
         gtk_container_add(root_scroll, main_box);
 
         let title_lbl = gtk_label_new(c"Redshift & Night Light".as_ptr());
@@ -190,16 +190,18 @@ pub fn launch_gui(initial_cfg: RedshiftConfig) {
         };
         gtk_toggle_button_set_active(active_radio, 1);
 
-        let box_fixed = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-        gtk_box_pack_start(card3, box_fixed, 0, 0, 4);
+        let box_fixed = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+        gtk_box_pack_start(card3, box_fixed, 0, 0, 2);
         gtk_box_pack_start(box_fixed, gtk_label_new(c"Start:".as_ptr()), 0, 0, 0);
         let ent_start = gtk_entry_new();
+        gtk_entry_set_width_chars(ent_start, 8);
         gtk_entry_set_text(ent_start, cstr(&initial_cfg.start_time).as_ptr());
-        gtk_box_pack_start(box_fixed, ent_start, 0, 0, 0);
+        gtk_box_pack_start(box_fixed, ent_start, 1, 1, 0);
         gtk_box_pack_start(box_fixed, gtk_label_new(c"End:".as_ptr()), 0, 0, 0);
         let ent_end = gtk_entry_new();
+        gtk_entry_set_width_chars(ent_end, 8);
         gtk_entry_set_text(ent_end, cstr(&initial_cfg.end_time).as_ptr());
-        gtk_box_pack_start(box_fixed, ent_end, 0, 0, 0);
+        gtk_box_pack_start(box_fixed, ent_end, 1, 1, 0);
 
         let is_fixed = initial_cfg.mode == "fixed" && is_active_init;
         gtk_widget_set_sensitive(box_fixed, if is_fixed { 1 } else { 0 });
