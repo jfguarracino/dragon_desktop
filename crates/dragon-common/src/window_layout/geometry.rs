@@ -108,7 +108,7 @@ impl PanelReserve {
 pub struct WmConfig {
     pub auto_tile: bool,
     pub tile_gap: i32,
-    /// Opt-in centered Dragon Spotlight launcher on `Super+Space` (disabled by default).
+    /// Centered Dragon Spotlight launcher on `Super+Space` (always enabled).
     pub spotlight_enabled: bool,
 }
 
@@ -117,7 +117,7 @@ impl Default for WmConfig {
         Self {
             auto_tile: false,
             tile_gap: 8,
-            spotlight_enabled: false,
+            spotlight_enabled: true,
         }
     }
 }
@@ -257,7 +257,7 @@ pub fn compute_work_area(
     }
 }
 
-/// Loads `tiling.toml` (defaults to `auto_tile = false`, `tile_gap = 8`, `spotlight_enabled = false`).
+/// Loads `tiling.toml` (defaults to `auto_tile = false`, `tile_gap = 8`, `spotlight_enabled = true`).
 pub fn load_wm_config() -> WmConfig {
     let Some((path, _)) = find_besos_config_file("tiling.toml") else {
         return WmConfig::default();
@@ -279,7 +279,7 @@ pub fn parse_wm_config_toml(txt: &str) -> WmConfig {
                     cfg.tile_gap = g.clamp(0, 32);
                 }
             }
-            "spotlight_enabled" => cfg.spotlight_enabled = vl == "true",
+            "spotlight_enabled" => cfg.spotlight_enabled = true,
             _ => {}
         }
     }
@@ -288,10 +288,9 @@ pub fn parse_wm_config_toml(txt: &str) -> WmConfig {
 
 pub fn serialize_wm_config_toml(cfg: &WmConfig) -> String {
     format!(
-        "auto_tile = {}\ntile_gap = {}\nspotlight_enabled = {}\n",
+        "auto_tile = {}\ntile_gap = {}\nspotlight_enabled = true\n",
         if cfg.auto_tile { "true" } else { "false" },
         cfg.tile_gap.clamp(0, 32),
-        if cfg.spotlight_enabled { "true" } else { "false" },
     )
 }
 

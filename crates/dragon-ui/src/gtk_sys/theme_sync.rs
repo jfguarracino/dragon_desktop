@@ -272,9 +272,12 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
         scale trough {{ border-radius: 6px; box-shadow: none; background-color: {trough_bg}; }}\n\
         scale highlight {{ border-radius: 6px; background-color: {accent}; }}\n\
         scale slider {{ border-radius: 50%; background-color: {accent}; box-shadow: none; border: 2px solid {card_bg}; }}\n\
-        switch {{ border-radius: 12px; box-shadow: none; background-color: {trough_bg}; }}\n\
-        switch:checked {{ background-color: {accent}; }}\n\
-        switch slider {{ border-radius: 50%; box-shadow: none; }}\n\
+        switch, switch:hover, switch:backdrop {{ border-radius: 999px; box-shadow: none; background-color: {trough_bg}; background-image: none; border: 1px solid {border}; color: transparent; min-width: 44px; min-height: 24px; }}\n\
+        switch:checked, switch:checked:hover, switch:checked:backdrop {{ background-color: {accent}; background-image: none; border: 1px solid {accent}; color: transparent; box-shadow: none; }}\n\
+        switch:disabled {{ opacity: 0.45; }}\n\
+        switch image {{ color: transparent; }}\n\
+        switch slider, switch:hover slider, switch:backdrop slider, switch:checked slider, switch:checked:hover slider, switch:checked:backdrop slider {{ border-radius: 999px; background-color: #FFFFFF; background-image: none; border: none; min-width: 18px; min-height: 18px; margin: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }}\n\
+        check:checked, check:checked:hover, check:checked:backdrop, radio:checked, radio:checked:hover, radio:checked:backdrop {{ background-color: {accent}; background-image: none; border-color: {accent}; color: #FFFFFF; box-shadow: none; }}\n\
         .display-monitor-card {{\n\
             background-color: {card_bg};\n\
             background-image: {card_img};\n\

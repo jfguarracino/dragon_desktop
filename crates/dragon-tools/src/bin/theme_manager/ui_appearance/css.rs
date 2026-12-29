@@ -1,4 +1,4 @@
-//! Appearance-specific GTK3 CSS provider rules (segmented pill toggles, file rows,
+//! Appearance-specific GTK3 CSS provider rules (toggle switch rows, file rows,
 //! preview matte, and Cancel / Apply / Save footer buttons).
 
 use std::ffi::c_void;
@@ -10,6 +10,7 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
     let (
         accent,
         accent_fg,
+        label_fg,
         row_hover,
         row_sel_bg,
         row_sel_border,
@@ -17,13 +18,11 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
         frame_border,
         muted,
         badge_bg,
-        seg_track_bg,
-        seg_track_border,
-        seg_fg,
     ) = if is_dark {
         (
             "#00A896",
             "#000000",
+            "#F8FAFC",
             "rgba(255, 255, 255, 0.08)",
             "rgba(0, 168, 150, 0.22)",
             "#00A896",
@@ -31,14 +30,12 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
             if is_glass { "rgba(255, 255, 255, 0.16)" } else { "#343D4B" },
             "#94A3B8",
             "rgba(0, 168, 150, 0.18)",
-            if is_glass { "rgba(26, 31, 38, 0.72)" } else { "#1A1F26" },
-            if is_glass { "rgba(255, 255, 255, 0.14)" } else { "#343D4B" },
-            "#CBD5E1",
         )
     } else {
         (
             "#014D4E",
             "#FFFFFF",
+            "#0F172A",
             "rgba(1, 77, 78, 0.07)",
             "rgba(1, 77, 78, 0.13)",
             "#014D4E",
@@ -46,41 +43,14 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
             if is_glass { "rgba(255, 255, 255, 0.68)" } else { "#D4DCE6" },
             "#475569",
             "rgba(1, 77, 78, 0.12)",
-            if is_glass { "rgba(231, 236, 242, 0.80)" } else { "#E7ECF2" },
-            if is_glass { "rgba(255, 255, 255, 0.72)" } else { "#D4DCE6" },
-            "#334155",
         )
     };
 
     format!(
-        ".dragon-seg-track {{\n\
-            background-color: {seg_track_bg};\n\
-            border: 1px solid {seg_track_border};\n\
-            border-radius: 999px;\n\
-            padding: 3px;\n\
-        }}\n\
-        button.dragon-seg-btn {{\n\
-            padding: 5px 14px;\n\
-            min-width: 82px;\n\
-            font-size: 12px;\n\
+        ".appearance-switch-label {{\n\
+            font-size: 13px;\n\
             font-weight: 600;\n\
-            border-radius: 999px;\n\
-            background-color: transparent;\n\
-            background-image: none;\n\
-            color: {seg_fg};\n\
-            border: none;\n\
-            box-shadow: none;\n\
-            text-shadow: none;\n\
-        }}\n\
-        button.dragon-seg-btn:hover {{\n\
-            background-color: {row_hover};\n\
-        }}\n\
-        button.dragon-seg-btn.dragon-seg-btn-active,\n\
-        button.dragon-seg-btn.dragon-seg-btn-active:hover {{\n\
-            background-color: {accent};\n\
-            background-image: none;\n\
-            color: {accent_fg};\n\
-            font-weight: 600;\n\
+            color: {label_fg};\n\
         }}\n\
         button.nav-pill-btn {{\n\
             padding: 4px 12px;\n\

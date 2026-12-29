@@ -126,13 +126,7 @@ unsafe extern "C" fn on_key_binding(
         ACT_SCREENSHOT => trigger_screenshot(st, keyboard, time, key),
         ACT_SHOW_DESKTOP => toggle_show_desktop(st, keyboard),
         ACT_TOGGLE_START_MENU => toggle_start_menu(st),
-        ACT_TOGGLE_SPOTLIGHT => {
-            if st.cfg.spotlight_enabled {
-                trigger_spotlight(st);
-            } else {
-                toggle_start_menu(st);
-            }
-        }
+        ACT_TOGGLE_SPOTLIGHT => trigger_spotlight(st),
         ACT_CYCLE_NEXT => cycle_windows(st, keyboard, true),
         ACT_CYCLE_PREV => cycle_windows(st, keyboard, false),
         ACT_CYCLE_IMMEDIATE_NEXT => cycle_windows_immediate(st, keyboard, true),

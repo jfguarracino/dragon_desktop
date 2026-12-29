@@ -14,7 +14,6 @@ struct WmTabState {
     draft: WmConfig,
     status_lbl: *mut c_void,
     switch_auto: *mut c_void,
-    switch_spotlight: *mut c_void,
     radio_gap_0: *mut c_void,
     radio_gap_8: *mut c_void,
     radio_gap_12: *mut c_void,
@@ -48,7 +47,7 @@ pub fn nearest_gap_preset(px: i32) -> i32 {
     }
 }
 
-/// Returns `true` if Auto-Tiling, Tile Gap, or Spotlight has live-previewed changes not yet committed.
+/// Returns `true` if Auto-Tiling or Tile Gap has live-previewed changes not yet committed.
 pub fn has_unapplied_wm_changes() -> bool {
     unsafe {
         (*std::ptr::addr_of!(WM_STATE))
@@ -56,7 +55,6 @@ pub fn has_unapplied_wm_changes() -> bool {
             .map(|st| {
                 st.draft.auto_tile != st.committed.auto_tile
                     || st.draft.tile_gap != st.committed.tile_gap
-                    || st.draft.spotlight_enabled != st.committed.spotlight_enabled
             })
             .unwrap_or(false)
     }
@@ -69,11 +67,6 @@ pub fn commit_wm_changes() {
             let _ = save_wm_config(&st.draft);
             send_wm_command(if st.draft.auto_tile { "auto on" } else { "auto off" });
             send_wm_command(&format!("gap {}", st.draft.tile_gap));
-            send_wm_command(if st.draft.spotlight_enabled {
-                "spotlight on"
-            } else {
-                "spotlight off"
-            });
             st.committed = st.draft;
         }
     }
@@ -88,11 +81,6 @@ pub fn revert_wm_changes() {
                 let _ = save_wm_config(&st.committed);
                 send_wm_command(if st.committed.auto_tile { "auto on" } else { "auto off" });
                 send_wm_command(&format!("gap {}", st.committed.tile_gap));
-                send_wm_command(if st.committed.spotlight_enabled {
-                    "spotlight on"
-                } else {
-                    "spotlight off"
-                });
                 sync_wm_widgets_from_draft(st);
             }
         }
@@ -103,9 +91,6 @@ unsafe fn sync_wm_widgets_from_draft(st: &WmTabState) {
     WM_TAB_SYNCING.store(true, Ordering::Release);
     if !st.switch_auto.is_null() {
         gtk_switch_set_active(st.switch_auto, i32::from(st.draft.auto_tile));
-    }
-    if !st.switch_spotlight.is_null() {
-        gtk_switch_set_active(st.switch_spotlight, i32::from(st.draft.spotlight_enabled));
     }
     let gap_preset = nearest_gap_preset(st.draft.tile_gap);
     for &(radio, px) in &[
@@ -141,27 +126,6 @@ unsafe extern "C" fn on_auto_tile_switched(
         if !st.status_lbl.is_null() {
             gtk_label_set_markup(st.status_lbl, cstr(format_auto_tile_status(active)).as_ptr());
         }
-        st.on_change_cb
-    } else {
-        None
-    };
-    if let Some(cb) = notify {
-        cb();
-    }
-}
-
-unsafe extern "C" fn on_spotlight_switched(
-    switch_widget: *mut c_void,
-    _gparam: *mut c_void,
-    _data: *mut c_void,
-) {
-    if WM_TAB_SYNCING.load(Ordering::Acquire) {
-        return;
-    }
-    let active = gtk_switch_get_active(switch_widget) != 0;
-    let notify = if let Some(ref mut st) = WM_STATE {
-        st.draft.spotlight_enabled = active;
-        send_wm_command(if active { "spotlight on" } else { "spotlight off" });
         st.on_change_cb
     } else {
         None
@@ -300,28 +264,6 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
     }
     gtk_box_pack_start(card_tile, box_gap, 0, 0, 1);
 
-    let row_spotlight = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-    let lbl_spotlight = gtk_label_new(std::ptr::null());
-    gtk_label_set_markup(
-        lbl_spotlight,
-        c"<b>Dragon Spotlight Launcher (Super+Space)</b>\n<span size='small' foreground='#64748B'>Opt-in centered search bar (off by default — Super+Space opens Start Menu when disabled)</span>".as_ptr(),
-    );
-    gtk_label_set_xalign(lbl_spotlight, 0.0);
-    gtk_label_set_line_wrap(lbl_spotlight, 1);
-    let switch_spotlight = gtk_switch_new();
-    gtk_switch_set_active(switch_spotlight, i32::from(cfg.spotlight_enabled));
-    g_signal_connect_data(
-        switch_spotlight,
-        c"notify::active".as_ptr(),
-        Some(to_g_callback_3(on_spotlight_switched)),
-        std::ptr::null_mut(),
-        None,
-        0,
-    );
-    gtk_box_pack_start(row_spotlight, lbl_spotlight, 1, 1, 0);
-    gtk_box_pack_start(row_spotlight, switch_spotlight, 0, 0, 0);
-    gtk_box_pack_start(card_tile, row_spotlight, 0, 0, 2);
-
     let row_tile_now = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     add_anchor_button(
         row_tile_now,
@@ -375,7 +317,7 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
          • <b>Mouse Drag:</b> Drag a titlebar to any edge or corner for a teal snap preview; drag away to float.\n\
          • <b>Super + Arrows:</b> Step Left/Right, 4 corners &amp; Maximize · <b>Super + Alt + Arrows:</b> Direct half-screen anchor.\n\
          • <b>Super + Alt + 1/2/3/4:</b> Corners (TL/TR/BL/BR) · <b>Super + G:</b> Tile all · <b>Super + Shift + T:</b> Auto-Tile.\n\
-         • <b>Super + Alt + 0</b> or <b>Super + BackSpace:</b> Restore window to floating size.\
+         • <b>Super + Alt + 0</b> or <b>Super + BackSpace:</b> Restore floating · <b>Super + Space:</b> Dragon Spotlight.\
          </span>",
         true,
         1,
@@ -386,7 +328,6 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
         draft: cfg,
         status_lbl: lbl_status,
         switch_auto,
-        switch_spotlight,
         radio_gap_0: r_gap_0,
         radio_gap_8: r_gap_8,
         radio_gap_12: r_gap_12,

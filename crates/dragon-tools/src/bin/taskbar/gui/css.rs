@@ -113,6 +113,17 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
         .mode-choice-btn:checked label, .pos-choice-btn:checked label {{
             color: {accent_fg};
         }}
+        .mode-choice-btn:checked radio:checked,
+        .mode-choice-btn:checked radio:checked:hover,
+        .mode-choice-btn:checked radio:checked:backdrop,
+        .pos-choice-btn:checked radio:checked,
+        .pos-choice-btn:checked radio:checked:hover,
+        .pos-choice-btn:checked radio:checked:backdrop {{
+            background-color: #FFFFFF;
+            background-image: none;
+            border-color: #FFFFFF;
+            color: {accent};
+        }}
         .preview-monitor-card {{
             background-color: #1A202C;
             border: 2px solid {border};

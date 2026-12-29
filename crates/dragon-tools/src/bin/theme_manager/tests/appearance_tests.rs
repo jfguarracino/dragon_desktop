@@ -233,15 +233,20 @@ fn test_appearance_preview_cancel_apply_and_save_workflow() {
 }
 
 #[test]
-fn test_appearance_segmented_pill_css_uses_dragon_tonal_palette() {
+fn test_appearance_switch_css_and_defaults_use_dragon_tonal_palette() {
+    let default_theme = BesTheme::default();
+    assert!(!default_theme.is_dark(), "Dark Mode must default off");
+    assert!(!default_theme.is_glass(), "Glass Mode must default off");
+    assert!(!default_theme.active_window_border, "Active Window Border must default off");
+
     let light_css = crate::ui_appearance::build_appearance_css(false, false);
-    assert!(light_css.contains(".dragon-seg-track"));
-    assert!(light_css.contains("button.dragon-seg-btn.dragon-seg-btn-active"));
-    assert!(light_css.contains("background-color: #E7ECF2;"));
+    assert!(light_css.contains(".appearance-switch-label"));
+    assert!(light_css.contains("color: #0F172A;"));
     assert!(light_css.contains("background-color: #014D4E;"));
 
     let dark_css = crate::ui_appearance::build_appearance_css(true, false);
-    assert!(dark_css.contains("background-color: #1A1F26;"));
+    assert!(dark_css.contains(".appearance-switch-label"));
+    assert!(dark_css.contains("color: #F8FAFC;"));
     assert!(dark_css.contains("background-color: #00A896;"));
     assert!(dark_css.contains("color: #000000;"));
 }

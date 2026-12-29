@@ -36,6 +36,15 @@ fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_
     );
     assert!(!css_dark.contains("#E5484D"), "Close hover uses BesOS teal, not coral/red");
     assert!(!css_dark.contains("#3584e4"));
+    assert!(!css_dark.contains("#185fb4"));
+    let sw_dark = css_dark
+        .split("switch:checked,")
+        .nth(1)
+        .and_then(|s| s.split('}').next())
+        .expect("dark switch:checked rule");
+    assert!(sw_dark.contains("background-color: #00A896;"));
+    assert!(sw_dark.contains("border: 1px solid #00A896;"));
+    assert!(sw_dark.contains("background-image: none;"));
 
     let dark_bordered = dark.clone().with_active_window_border(true);
     let css_dark_bordered = generate_besos_gtk_css(&dark_bordered);
@@ -76,6 +85,15 @@ fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_
     assert!(css_light.contains("box-shadow: none;"));
     assert!(!css_light.contains("#E5484D"), "Close hover uses BesOS teal, not coral/red");
     assert!(!css_light.contains("#3584e4"));
+    assert!(!css_light.contains("#185fb4"));
+    let sw_light = css_light
+        .split("switch:checked,")
+        .nth(1)
+        .and_then(|s| s.split('}').next())
+        .expect("light switch:checked rule");
+    assert!(sw_light.contains("background-color: #014D4E;"));
+    assert!(sw_light.contains("border: 1px solid #014D4E;"));
+    assert!(sw_light.contains("background-image: none;"));
 
     let light_bordered = light.clone().with_active_window_border(true);
     let css_light_bordered = generate_besos_gtk_css(&light_bordered);

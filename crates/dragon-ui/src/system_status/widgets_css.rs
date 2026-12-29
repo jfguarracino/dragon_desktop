@@ -114,19 +114,92 @@ pub fn generate_notebook_tabs_css(theme: &BesTheme, active_tab_bg: &str) -> Stri
     )
 }
 
-/// Generates inner view, entry, card, progressbar, and non-titlebar button CSS rules
+/// Generates BesOS pine-teal `GtkSwitch` CSS rules (clearing Adwaita's blue `#3584e4` / `#185fb4`).
+fn generate_switch_css(is_glass: bool, is_dark: bool, border: &str, accent: &str) -> String {
+    let track_off_bg = if is_glass {
+        if is_dark {
+            "rgba(71, 85, 105, 0.68)"
+        } else {
+            "rgba(148, 163, 184, 0.44)"
+        }
+    } else if is_dark {
+        "#343D4B"
+    } else {
+        "#CBD5E1"
+    };
+    format!(
+        "        switch,\n\
+        switch:hover,\n\
+        switch:backdrop {{\n\
+            background-color: {track_off_bg};\n\
+            background-image: none;\n\
+            border: 1px solid {border};\n\
+            border-radius: 999px;\n\
+            color: transparent;\n\
+            box-shadow: none;\n\
+            min-width: 44px;\n\
+            min-height: 24px;\n\
+        }}\n\
+        switch:checked,\n\
+        switch:checked:hover,\n\
+        switch:checked:backdrop {{\n\
+            background-color: {accent};\n\
+            background-image: none;\n\
+            border: 1px solid {accent};\n\
+            color: transparent;\n\
+            box-shadow: none;\n\
+        }}\n\
+        switch:disabled {{\n\
+            opacity: 0.45;\n\
+        }}\n\
+        switch image {{\n\
+            color: transparent;\n\
+        }}\n\
+        switch slider,\n\
+        switch:hover slider,\n\
+        switch:backdrop slider,\n\
+        switch:checked slider,\n\
+        switch:checked:hover slider,\n\
+        switch:checked:backdrop slider {{\n\
+            background-color: #FFFFFF;\n\
+            background-image: none;\n\
+            border: none;\n\
+            border-radius: 999px;\n\
+            min-width: 18px;\n\
+            min-height: 18px;\n\
+            margin: 2px;\n\
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);\n\
+        }}\n\
+        check:checked,\n\
+        check:checked:hover,\n\
+        check:checked:backdrop,\n\
+        radio:checked,\n\
+        radio:checked:hover,\n\
+        radio:checked:backdrop {{\n\
+            background-color: {accent};\n\
+            background-image: none;\n\
+            border-color: {accent};\n\
+            color: #FFFFFF;\n\
+            box-shadow: none;\n\
+        }}\n"
+    )
+}
+
+/// Generates inner view, entry, card, progressbar, switch, and non-titlebar button CSS rules
 /// for Glass, Dark, and Light BesOS themes.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn generate_surface_css(
     is_glass: bool,
     is_dark: bool,
     border: &str,
+    accent: &str,
     menu_bg: &str,
     menu_fg: &str,
     task_bg: &str,
     task_fg: &str,
     active_tab_bg: &str,
 ) -> String {
+    let switch_css = generate_switch_css(is_glass, is_dark, border, accent);
     if is_glass {
         let (view_bg, card_bg, card_img, card_border, card_shadow, btn_bg, btn_shadow, fg) =
             if is_dark {
@@ -212,7 +285,7 @@ pub(crate) fn generate_surface_css(
             }}\n\
             treeview header button:not(.titlebutton) {{\n\
                 border-radius: 0px;\n\
-            }}\n"
+            }}\n{switch_css}"
         );
     }
 
@@ -275,6 +348,6 @@ pub(crate) fn generate_surface_css(
         }}\n\
         treeview header button:not(.titlebutton) {{\n\
             border-radius: 0px;\n\
-        }}\n"
+        }}\n{switch_css}"
     )
 }

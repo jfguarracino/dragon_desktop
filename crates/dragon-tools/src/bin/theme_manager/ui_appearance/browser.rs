@@ -22,12 +22,9 @@ pub(super) struct AppearanceUiState {
     pub(super) items: Vec<BrowserItem>,
 
     pub(super) window: *mut c_void,
-    pub(super) btn_light: *mut c_void,
-    pub(super) btn_dark: *mut c_void,
-    pub(super) btn_solid: *mut c_void,
-    pub(super) btn_glass: *mut c_void,
-    pub(super) btn_border_off: *mut c_void,
-    pub(super) btn_border_on: *mut c_void,
+    pub(super) switch_dark_mode: *mut c_void,
+    pub(super) switch_glass_mode: *mut c_void,
+    pub(super) switch_active_border: *mut c_void,
     pub(super) lbl_active_theme_badge: *mut c_void,
     pub(super) lbl_current_dir: *mut c_void,
     pub(super) lbl_item_count: *mut c_void,
@@ -53,19 +50,18 @@ pub(super) unsafe fn sync_action_buttons(s: &AppearanceUiState) {
     gtk_widget_set_sensitive(s.btn_save, i32::from(s.session.can_save()));
 }
 
-unsafe fn set_segmented_pair_state(off_btn: *mut c_void, on_btn: *mut c_void, on_active: bool) {
-    set_css_class(off_btn, "dragon-seg-btn-active", !on_active);
-    set_css_class(on_btn, "dragon-seg-btn-active", on_active);
+unsafe fn sync_switch_if_needed(sw: *mut c_void, expected: bool) {
+    if !sw.is_null() && (gtk_switch_get_active(sw) != 0) != expected {
+        gtk_switch_set_active(sw, i32::from(expected));
+    }
 }
 
-pub(super) unsafe fn sync_theme_labels(s: &AppearanceUiState) {
-    set_segmented_pair_state(s.btn_light, s.btn_dark, s.session.pending_dark);
-    set_segmented_pair_state(s.btn_solid, s.btn_glass, s.session.pending_glass);
-    set_segmented_pair_state(
-        s.btn_border_off,
-        s.btn_border_on,
-        s.session.pending_active_border,
-    );
+pub(super) unsafe fn sync_theme_labels(s: &mut AppearanceUiState) {
+    s.is_syncing = true;
+    sync_switch_if_needed(s.switch_dark_mode, s.session.pending_dark);
+    sync_switch_if_needed(s.switch_glass_mode, s.session.pending_glass);
+    sync_switch_if_needed(s.switch_active_border, s.session.pending_active_border);
+    s.is_syncing = false;
 
     let badge_text = match (s.session.pending_dark, s.session.pending_glass) {
         (false, false) => "Solid Light",

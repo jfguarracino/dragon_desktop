@@ -17,52 +17,55 @@ use super::model::{
     home_shortcut_dir, pictures_shortcut_dir, wallpapers_shortcut_dir, BrowserItemKind,
 };
 
-pub(super) unsafe extern "C" fn on_color_mode_clicked(
+pub(super) unsafe extern "C" fn on_dark_mode_state_set(
     _widget: *mut c_void,
-    user_data: *mut c_void,
-) {
+    state: gboolean,
+    _data: *mut c_void,
+) -> gboolean {
     let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
-        return;
+        return 0;
     };
     if s.is_syncing {
-        return;
+        return 0;
     }
-    let dark = (user_data as usize) != 0;
     let glass = s.session.pending_glass;
     let border = s.session.pending_active_border;
-    apply_live_appearance_toggles(s, dark, glass, border);
+    apply_live_appearance_toggles(s, state != 0, glass, border);
+    0
 }
 
-pub(super) unsafe extern "C" fn on_surface_style_clicked(
+pub(super) unsafe extern "C" fn on_glass_mode_state_set(
     _widget: *mut c_void,
-    user_data: *mut c_void,
-) {
+    state: gboolean,
+    _data: *mut c_void,
+) -> gboolean {
     let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
-        return;
+        return 0;
     };
     if s.is_syncing {
-        return;
+        return 0;
     }
     let dark = s.session.pending_dark;
-    let glass = (user_data as usize) != 0;
     let border = s.session.pending_active_border;
-    apply_live_appearance_toggles(s, dark, glass, border);
+    apply_live_appearance_toggles(s, dark, state != 0, border);
+    0
 }
 
-pub(super) unsafe extern "C" fn on_active_border_clicked(
+pub(super) unsafe extern "C" fn on_active_border_state_set(
     _widget: *mut c_void,
-    user_data: *mut c_void,
-) {
+    state: gboolean,
+    _data: *mut c_void,
+) -> gboolean {
     let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
-        return;
+        return 0;
     };
     if s.is_syncing {
-        return;
+        return 0;
     }
     let dark = s.session.pending_dark;
     let glass = s.session.pending_glass;
-    let border = (user_data as usize) != 0;
-    apply_live_appearance_toggles(s, dark, glass, border);
+    apply_live_appearance_toggles(s, dark, glass, state != 0);
+    0
 }
 
 pub(super) unsafe extern "C" fn on_search_changed(_entry: *mut c_void, _data: *mut c_void) {

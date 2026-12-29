@@ -234,12 +234,8 @@ pub(crate) unsafe fn execute_command(st: &mut WmState, cmd: WmCommand, kbd_hint:
                 reanchor_visible_windows(st);
             }
         }
-        WmCommand::SetSpotlight(enabled) => {
-            st.cfg.spotlight_enabled = enabled;
-            let _ = save_wm_config(&st.cfg);
-        }
-        WmCommand::ToggleSpotlightFeature => {
-            st.cfg.spotlight_enabled = !st.cfg.spotlight_enabled;
+        WmCommand::SetSpotlight(_) | WmCommand::ToggleSpotlightFeature => {
+            st.cfg.spotlight_enabled = true;
             let _ = save_wm_config(&st.cfg);
         }
         WmCommand::TriggerSpotlight => trigger_spotlight(st),

@@ -275,13 +275,13 @@ fn test_breathable_gap_defaults_maximize_auto_zero_and_spotlight_config() {
     let def = WmConfig::default();
     assert!(!def.auto_tile);
     assert_eq!(def.tile_gap, 8);
-    assert!(!def.spotlight_enabled, "Dragon Spotlight must be disabled by default");
+    assert!(def.spotlight_enabled, "Dragon Spotlight must always be enabled");
 
-    // Legacy config without spotlight_enabled preserves default false.
-    let legacy = parse_wm_config_toml("auto_tile = true\ntile_gap = 10\n");
+    // Legacy config without spotlight_enabled or with spotlight_enabled = false always enables Spotlight.
+    let legacy = parse_wm_config_toml("auto_tile = true\ntile_gap = 10\nspotlight_enabled = false\n");
     assert!(legacy.auto_tile);
     assert_eq!(legacy.tile_gap, 10);
-    assert!(!legacy.spotlight_enabled);
+    assert!(legacy.spotlight_enabled);
 
     let full = WmConfig {
         auto_tile: false,

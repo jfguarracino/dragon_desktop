@@ -154,6 +154,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         is_glass,
         is_dark,
         border,
+        accent,
         menu_bg,
         menu_fg,
         task_bg,

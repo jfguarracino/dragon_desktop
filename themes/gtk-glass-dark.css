@@ -335,6 +335,60 @@ border-radius: 6px;
 treeview header button:not(.titlebutton) {
 border-radius: 0px;
 }
+switch,
+switch:hover,
+switch:backdrop {
+background-color: rgba(71, 85, 105, 0.68);
+background-image: none;
+border: 1px solid rgba(255, 255, 255, 0.14);
+border-radius: 999px;
+color: transparent;
+box-shadow: none;
+min-width: 44px;
+min-height: 24px;
+}
+switch:checked,
+switch:checked:hover,
+switch:checked:backdrop {
+background-color: #00A896;
+background-image: none;
+border: 1px solid #00A896;
+color: transparent;
+box-shadow: none;
+}
+switch:disabled {
+opacity: 0.45;
+}
+switch image {
+color: transparent;
+}
+switch slider,
+switch:hover slider,
+switch:backdrop slider,
+switch:checked slider,
+switch:checked:hover slider,
+switch:checked:backdrop slider {
+background-color: #FFFFFF;
+background-image: none;
+border: none;
+border-radius: 999px;
+min-width: 18px;
+min-height: 18px;
+margin: 2px;
+box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+check:checked,
+check:checked:hover,
+check:checked:backdrop,
+radio:checked,
+radio:checked:hover,
+radio:checked:backdrop {
+background-color: #00A896;
+background-image: none;
+border-color: #00A896;
+color: #FFFFFF;
+box-shadow: none;
+}
 
         notebook, notebook.frame { background-color: transparent; border: none; }
 notebook > header,

@@ -68,7 +68,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 ## 4. Core Tools & Optional Applets
 
 ### Core DE Tools (`dragon-tools`)
-- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Compact, zero-scroll Appearance settings with a pinned `Cancel` / `Apply` / `Save` footer and segmented-pill toggles for **Color Mode** (`Light | Dark`), **Surface Style** (`Solid | Frosted Glass`), and **Active Window Border** (`Off | On`, default `Off`). Toggling any theme pill updates the running desktop live immediately before clicking **Save**, while **Cancel** cleanly reverts all live toggles and any applied wallpaper back to your saved baseline. Also includes a wallpaper file browser & preview pane plus multi-monitor Display Settings (arrangement, resolution, refresh rate, rotation, and HiDPI scaling).
+- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Compact, zero-scroll Appearance settings with a pinned `Cancel` / `Apply` / `Save` footer and pine-teal toggle switches for **Dark Mode**, **Glass Mode**, and **Active Window Border** (all disabled by default). Flipping any toggle switch updates the running desktop live immediately before clicking **Save**, while **Cancel** cleanly reverts all live toggles and any applied wallpaper back to your saved baseline. Also includes a wallpaper file browser & preview pane plus multi-monitor Display Settings (arrangement, resolution, refresh rate, rotation, and HiDPI scaling).
   - CLI examples:
     - `dragon-appearance --status` — inspect active theme, surface style, active-border state, and wallpaper.
     - `dragon-appearance --set solid-light|solid-dark|glass-light|glass-dark` (also accepts `dragon-light`, `dragon-dark`, `dragon-glass-light`, `dragon-glass-dark`).
@@ -86,11 +86,11 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
     - **Frosted Glass Chip**: 1-click toggle between Solid and zero-GPU pre-blurred Frosted Glass surfaces.
     - **Live Sliders**: click, drag, or scroll over the **Volume** (with mute button) and **Brightness** (`10%–100%`) sliders for instant adjustment.
     - **Footer**: live Battery/AC readout alongside **Appearance Settings**, **Lock Screen**, and **Power** icon buttons.
-- **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, adjusting breathable tile/snap gaps (`8px` default; automatically `0px` flush when maximized), and enabling/disabling the opt-in `Super+Space` centered **Dragon Spotlight** launcher (disabled by default — also toggleable inside `dragon-panel`'s **Window Anchoring & Tiling** tab).
+- **`dragon-tile`**: CLI control for tiling all open windows, toggling Auto-Tile, adjusting breathable tile/snap gaps (`8px` default; automatically `0px` flush when maximized), and launching the always-enabled `Super+Space` centered **Dragon Spotlight** launcher.
   - CLI examples:
-    - `dragon-tile status` — inspect `auto_tile`, `tile_gap`, `spotlight_enabled`, and compositor socket state.
+    - `dragon-tile status` — inspect `auto_tile`, `tile_gap`, `spotlight_enabled` (always `true`), and compositor socket state.
     - `dragon-tile gap 8` — set tiling & snap gap in pixels (`0..32`; maximized windows always collapse to `0px`).
-    - `dragon-tile spotlight on|off|toggle|open` — enable, disable, toggle, or immediately open Dragon Spotlight.
+    - `dragon-tile spotlight open|status` — immediately open Dragon Spotlight or print its enabled status.
 - **`dragon-power`**: Session power dialog (Suspend, Hibernate, Restart, Shut Down) using `loginctl`/`systemctl` with seamless BesOS `bes-sys-op` support when present.
 - **`dragon-lock`**: Native Wayland session lock screen.
 - **`dragon-start-menu`**: Application launcher trigger / fallback overview. In Floating Bar and Taskbar modes, `Super` opens the detached `16px`-rounded **Floating Start Menu** with a full-width top pill search bar, unified tonal surfaces, active teal category pills, and a minimalist Lock/Power footer.
@@ -107,7 +107,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 | Shortcut | VM-Safe Alias | Action |
 | :--- | :--- | :--- |
 | `Super` | `Ctrl + Esc` / `Alt + F1` | Toggle Start Menu |
-| `Super + Space` | — | Start Menu (or Dragon Spotlight once enabled in settings) |
+| `Super + Space` | — | Dragon Spotlight centered launcher (always enabled) |
 | `Super + E` | `Ctrl + Alt + E` | Launch File Manager (`aronnax`) |
 | `Super + T` | `Ctrl + Alt + T` | Launch Terminal |
 | `Super + L` | `Ctrl + Alt + L` | Lock Screen |

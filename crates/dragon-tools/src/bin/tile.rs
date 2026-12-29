@@ -66,7 +66,7 @@ fn print_usage() {
            tile-all          Arrange all open windows in a non-overlapping grid\n\
            auto [mode]       Control auto-tiling (on, off, toggle, status)\n\
            gap [px]          Get or set tiling gap in pixels (0..32, default 8; 0 when maximized)\n\
-           spotlight [mode]  Control opt-in Super+Space Spotlight (on, off, toggle, open, status)\n\
+           spotlight [mode]  Open or query Super+Space Spotlight launcher (open, status; always enabled)\n\
            reload            Reload tiling configuration in compositor\n\
            status            Print current tiling state"
     );
@@ -106,22 +106,10 @@ fn wire_string(cmd: WmCommand, cfg: &mut WmConfig) -> (&'static str, Option<Stri
             let _ = save_wm_config(cfg);
             ("gap", Some(format!("gap {}", cfg.tile_gap)))
         }
-        WmCommand::SetSpotlight(enabled) => {
-            cfg.spotlight_enabled = enabled;
+        WmCommand::SetSpotlight(_) | WmCommand::ToggleSpotlightFeature => {
+            cfg.spotlight_enabled = true;
             let _ = save_wm_config(cfg);
-            (if enabled { "spotlight on" } else { "spotlight off" }, None)
-        }
-        WmCommand::ToggleSpotlightFeature => {
-            cfg.spotlight_enabled = !cfg.spotlight_enabled;
-            let _ = save_wm_config(cfg);
-            (
-                if cfg.spotlight_enabled {
-                    "spotlight on"
-                } else {
-                    "spotlight off"
-                },
-                None,
-            )
+            ("spotlight on", None)
         }
         WmCommand::TriggerSpotlight => ("spotlight-trigger", None),
         WmCommand::SetColorTemp(k) => ("colortemp", Some(format!("colortemp {k}"))),
@@ -257,11 +245,11 @@ mod tests {
         let mut cfg = WmConfig {
             auto_tile: false,
             tile_gap: 8,
-            spotlight_enabled: false,
+            spotlight_enabled: true,
         };
         assert_eq!(
             format_status(&cfg, true),
-            "auto_tile = false\ntile_gap = 8\nspotlight_enabled = false\nsocket = connected\n"
+            "auto_tile = false\ntile_gap = 8\nspotlight_enabled = true\nsocket = connected\n"
         );
         let (base, owned) = wire_string(WmCommand::Anchor(AnchorZone::BottomLeft), &mut cfg);
         assert_eq!(owned.as_deref().unwrap_or(base), "anchor bottom-left");

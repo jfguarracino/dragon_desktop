@@ -14,62 +14,45 @@ use super::browser::{
     APPEARANCE_UI,
 };
 use super::callbacks::{
-    on_active_border_clicked, on_apply_clicked, on_cancel_clicked, on_color_mode_clicked,
-    on_external_theme_changed, on_nav_home, on_nav_pictures, on_nav_up, on_nav_wallpapers,
-    on_save_clicked, on_search_changed, on_surface_style_clicked,
+    on_active_border_state_set, on_apply_clicked, on_cancel_clicked, on_dark_mode_state_set,
+    on_external_theme_changed, on_glass_mode_state_set, on_nav_home, on_nav_pictures, on_nav_up,
+    on_nav_wallpapers, on_save_clicked, on_search_changed,
 };
 use super::css::apply_appearance_css;
 use super::model::{
     initial_background_dir, list_directory_images, AppearanceActionState, BrowserItemKind,
 };
 
-unsafe fn add_segmented_pill_row(
+unsafe fn add_toggle_switch_row(
     parent: *mut c_void,
     label: &str,
-    off_text: &str,
-    on_text: &str,
+    active: bool,
     tooltip: &str,
-    cb: unsafe extern "C" fn(*mut c_void, *mut c_void),
-) -> (*mut c_void, *mut c_void) {
+    cb: unsafe extern "C" fn(*mut c_void, gboolean, *mut c_void) -> gboolean,
+) -> *mut c_void {
     let row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-    gtk_box_pack_start(parent, row, 0, 0, 0);
+    gtk_box_pack_start(parent, row, 0, 0, 2);
 
-    let lbl_hint = gtk_label_new(cstr(label).as_ptr());
-    gtk_label_set_xalign(lbl_hint, 0.0);
-    set_css_class(lbl_hint, "header-sub", true);
-    gtk_box_pack_start(row, lbl_hint, 1, 1, 0);
+    let lbl = gtk_label_new(cstr(label).as_ptr());
+    gtk_label_set_xalign(lbl, 0.0);
+    set_css_class(lbl, "appearance-switch-label", true);
+    gtk_box_pack_start(row, lbl, 1, 1, 0);
 
-    let track = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
-    set_css_class(track, "dragon-seg-track", true);
-    gtk_widget_set_valign(track, GTK_ALIGN_CENTER);
-    gtk_widget_set_tooltip_text(track, cstr(tooltip).as_ptr());
-    gtk_box_pack_end(row, track, 0, 0, 0);
-
-    let btn_off = gtk_button_new_with_label(cstr(off_text).as_ptr());
-    set_css_class(btn_off, "dragon-seg-btn", true);
+    let switch = gtk_switch_new();
+    gtk_switch_set_active(switch, i32::from(active));
+    gtk_widget_set_valign(switch, GTK_ALIGN_CENTER);
+    gtk_widget_set_tooltip_text(switch, cstr(tooltip).as_ptr());
     g_signal_connect_data(
-        btn_off,
-        c"clicked".as_ptr(),
-        Some(to_g_callback(cb)),
+        switch,
+        c"state-set".as_ptr(),
+        Some(to_g_callback_switch(cb)),
         std::ptr::null_mut(),
         None,
         0,
     );
-    gtk_box_pack_start(track, btn_off, 1, 1, 0);
+    gtk_box_pack_end(row, switch, 0, 0, 0);
 
-    let btn_on = gtk_button_new_with_label(cstr(on_text).as_ptr());
-    set_css_class(btn_on, "dragon-seg-btn", true);
-    g_signal_connect_data(
-        btn_on,
-        c"clicked".as_ptr(),
-        Some(to_g_callback(cb)),
-        std::ptr::dangling_mut::<c_void>(),
-        None,
-        0,
-    );
-    gtk_box_pack_start(track, btn_on, 1, 1, 0);
-
-    (btn_off, btn_on)
+    switch
 }
 
 unsafe fn add_nav_pill(
@@ -132,6 +115,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
     let active_theme = load_active_theme();
     let is_dark = active_theme.is_dark();
     let is_glass = active_theme.is_glass();
+    let has_active_border = active_theme.active_window_border;
     let initial_icon_color = load_aronnax_icon_color();
     let active_bg = load_active_background();
     let initial_dir = initial_background_dir(&active_bg.wallpaper);
@@ -210,13 +194,12 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
         set_css_class(lbl_active_theme_badge, "appearance-badge-active", true);
         gtk_box_pack_end(theme_head_row, lbl_active_theme_badge, 0, 0, 0);
 
-        let (btn_light, btn_dark) = add_segmented_pill_row(
+        let switch_dark_mode = add_toggle_switch_row(
             theme_card,
-            "Color Mode",
-            "Light",
-            "Dark",
-            "Choose Alabaster Mist Light or Deep Slate-Ink Dark palette",
-            on_color_mode_clicked,
+            "Dark Mode",
+            is_dark,
+            "Off: Solid Light / Glass Light · On: Solid Dark / Glass Dark (off by default)",
+            on_dark_mode_state_set,
         );
         gtk_box_pack_start(
             theme_card,
@@ -225,13 +208,12 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             0,
             0,
         );
-        let (btn_solid, btn_glass) = add_segmented_pill_row(
+        let switch_glass_mode = add_toggle_switch_row(
             theme_card,
-            "Surface Style",
-            "Solid",
-            "Frosted Glass",
-            "Switch between crisp Solid surfaces and translucent Frosted Glass",
-            on_surface_style_clicked,
+            "Glass Mode",
+            is_glass,
+            "Off: Solid surfaces · On: Translucent Frosted Glass surfaces (off by default)",
+            on_glass_mode_state_set,
         );
         gtk_box_pack_start(
             theme_card,
@@ -240,13 +222,12 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             0,
             0,
         );
-        let (btn_border_off, btn_border_on) = add_segmented_pill_row(
+        let switch_active_border = add_toggle_switch_row(
             theme_card,
             "Active Window Border",
-            "Off",
-            "On",
+            has_active_border,
             "Highlight the focused window with a 2px teal accent border (off by default)",
-            on_active_border_clicked,
+            on_active_border_state_set,
         );
 
         // Middle Split Pane: Image Browser (left) + Background Preview (right)
@@ -412,12 +393,9 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             search_query: String::new(),
             items: Vec::new(),
             window,
-            btn_light,
-            btn_dark,
-            btn_solid,
-            btn_glass,
-            btn_border_off,
-            btn_border_on,
+            switch_dark_mode,
+            switch_glass_mode,
+            switch_active_border,
             lbl_active_theme_badge,
             lbl_current_dir,
             lbl_item_count,
