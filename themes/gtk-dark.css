@@ -1,17 +1,19 @@
 /* Dragon Unified Active Theme GTK Stylesheet: Solid Dark */
 decoration {
 border-radius: 12px;
+margin: 10px;
 border: 1px solid #343D4B;
 background-color: #1A1F26;
 background-image: none;
-box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
 }
 decoration:backdrop {
 border-radius: 12px;
+margin: 10px;
 border: 1px solid #343D4B;
 background-color: #1A1F26;
 background-image: none;
-box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42);
+box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
 }
 window,
 window.background,
@@ -120,6 +122,7 @@ border-top-left-radius: 0px;
 border-top-right-radius: 0px;
 border-bottom-left-radius: 0px;
 border-bottom-right-radius: 0px;
+margin: 0px;
 border: none;
 box-shadow: none;
 }

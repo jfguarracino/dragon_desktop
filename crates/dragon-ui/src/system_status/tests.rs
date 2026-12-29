@@ -24,13 +24,17 @@ fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_
     assert!(css_dark.contains("notebook > header.top > tabs > tab:checked"));
     assert!(css_dark.contains("border-bottom: 3px solid #00A896;"));
     assert!(css_dark.contains("border: 1px solid #343D4B;"));
-    assert!(!css_dark.contains("border: 2px solid #00A896;"), "Active border defaults off");
+    assert!(
+        !css_dark.contains("box-shadow: 0 0 0 1px #00A896,"),
+        "Active border ring defaults off"
+    );
     assert!(!css_dark.contains("#E5484D"), "Close hover uses BesOS teal, not coral/red");
     assert!(!css_dark.contains("#3584e4"));
 
     let dark_bordered = dark.clone().with_active_window_border(true);
     let css_dark_bordered = generate_besos_gtk_css(&dark_bordered);
-    assert!(css_dark_bordered.contains("border: 2px solid #00A896;"));
+    assert!(css_dark_bordered.contains("border: 1px solid #00A896;"));
+    assert!(css_dark_bordered.contains("box-shadow: 0 0 0 1px #00A896, 0 6px 20px "));
     let dark_backdrop = css_dark_bordered
         .split("decoration:backdrop {")
         .nth(1)
@@ -56,7 +60,10 @@ fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_
     assert!(css_light.contains("background-color: #E7ECF2;"));
     assert!(css_light.contains("background-color: #014D4E;"));
     assert!(css_light.contains("border: 1px solid #D4DCE6;"));
-    assert!(!css_light.contains("border: 2px solid #014D4E;"), "Active border defaults off");
+    assert!(
+        !css_light.contains("box-shadow: 0 0 0 1px #014D4E,"),
+        "Active border ring defaults off"
+    );
     assert!(css_light.contains("color: #FFFFFF;"));
     assert!(css_light.contains("notebook > header.top > tabs > tab:checked"));
     assert!(css_light.contains("border-bottom: 3px solid #014D4E;"));
@@ -66,7 +73,8 @@ fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_
 
     let light_bordered = light.clone().with_active_window_border(true);
     let css_light_bordered = generate_besos_gtk_css(&light_bordered);
-    assert!(css_light_bordered.contains("border: 2px solid #014D4E;"));
+    assert!(css_light_bordered.contains("border: 1px solid #014D4E;"));
+    assert!(css_light_bordered.contains("box-shadow: 0 0 0 1px #014D4E, 0 6px 20px "));
     let light_backdrop = css_light_bordered
         .split("decoration:backdrop {")
         .nth(1)
@@ -277,14 +285,14 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     assert!(css_gl.contains("background-color: transparent;"));
     assert!(css_gl.contains("rgba(244, 246, 249, 0.90)"));
     assert!(css_gl.contains("linear-gradient("));
-    assert!(css_gl.contains("box-shadow: 0 8px 24px"));
+    assert!(css_gl.contains("box-shadow: 0 6px 20px"));
     assert!(
         css_gl.contains("window.background.csd") && css_gl.contains("border-bottom-left-radius: 12px;")
     );
     assert!(css_gd.contains("background-color: transparent;"));
     assert!(css_gd.contains("rgba(26, 31, 38, 0.90)"));
     assert!(css_gd.contains("linear-gradient("));
-    assert!(css_gd.contains("box-shadow: 0 8px 28px"));
+    assert!(css_gd.contains("box-shadow: 0 6px 20px"));
     // Glass window body must have box-shadow: none so no bright horizontal seam splits headerbar from body.
     let gd_win_block = css_gd
         .split("window,\n")
@@ -293,6 +301,26 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
         .expect("Glass Dark window block");
     assert!(gd_win_block.contains("box-shadow: none;"));
     assert!(gd_win_block.contains("background-image: none;"));
+
+    // All 4 themes + active_window_border must share identical CSD decoration shadow extents,
+    // margin, and 1px border width so live theme toggles never shift or resize open GTK3 windows.
+    for theme in [
+        BesTheme::solid_light(),
+        BesTheme::solid_dark(),
+        BesTheme::glass_light(),
+        BesTheme::glass_dark(),
+        BesTheme::glass_dark().with_active_window_border(true),
+    ] {
+        let css = generate_besos_gtk_css(&theme);
+        let deco = css
+            .split("decoration {")
+            .nth(1)
+            .and_then(|s| s.split('}').next())
+            .expect("decoration block");
+        assert!(deco.contains("margin: 10px;"), "Theme {} missing constant margin", theme.id);
+        assert!(deco.contains("border: 1px solid "), "Theme {} changed border width", theme.id);
+        assert!(deco.contains("0 6px 20px rgba("), "Theme {} changed CSD shadow extents", theme.id);
+    }
 
     let user_weston_glass = root.join("home/.config/weston-glass.ini");
     sync_weston_ini_file_for_session(

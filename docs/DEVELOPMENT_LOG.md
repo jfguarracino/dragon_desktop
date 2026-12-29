@@ -180,3 +180,11 @@ Chronological engineering record for the standalone **Dragon Desktop** repositor
   - Generated transparent emblem SVGs `assets/icons/{besos-icon,besos-logo-light,besos-logo-dark}.svg` and synced all app SVGs into `themes/BesOS-icons/scalable/apps/`.
   - Deleted all 54 unused `.png` files in `assets/icons/` and all 120 fixed-size PNGs (`16x16`..`64x64`) in `themes/BesOS-icons/`, updated `index.theme` to `scalable/*`-only, and rebuilt `icon-theme.cache`.
 - **Verification**: `./scripts/verify-dragon.sh` passed (`< 500` lines/file, `clippy -D warnings` 0 warnings, **242 passed, 0 failed**, including new 1×/2× HiDPI SVG rendering and zero-static-PNG regression tests); release workspace rebuilt cleanly.
+
+### [2026-12-29] Lock GTK3 CSD Window Geometry Across Light/Dark, Solid/Glass & Active Border Toggles
+- **Root Cause**: Switching `Light ↔ Dark` or `Solid ↔ Frosted Glass` changed `decoration`'s `box-shadow` blur/offset (`0 6px 20px` vs `0 8px 24px` vs `0 8px 26px` vs `0 8px 28px`), and toggling `Active Window Border` changed `decoration`'s `border` width (`1px` vs `2px`). Because GTK3 Wayland computes CSD shadow margins directly from `decoration` `box-shadow` extents + `margin` + `border`, each toggle resized the Wayland CSD buffer and shifted/resized the Appearance window (`+18×16px` on Dark, `+6×7px` on Glass).
+- **Fix (`crates/dragon-ui/src/system_status/{gtk_css.rs, tests.rs}`, `crates/dragon-tools/src/bin/theme_manager/ui_appearance/css.rs`, `themes/gtk-{light,dark,glass-light,glass-dark}.css`)**:
+  - Standardized `decoration` and `decoration:backdrop` across all 4 themes to identical `margin: 10px;` and `0 6px 20px` shadow extents (varying only RGBA color/opacity), and explicitly zeroed `margin: 0px;` on maximized/tiled/fullscreen/solid-csd decorations.
+  - Kept `border: 1px solid` constant when `active_window_border` is enabled, rendering the second pixel of the 2px teal ring via a `0 0 0 1px {accent}` spread shadow strictly inside the `20px` blur extents (`0px` CSD geometry delta).
+  - Locked `.dragon-seg-btn` active/inactive `font-weight: 600` in Appearance so segmented pill widths remain fixed on click.
+  - Added regression assertions verifying identical CSD `margin`, `border-width`, and `0 6px 20px` shadow extents across all four themes + active-border mode.

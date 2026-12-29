@@ -42,6 +42,8 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
 
     // Glass windows use high-legibility 0.90 opacity + crisp 1px specular outer border.
     // Headerbar and window body share identical flat rgba fill with zero seam shadow at the junction.
+    // Keep CSD decoration shadow geometry (`0 6px 20px`) identical across all four themes so
+    // toggling Light/Dark or Solid/Glass never shifts Wayland CSD shadow margins or window size.
     let (
         deco_bg,
         deco_border,
@@ -60,7 +62,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             (
                 "transparent",
                 "rgba(255, 255, 255, 0.16)",
-                "0 8px 28px rgba(0, 0, 0, 0.45)",
+                "0 6px 20px rgba(0, 0, 0, 0.45)",
                 "rgba(26, 31, 38, 0.90)",
                 "none",
                 "none",
@@ -75,7 +77,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             (
                 "transparent",
                 "rgba(255, 255, 255, 0.72)",
-                "0 8px 24px rgba(15, 23, 42, 0.16)",
+                "0 6px 20px rgba(15, 23, 42, 0.16)",
                 "rgba(244, 246, 249, 0.90)",
                 "none",
                 "none",
@@ -92,9 +94,9 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             theme.window_color.as_str(),
             theme.window_border.as_str(),
             if is_dark {
-                "0 8px 26px rgba(0, 0, 0, 0.42)"
+                "0 6px 20px rgba(0, 0, 0, 0.42)"
             } else {
-                "0 6px 20px rgba(15, 23, 42, 0.12)"
+                "0 6px 20px rgba(15, 23, 42, 0.14)"
             },
             theme.window_color.as_str(),
             "none",
@@ -108,11 +110,15 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         )
     };
 
-    // Opt-in 2px teal active-window border (default OFF -> quiet 1px hairline).
-    let active_deco_border = if theme.active_window_border {
-        format!("2px solid {accent}")
+    // Opt-in 2px teal active-window ring: keep `border` constant at 1px and draw the second
+    // pixel via a 1px spread shadow inside the 20px blur extents so toggling never resizes windows.
+    let (active_deco_border, active_deco_shadow) = if theme.active_window_border {
+        (
+            format!("1px solid {accent}"),
+            format!("0 0 0 1px {accent}, {deco_shadow}"),
+        )
     } else {
-        format!("1px solid {deco_border}")
+        (format!("1px solid {deco_border}"), deco_shadow.to_string())
     };
 
     // Minimalist ghost glyphs with soft hover pills; Close hover uses BesOS teals (Decision A3).
@@ -162,13 +168,15 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         "/* Dragon Unified Active Theme GTK Stylesheet: {name} */\n\
         decoration {{\n\
             border-radius: 12px;\n\
+            margin: 10px;\n\
             border: {active_deco_border};\n\
             background-color: {deco_bg};\n\
             background-image: none;\n\
-            box-shadow: {deco_shadow};\n\
+            box-shadow: {active_deco_shadow};\n\
         }}\n\
         decoration:backdrop {{\n\
             border-radius: 12px;\n\
+            margin: 10px;\n\
             border: 1px solid {deco_border};\n\
             background-color: {deco_bg};\n\
             background-image: none;\n\
@@ -281,6 +289,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             border-top-right-radius: 0px;\n\
             border-bottom-left-radius: 0px;\n\
             border-bottom-right-radius: 0px;\n\
+            margin: 0px;\n\
             border: none;\n\
             box-shadow: none;\n\
         }}\n\

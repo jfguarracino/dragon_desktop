@@ -80,7 +80,7 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
             background-color: {accent};\n\
             background-image: none;\n\
             color: {accent_fg};\n\
-            font-weight: 700;\n\
+            font-weight: 600;\n\
         }}\n\
         button.nav-pill-btn {{\n\
             padding: 4px 9px;\n\
