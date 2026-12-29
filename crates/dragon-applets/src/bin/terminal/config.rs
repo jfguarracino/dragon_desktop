@@ -210,9 +210,6 @@ pub fn build_terminal_css(theme: &BesTheme, cfg: &TerminalConfig) -> String {
 
     format!(
         "
-        window.bes-term-window {{
-            background-color: {term_bg};
-        }}
         .bes-term-notebook,
         .bes-term-notebook > stack {{
             background-color: {term_bg};

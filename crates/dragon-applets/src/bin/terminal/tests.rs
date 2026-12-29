@@ -50,10 +50,15 @@ fn test_terminal_colors_and_css_enforce_solid_opaque_interior_across_all_themes(
 
     let css_sl = build_terminal_css(&sl, &cfg);
     let css_sd = build_terminal_css(&sd, &cfg);
+    let css_gl = build_terminal_css(&gl, &cfg);
+    let css_gd = build_terminal_css(&gd, &cfg);
     assert!(css_sl.contains("background-color: #1A1F26;"));
     assert!(css_sd.contains("background-color: #14181E;"));
     assert!(css_sl.contains(".bes-term-body"));
     assert!(css_sd.contains(".bes-term-notebook"));
+    // Top-level window must inherit CSD theme alpha so Wayland Glass headerbars have no 12x12 corner flaps.
+    assert!(!css_gl.contains("window.bes-term-window"));
+    assert!(!css_gd.contains("window.bes-term-window"));
 }
 
 #[test]

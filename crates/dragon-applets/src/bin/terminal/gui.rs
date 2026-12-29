@@ -413,9 +413,6 @@ pub fn launch_terminal_gui(
         let header = gtk_header_bar_new();
         gtk_header_bar_set_title(header, cstr(init_title).as_ptr());
         gtk_header_bar_set_show_close_button(header, 1);
-        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-terminal.svg"], 20) {
-            gtk_header_bar_pack_start(header, hdr_icon);
-        }
 
         let btn_new_tab = gtk_button_new_with_label(cstr("+").as_ptr());
         set_css_class(btn_new_tab, "bes-term-hdr-btn", true);

@@ -92,9 +92,6 @@ pub fn launch_monitor_gui(initial_tab: MonitorTab, initial_interval_ms: u32) {
         );
         gtk_header_bar_set_subtitle(header_bar, cstr(&init_sub).as_ptr());
         gtk_header_bar_set_show_close_button(header_bar, 1);
-        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-system-monitor.svg"], 22) {
-            gtk_header_bar_pack_start(header_bar, hdr_icon);
-        }
 
         let combo_rate = gtk_combo_box_text_new();
         for lbl in ["0.5s", "1.0s", "2.0s"] {

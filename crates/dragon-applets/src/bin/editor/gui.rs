@@ -66,9 +66,6 @@ pub fn launch_editor_gui(initial_files: &[PathBuf], initial_line: Option<usize>)
         gtk_header_bar_set_title(header, cstr("Text Editor").as_ptr());
         gtk_header_bar_set_subtitle(header, cstr("BesOS Plain Text Editor").as_ptr());
         gtk_header_bar_set_show_close_button(header, 1);
-        if let Some(hdr_icon) = load_scaled_icon_widget(&["icon-editor.svg"], 20) {
-            gtk_header_bar_pack_start(header, hdr_icon);
-        }
         gtk_window_set_titlebar(window, header);
 
         let outer_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
