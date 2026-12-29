@@ -204,11 +204,11 @@ pub fn get_panel_slot_rect_full(
     );
     let horiz = taskbar.position == BES_POS_BOTTOM || taskbar.position == BES_POS_TOP;
     let s = taskbar.scale;
+    let max_slot = ((if horiz { dim.dh } else { dim.dw }) as f64 - 4.0 * s).max(24.0);
     let slot = if taskbar.mode == BES_MODE_FLOATING {
-        let max_slot = ((if horiz { dim.dh } else { dim.dw }) as f64 - 4.0 * s).max(24.0);
         (taskbar.icon_px as f64 + 8.0 * s).min(max_slot)
     } else {
-        taskbar.icon_px as f64 + 10.0 * s
+        (taskbar.icon_px as f64 + 10.0 * s).min(max_slot)
     };
     let pad = if taskbar.mode == BES_MODE_DOCK {
         14.0 * s

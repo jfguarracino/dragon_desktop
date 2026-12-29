@@ -92,12 +92,12 @@ impl PanelReserve {
         }
     }
 
-    /// Default bottom Floating Bar reserve (`42px` bar + `8px` outer margin when floating,
-    /// or `42px` flush edge-to-edge when auto-docked under a maximized window).
+    /// Default bottom Floating Bar reserve (`56px` Medium bar + `10px` outer margin when floating,
+    /// or `56px` flush edge-to-edge when auto-docked under a maximized window).
     pub const fn default_floating_bar(docked: bool) -> Self {
         Self {
             top: 0,
-            bottom: if docked { 42 } else { 50 },
+            bottom: if docked { 56 } else { 66 },
             left: 0,
             right: 0,
         }
@@ -192,21 +192,20 @@ pub fn parse_panel_reserve_toml(txt: &str, docked_for_maximized: bool) -> PanelR
         Mode::Floating => {
             if size_preset == "large" || parsed_size.is_some_and(|n| n >= 68) {
                 (1.5_f64, parsed_size.filter(|&n| n >= 64).unwrap_or(72))
-            } else if size_preset == "medium" || parsed_size.is_some_and(|n| (50..68).contains(&n))
-            {
-                (1.25_f64, parsed_size.filter(|&n| (50..68).contains(&n)).unwrap_or(56))
-            } else {
+            } else if size_preset == "small" || parsed_size.is_some_and(|n| (32..50).contains(&n)) {
                 (1.0_f64, parsed_size.filter(|&n| (32..50).contains(&n)).unwrap_or(42))
+            } else {
+                (1.25_f64, parsed_size.filter(|&n| (50..68).contains(&n)).unwrap_or(56))
             }
         }
         Mode::Taskbar | Mode::Dock => {
-            let p = parsed_size.unwrap_or(48);
+            let p = parsed_size.unwrap_or(72);
             if size_preset == "large" || p >= 85 {
                 (2.0_f64, if p >= 85 { p } else { 96 })
-            } else if size_preset == "medium" || (60..=84).contains(&p) {
-                (1.5_f64, if (60..=84).contains(&p) { p } else { 72 })
-            } else {
+            } else if size_preset == "small" || (36..60).contains(&p) {
                 (1.0_f64, if (36..60).contains(&p) { p } else { 48 })
+            } else {
+                (1.5_f64, if (60..=84).contains(&p) { p } else { 72 })
             }
         }
     };

@@ -58,8 +58,8 @@ impl std::fmt::Display for ScreenBorder {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PanelSize {
-    #[default]
     Small,
+    #[default]
     Medium,
     Large,
 }
@@ -178,11 +178,11 @@ pub struct TaskbarConfig {
 }
 
 fn default_size() -> u32 {
-    42
+    56
 }
 
 fn default_icon_size() -> u32 {
-    28
+    38
 }
 
 fn default_opacity() -> f64 {
@@ -198,16 +198,16 @@ fn default_expand_to_edges() -> bool {
 }
 
 impl Default for TaskbarConfig {
-    /// Canonical Dragon default: Floating Bottom Bar (`42px` height, `28px` icons, `14px` radius),
+    /// Canonical Dragon default: Floating Bottom Bar (`56px` Medium height, `38px` icons, `14px` radius),
     /// automatically docking edge-to-edge whenever a window is maximized.
     fn default() -> Self {
         Self {
             mode: TaskbarMode::FloatingBar,
             position: ScreenBorder::Bottom,
             auto_hide: false,
-            panel_size: PanelSize::Small,
-            size: 42,
-            icon_size: 28,
+            panel_size: PanelSize::Medium,
+            size: 56,
+            icon_size: 38,
             opacity: 0.96,
             corner_radius: 14,
             expand_to_edges: true,

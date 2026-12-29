@@ -2,6 +2,9 @@
 
 #[cfg(not(test))]
 use crate::ctx_menu_hook::close_desktop_ctx_menu;
+use crate::panel_autohide::autohide_on_overlay_closed;
+#[cfg(not(test))]
+use crate::panel_autohide::autohide_pin_open;
 use crate::panel_sync::{commit_panel_parent, panel_screen_origin};
 #[cfg(not(test))]
 use crate::start_menu_hook::{close_start_menu, create_focus_toplevel};
@@ -189,6 +192,7 @@ unsafe fn open_workspace_overview(st: &mut ShellHookState) {
     if !ensure_ws_ov_surface(st) {
         return;
     }
+    autohide_pin_open(st);
     st.ws_ov_open = true;
     st.ws_ov_start = Some(Instant::now());
     st.ws_ov_selected = st
@@ -214,6 +218,7 @@ pub(crate) unsafe fn close_workspace_overview(st: &mut ShellHookState) {
     }
     if !st.ws_ov_surface.is_null() && !BES_REAL_MARSHAL_FLAGS.is_null() {
         surface_detach_and_commit(st, st.ws_ov_surface);
+        autohide_on_overlay_closed(st);
         commit_panel_parent(st);
     }
 }

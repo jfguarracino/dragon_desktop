@@ -165,10 +165,10 @@ fn apply_taskbar_toml(content: &str, taskbar: &mut BesTaskbarState) {
             p
         } else if parsed_size >= 68 {
             BES_SIZE_LARGE
-        } else if parsed_size >= 50 {
-            BES_SIZE_MEDIUM
-        } else {
+        } else if (34..50).contains(&parsed_size) {
             BES_SIZE_SMALL
+        } else {
+            BES_SIZE_MEDIUM
         };
         if taskbar.size_preset == BES_SIZE_LARGE {
             taskbar.scale = 1.5;
@@ -193,10 +193,10 @@ fn apply_taskbar_toml(content: &str, taskbar: &mut BesTaskbarState) {
         p
     } else if parsed_size > 84 {
         BES_SIZE_LARGE
-    } else if parsed_size >= 60 {
-        BES_SIZE_MEDIUM
-    } else {
+    } else if (36..60).contains(&parsed_size) {
         BES_SIZE_SMALL
+    } else {
+        BES_SIZE_MEDIUM
     };
 
     if taskbar.size_preset == BES_SIZE_LARGE {

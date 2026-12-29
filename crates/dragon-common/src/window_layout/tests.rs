@@ -213,7 +213,10 @@ fn test_step_anchor_zone_and_ipc_command_parsing() {
     assert!(!parsed_legacy[0].maximized);
     assert_eq!(parsed_legacy[0].title, "Legacy Term");
 
-    // Floating Bar reserves bar + 8px margin when floating, and collapses to bar when docked.
+    // Default omitted panel_size uses Medium (56px floating + 10px margin = 66px; 56px docked).
+    assert_eq!(parse_panel_reserve_toml("mode = \"floating\"\nposition = \"bottom\"\n", false).bottom, 66);
+    assert_eq!(parse_panel_reserve_toml("mode = \"floating\"\nposition = \"bottom\"\n", true).bottom, 56);
+    // Explicit small still collapses cleanly too.
     let fl_toml = "mode = \"floating\"\nposition = \"bottom\"\npanel_size = \"small\"\nsize = 42\n";
     assert_eq!(parse_panel_reserve_toml(fl_toml, false).bottom, 50);
     assert_eq!(parse_panel_reserve_toml(fl_toml, true).bottom, 42);

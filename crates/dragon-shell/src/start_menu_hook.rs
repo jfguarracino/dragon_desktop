@@ -10,6 +10,7 @@ use crate::menu::{
     hit_test_rollout_menu, MenuFocusPane, HIT_CAT_BASE, HIT_LOCK_SCREEN, HIT_OPEN_BES_STORE,
     HIT_POWER, HIT_SEARCH_BOX, HIT_SEARCH_CLEAR, MAX_VISIBLE_ROWS, MENU_H, MENU_W,
 };
+use crate::panel_autohide::{autohide_on_overlay_closed, autohide_pin_open};
 use crate::panel_sync::{
     is_panel_auto_docked, panel_screen_origin, render_and_commit_panel_fast,
 };
@@ -290,6 +291,7 @@ pub(crate) unsafe fn close_start_menu(st: &mut ShellHookState) {
     st.menu_focus_pane = MenuFocusPane::Apps;
     destroy_focus_toplevel(st);
     surface_detach_and_commit(st, st.menu_surface);
+    autohide_on_overlay_closed(st);
     render_and_commit_panel_fast(st);
     flush_wl_display(st);
 }
@@ -321,11 +323,12 @@ pub(crate) unsafe fn toggle_rollout_start_menu(st: &mut ShellHookState) {
         st.menu_subsurface = sub;
     }
 
+    autohide_pin_open(st);
     let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
-        st.pointer_on_panel,
+        true,
         true,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),

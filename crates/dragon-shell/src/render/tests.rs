@@ -295,18 +295,18 @@ fn test_floating_bar_auto_docks_and_renders_morphing_workspace_pills() {
             }],
         };
 
-        // 1. Floating state (no maximized window): detached 8px outer margin + 14px corners.
+        // 1. Floating state (no maximized window): Medium 56px bar + 10px outer margin + 14px corners.
         let dim_fl = compute_panel_dimensions_full(&taskbar, 1280, 800, false, false, 0, 0, false);
         let stride_fl = dim_fl.pw * 4;
         let mut buf_fl = vec![0u8; (stride_fl * dim_fl.ph) as usize];
         let layout_fl = render_panel_buffer(
             &api, &mut wp_api, buf_fl.as_mut_ptr(), stride_fl, dim_fl, 1, 1280, 800,
             &theme, AronnaxIconColor::Default, &taskbar, false, status, -1, false, false,
-            &[], &[], 0, &ws, None, false, false,
+            &[], &[], 0, &ws, None, false, false, 1.0,
         );
         let alpha_fl = |x: i32, y: i32| buf_fl[(y * stride_fl + x * 4 + 3) as usize];
-        assert_eq!(alpha_fl(0, 48), 0, "floating outer margin corner must remain transparent");
-        assert!(alpha_fl(640, 21) > 220, "floating bar body must be painted");
+        assert_eq!(alpha_fl(0, dim_fl.ph - 2), 0, "floating outer margin corner must remain transparent");
+        assert!(alpha_fl(640, 28) > 220, "floating bar body must be painted");
 
         assert_eq!(layout_fl.ws_pills.len(), 4);
         let (id0, x0_a, y0_a, x1_a, y1_a) = layout_fl.ws_pills[0];
@@ -350,20 +350,20 @@ fn test_floating_bar_auto_docks_and_renders_morphing_workspace_pills() {
             },
         ];
         let dim_dk = compute_panel_dimensions_full(&taskbar, 1280, 800, false, false, 0, 2, true);
-        assert_eq!(dim_dk, crate::config::PanelDimensions { pw: 1280, ph: 42, px: 0, py: 0, dw: 1280, dh: 42 });
+        assert_eq!(dim_dk, crate::config::PanelDimensions { pw: 1280, ph: 56, px: 0, py: 0, dw: 1280, dh: 56 });
         let stride_dk = dim_dk.pw * 4;
         let mut buf_dk = vec![0u8; (stride_dk * dim_dk.ph) as usize];
         let layout_dk = render_panel_buffer(
             &api, &mut wp_api, buf_dk.as_mut_ptr(), stride_dk, dim_dk, 1, 1280, 800,
             &theme, AronnaxIconColor::Default, &taskbar, true, status, -1, false, false,
-            &[], &windows, 0, &ws, None, true, false,
+            &[], &windows, 0, &ws, None, true, false, 1.0,
         );
         assert!(layout_dk.tray.pill.is_some(), "horizontal panel must expose unified status pill rect");
         let px_dk = |x: i32, y: i32| {
             let off = (y * stride_dk + x * 4) as usize;
             (buf_dk[off + 2], buf_dk[off + 1], buf_dk[off], buf_dk[off + 3])
         };
-        assert!(px_dk(0, 41).3 > 220, "auto-docked bar must reach flush screen corner");
+        assert!(px_dk(0, dim_dk.ph - 1).3 > 220, "auto-docked bar must reach flush screen corner");
         assert_eq!(layout_dk.windows.len(), 2);
 
         // Active window bottom center carries Pine-Teal accent bar (#014D4E).

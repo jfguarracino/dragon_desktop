@@ -22,6 +22,7 @@ use crate::dnd_target::handle_pending_dnd_file;
 use crate::menu::{
     build_start_menu_app_ctx_items, build_taskbar_ctx_items, hit_test_ctx_layout, MAX_VISIBLE_ROWS,
 };
+use crate::panel_autohide::panel_is_hidden_strip;
 use crate::panel_sync::{hit_test_window_slot, is_panel_auto_docked, panel_screen_origin};
 use crate::quick_settings::hook::{close_quick_settings, handle_qs_button, toggle_quick_settings};
 use crate::render::{hit_test_workspace_pill, point_in_rect};
@@ -97,6 +98,7 @@ unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u3
 
 unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32, state: u32) {
     let docked = is_panel_auto_docked(st);
+    let shown = !panel_is_hidden_strip(st);
     let num_ws = st.ws_state.num_workspaces;
     if button == 0x112 && state == 1 && point_in_rect(st.ws_pills.strip_rect, st.cur_x, st.cur_y) {
         close_start_menu(st);
@@ -108,7 +110,7 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
-            st.pointer_on_panel,
+            shown,
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
@@ -147,7 +149,7 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
-            st.pointer_on_panel,
+            shown,
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
@@ -165,7 +167,7 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
                         &st.taskbar,
                         st.desktop_w,
                         st.desktop_h,
-                        st.pointer_on_panel,
+                        shown,
                         st.menu_open,
                         st.status.bt_on,
                         st.cur_x,
@@ -175,7 +177,7 @@ unsafe fn handle_panel_button(st: &mut ShellHookState, time_ms: u32, button: u32
                         &st.taskbar,
                         st.desktop_w,
                         st.desktop_h,
-                        st.pointer_on_panel,
+                        shown,
                         st.menu_open,
                         st.cur_x,
                         st.cur_y,

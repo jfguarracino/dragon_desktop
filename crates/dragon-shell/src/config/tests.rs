@@ -4,16 +4,16 @@ use super::*;
 fn test_taskbar_floating_and_dock_dimensions() {
     let fl = BesTaskbarState::default_floating_bar();
     let d_fl = compute_panel_dimensions_full(&fl, 1280, 800, false, false, 2, 0, false);
-    assert_eq!(d_fl, PanelDimensions { pw: 1280, ph: 50, px: 8, py: 0, dw: 1264, dh: 42 });
+    assert_eq!(d_fl, PanelDimensions { pw: 1280, ph: 66, px: 10, py: 0, dw: 1260, dh: 56 });
     let d_docked = compute_panel_dimensions_full(&fl, 1280, 800, false, false, 2, 0, true);
-    assert_eq!(d_docked, PanelDimensions { pw: 1280, ph: 42, px: 0, py: 0, dw: 1280, dh: 42 });
-    assert_eq!(get_desktop_reserved_margins(&fl), (0, 50, 0, 0));
+    assert_eq!(d_docked, PanelDimensions { pw: 1280, ph: 56, px: 0, py: 0, dw: 1280, dh: 56 });
+    assert_eq!(get_desktop_reserved_margins(&fl), (0, 66, 0, 0));
 
     let mut fl_top = fl;
     fl_top.position = BES_POS_TOP;
     assert_eq!(
         compute_panel_dimensions_full(&fl_top, 1280, 800, false, false, 2, 0, false),
-        PanelDimensions { pw: 1280, ph: 50, px: 8, py: 8, dw: 1264, dh: 42 }
+        PanelDimensions { pw: 1280, ph: 66, px: 10, py: 10, dw: 1260, dh: 56 }
     );
 
     let tb = BesTaskbarState::default_small_taskbar();
@@ -105,8 +105,8 @@ fn test_shell_configs_default_light_theme_and_dark_background() {
     assert!(!theme.is_glass);
     assert!(theme.window_bg.luma() > 140.0);
     assert_eq!(taskbar.mode, BES_MODE_FLOATING);
-    assert_eq!(taskbar.size_px, 42);
-    assert_eq!(taskbar.icon_px, 28);
+    assert_eq!(taskbar.size_px, 56);
+    assert_eq!(taskbar.icon_px, 38);
     assert_eq!(taskbar.corner_radius, 14);
     assert_eq!(
         bg.wallpaper_path,

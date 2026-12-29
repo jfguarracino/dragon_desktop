@@ -8,6 +8,7 @@ use crate::menu::{
     compute_ctx_menu_layout, compute_dynamic_ctx_origin, compute_submenu_origin, CtxAction,
     CtxMenuItem, CTX_HIT_NONE, DYN_CTX_W, DYN_SUB_W,
 };
+use crate::panel_autohide::{autohide_on_overlay_closed, autohide_pin_open};
 use crate::panel_sync::{commit_panel_parent, panel_screen_origin};
 use crate::render::render_dynamic_ctx_menu_surface;
 use crate::start_menu_hook::{close_start_menu, create_focus_toplevel, destroy_focus_toplevel};
@@ -231,6 +232,7 @@ pub(crate) unsafe fn close_desktop_ctx_menu(st: &mut ShellHookState) {
         destroy_focus_toplevel(st);
     }
     surface_detach_and_commit(st, st.ctx_surface);
+    autohide_on_overlay_closed(st);
     commit_ctx_parent(st);
 }
 
@@ -341,6 +343,9 @@ pub(crate) unsafe fn open_ctx_menu_with_items(
     };
     mf1(st.ctx_subsurface, 2 /* place_above */, std::ptr::null(), 1, 0, sibling_below);
 
+    if !respect_panel_margins && st.pointer_on_panel {
+        autohide_pin_open(st);
+    }
     let layout = compute_ctx_menu_layout(&items, DYN_CTX_W);
     let margins = if respect_panel_margins {
         get_desktop_reserved_margins(&st.taskbar)

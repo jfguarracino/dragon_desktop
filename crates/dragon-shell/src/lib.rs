@@ -21,6 +21,7 @@ mod desktop_bg;
 mod dnd_source;
 mod dnd_target;
 mod kbd_hook;
+mod panel_autohide;
 mod panel_sync;
 mod pointer_button;
 mod pointer_motion;
@@ -43,6 +44,8 @@ pub use state::{BES_HOOK_RET, BES_REAL_MARSHAL_FLAGS};
 use crate::config::{BesBackgroundState, BesTaskbarState, BesThemeState};
 use crate::dnd_target::{my_dd_drop, my_dd_enter, my_dd_leave, my_dd_motion};
 use crate::kbd_hook::{my_kbd_enter, my_kbd_key, my_kbd_keymap, my_kbd_leave, my_kbd_modifiers};
+#[cfg(not(test))]
+use crate::panel_autohide::{autohide_next_timeout_ms, tick_panel_autohide};
 use crate::panel_sync::{
     attach_rendered_panel_to_surface, mark_wl_buffer_wants_release, schedule_panel_buf_release_sync,
     track_wl_buffer_listener, untrack_wl_buffer,
@@ -172,7 +175,7 @@ pub unsafe extern "C" fn bes_marshal_hook(
             schedule_panel_buf_release_sync(st);
             return 0;
         }
-        if opcode == 2 || opcode == 4 || opcode == 8 || opcode == 9 {
+        if opcode == 2 || opcode == 4 || opcode == 5 || opcode == 8 || opcode == 9 {
             BES_HOOK_RET = std::ptr::null_mut();
             return 1;
         }
@@ -315,8 +318,18 @@ pub unsafe extern "C" fn epoll_wait(
 
     loop {
         let st_cur = &mut *state_ptr();
-        let animating = has_active_workspace_animation(st_cur);
-        let eff_timeout = if animating && !(0..=16).contains(&timeout) { 16 } else { timeout };
+        let ws_anim = has_active_workspace_animation(st_cur);
+        let ah_ms = autohide_next_timeout_ms(st_cur);
+        let anim_timeout = match (ws_anim, ah_ms) {
+            (true, Some(ms)) => Some(ms.min(16)),
+            (true, None) => Some(16),
+            (false, Some(ms)) => Some(ms),
+            (false, None) => None,
+        };
+        let eff_timeout = match anim_timeout {
+            Some(ms) if timeout < 0 || ms < timeout => ms,
+            _ => timeout,
+        };
 
         let ret = real_epoll(epfd, events, maxevents, eff_timeout);
         if ret < 0 {
@@ -331,10 +344,12 @@ pub unsafe extern "C" fn epoll_wait(
             }
             return ret;
         }
-        if ret == 0 && animating {
+        if ret == 0 && anim_timeout.is_some() {
             let st2 = &mut *state_ptr();
             let _ = process_pending_shell_signals(st2);
-            if tick_workspace_animations(st2) && !st2.g_display_proxy.is_null() {
+            let did_ws = tick_workspace_animations(st2);
+            let did_ah = tick_panel_autohide(st2);
+            if (did_ws || did_ah) && !st2.g_display_proxy.is_null() {
                 if let Some(flush) = st2.wl.display_flush {
                     flush(st2.g_display_proxy);
                 }
@@ -344,9 +359,11 @@ pub unsafe extern "C" fn epoll_wait(
             }
             return 0;
         }
-        if animating {
+        if anim_timeout.is_some() {
             let st2 = &mut *state_ptr();
-            if tick_workspace_animations(st2) && !st2.g_display_proxy.is_null() {
+            let did_ws = tick_workspace_animations(st2);
+            let did_ah = tick_panel_autohide(st2);
+            if (did_ws || did_ah) && !st2.g_display_proxy.is_null() {
                 if let Some(flush) = st2.wl.display_flush {
                     flush(st2.g_display_proxy);
                 }

@@ -14,6 +14,9 @@ use super::{
 use crate::config::compute_panel_dimensions_full;
 use crate::ctx_menu_hook::close_desktop_ctx_menu;
 use crate::desktop_bg::reload_config_state;
+use crate::panel_autohide::{
+    autohide_on_overlay_closed, autohide_pin_open, panel_is_hidden_strip,
+};
 use crate::panel_sync::{
     commit_panel_parent, is_panel_auto_docked, panel_screen_origin, render_and_commit_panel_fast,
 };
@@ -50,12 +53,13 @@ pub(crate) unsafe fn render_and_commit_quick_settings(st: &mut ShellHookState) {
     };
 
     let docked = is_panel_auto_docked(st);
+    let shown = !panel_is_hidden_strip(st);
     let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
-        st.pointer_on_panel,
-        st.menu_open,
+        shown,
+        false,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),
         docked,
@@ -105,6 +109,7 @@ pub(crate) unsafe fn close_quick_settings(st: &mut ShellHookState) {
     if !st.qs.surface.is_null() {
         surface_detach_and_commit(st, st.qs.surface);
     }
+    autohide_on_overlay_closed(st);
     render_and_commit_panel_fast(st);
     flush_wl_display(st);
 }
@@ -140,6 +145,7 @@ pub(crate) unsafe fn toggle_quick_settings(st: &mut ShellHookState) {
         st.qs.subsurface = sub;
     }
 
+    autohide_pin_open(st);
     st.qs.open = true;
     st.qs.hover = QsHit::None;
     st.qs.dragging_slider = None;

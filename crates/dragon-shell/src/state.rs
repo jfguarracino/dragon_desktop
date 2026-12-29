@@ -7,6 +7,7 @@ use crate::menu::{
     CtxMenuItem, CtxMenuLayout, MenuFocusPane, CTX_HIT_NONE, DYN_CTX_W, DYN_SUB_W,
 };
 use crate::menu_cache::MenuCatalogCache;
+use crate::panel_autohide::PanelAutohideState;
 use crate::quick_settings::QuickSettingsState;
 use crate::render::panel_workspaces::WorkspacePillState;
 use crate::spotlight::SpotlightState;
@@ -115,6 +116,7 @@ pub(crate) struct ShellHookState {
     pub(crate) dnd_y: i32,
     pub(crate) hover_panel_slot: i32,
     pub(crate) pointer_on_panel: bool,
+    pub(crate) autohide: PanelAutohideState,
     pub(crate) menu_open: bool,
     #[cfg_attr(test, allow(dead_code))]
     pub(crate) menu_closed_by_leave_at: Option<Instant>,
@@ -320,6 +322,7 @@ impl ShellHookState {
             dnd_y: -1,
             hover_panel_slot: -1,
             pointer_on_panel: false,
+            autohide: PanelAutohideState::new(),
             menu_open: false,
             menu_closed_by_leave_at: None,
             menu_roll_progress: 1.0,

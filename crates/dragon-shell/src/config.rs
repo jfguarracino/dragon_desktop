@@ -127,19 +127,19 @@ pub struct BesTaskbarState {
 }
 
 impl BesTaskbarState {
-    /// Canonical Dragon default: Floating Bottom Bar (`42px` height, `28px` icons, `14px` radius),
+    /// Canonical Dragon default: Floating Bottom Bar (`56px` Medium height, `38px` icons, `14px` radius),
     /// auto-docking edge-to-edge whenever a window is maximized on the active workspace.
     pub const fn default_floating_bar() -> Self {
         Self {
             mode: BES_MODE_FLOATING,
             position: BES_POS_BOTTOM,
-            size_preset: BES_SIZE_SMALL,
+            size_preset: BES_SIZE_MEDIUM,
             auto_hide: false,
-            size_px: 42,
-            icon_px: 28,
+            size_px: 56,
+            icon_px: 38,
             corner_radius: 14,
             opacity: 0.96,
-            scale: 1.0,
+            scale: 1.25,
         }
     }
 

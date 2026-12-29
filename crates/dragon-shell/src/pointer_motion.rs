@@ -9,6 +9,7 @@ use crate::desktop_drag::update_desktop_drag;
 use crate::dnd_source::begin_wayland_desktop_drag;
 use crate::dnd_target::handle_pending_dnd_file;
 use crate::menu::{hit_test_ctx_layout, CTX_HIT_NONE, MAX_VISIBLE_ROWS};
+use crate::panel_autohide::{autohide_on_enter_panel, autohide_on_leave, panel_is_hidden_strip};
 use crate::panel_sync::{
     hit_test_window_slot, is_panel_auto_docked, render_and_commit_panel_fast,
 };
@@ -99,16 +100,17 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
     }
 
     if !st.panel_surface.is_null() && surface == st.panel_surface {
-        st.pointer_on_panel = true;
+        let docked = is_panel_auto_docked(st);
+        let shown = autohide_on_enter_panel(st, docked);
         st.hover_panel_slot = hit_test_panel_slot_full(
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
-            st.pointer_on_panel,
+            shown,
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),
-            is_panel_auto_docked(st),
+            docked,
             st.ws_state.num_workspaces,
             st.cur_x,
             st.cur_y,
@@ -212,6 +214,7 @@ pub(crate) unsafe extern "C" fn my_pointer_leave(
         st.ws_pills.hover_ws = None;
         st.ws_pills.scroll_accum = 0;
         st.qs.tray_pill_hovered = false;
+        autohide_on_leave(st);
         render_and_commit_panel_fast(st);
         flush_wl_display(st);
         return;
@@ -318,11 +321,12 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
     }
 
     if !st.panel_surface.is_null() && st.active_surface == st.panel_surface {
+        let shown = !panel_is_hidden_strip(st);
         let ns = hit_test_panel_slot_full(
             &st.taskbar,
             st.desktop_w,
             st.desktop_h,
-            st.pointer_on_panel,
+            shown,
             st.menu_open,
             st.pinned_apps.len(),
             st.taskbar_windows.len(),

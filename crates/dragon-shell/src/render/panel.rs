@@ -10,7 +10,7 @@ use super::tray_glyphs::{
 };
 use crate::config::{
     get_panel_slot_rect_full, BesTaskbarState, BesThemeState, PanelDimensions, TrayHitRects,
-    BES_POS_BOTTOM, BES_POS_TOP,
+    BES_POS_BOTTOM, BES_POS_LEFT, BES_POS_TOP,
 };
 use crate::status::LiveStatus;
 use crate::wallpaper::WallpaperImageApi;
@@ -64,6 +64,7 @@ pub unsafe fn render_panel_buffer(
     hover_ws_pill: Option<usize>,
     tray_pill_hovered: bool,
     quick_settings_open: bool,
+    reveal_progress: f64,
 ) -> PanelRenderLayout {
     let mut layout = PanelRenderLayout::default();
     let (Some(cs_data), Some(c_create), Some(c_destroy), Some(s_destroy), Some(flush)) = (
@@ -101,15 +102,57 @@ pub unsafe fn render_panel_buffer(
     let fg = theme.taskbar_bg.contrasting_fg();
     let horiz = taskbar.position == BES_POS_BOTTOM || taskbar.position == BES_POS_TOP;
 
-    if taskbar.auto_hide && !pointer_on_panel && !menu_open {
-        if let (Some(rgba), Some(paint)) = (api.set_source_rgba, api.paint) {
-            rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.75);
-            paint(cr);
+    let reveal = if taskbar.auto_hide {
+        reveal_progress.clamp(0.0, 1.0)
+    } else {
+        1.0
+    };
+    if taskbar.auto_hide && reveal <= 0.001 {
+        // Transparent edge hotzone with a subtle centered 2px accent handle pill.
+        if let (Some(rgba), Some(fill)) = (api.set_source_rgba, api.fill) {
+            rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.45);
+            if horiz {
+                let pill_w = 96.0_f64.min((dim.pw as f64 * 0.4).max(32.0));
+                let pill_h = 2.0_f64.min(dim.ph as f64);
+                let px = (dim.pw as f64 - pill_w) * 0.5;
+                let py = if taskbar.position == BES_POS_BOTTOM {
+                    (dim.ph as f64 - pill_h - 1.0).max(0.0)
+                } else {
+                    1.0
+                };
+                api.rounded_rect_path(cr, px, py, pill_w, pill_h, pill_h * 0.5);
+            } else {
+                let pill_w = 2.0_f64.min(dim.pw as f64);
+                let pill_h = 96.0_f64.min((dim.ph as f64 * 0.4).max(32.0));
+                let px = if taskbar.position == BES_POS_LEFT {
+                    1.0
+                } else {
+                    (dim.pw as f64 - pill_w - 1.0).max(0.0)
+                };
+                let py = (dim.ph as f64 - pill_h) * 0.5;
+                api.rounded_rect_path(cr, px, py, pill_w, pill_h, pill_w * 0.5);
+            }
+            fill(cr);
         }
         flush(cs);
         c_destroy(cr);
         s_destroy(cs);
         return layout;
+    }
+
+    let slid = taskbar.auto_hide && reveal < 0.999;
+    if slid {
+        if let (Some(save), Some(translate)) = (api.save, api.translate) {
+            save(cr);
+            let off = 1.0 - reveal;
+            let (dx, dy) = match taskbar.position {
+                BES_POS_BOTTOM => (0.0, off * dim.ph as f64),
+                BES_POS_TOP => (0.0, -off * dim.ph as f64),
+                BES_POS_LEFT => (-off * dim.pw as f64, 0.0),
+                _ => (off * dim.pw as f64, 0.0),
+            };
+            translate(cr, dx, dy);
+        }
     }
 
     let win_count = windows.len();
@@ -276,6 +319,11 @@ pub unsafe fn render_panel_buffer(
         );
     }
 
+    if slid {
+        if let Some(restore) = api.restore {
+            restore(cr);
+        }
+    }
     flush(cs);
     c_destroy(cr);
     s_destroy(cs);

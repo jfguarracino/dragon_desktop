@@ -11,9 +11,9 @@ fn test_default_config() {
     assert_eq!(config.mode, TaskbarMode::FloatingBar);
     assert_eq!(config.position, ScreenBorder::Bottom);
     assert!(!config.auto_hide);
-    assert_eq!(config.panel_size, PanelSize::Small);
-    assert_eq!(config.size, 42);
-    assert_eq!(config.icon_size, 28);
+    assert_eq!(config.panel_size, PanelSize::Medium);
+    assert_eq!(config.size, 56);
+    assert_eq!(config.icon_size, 38);
     assert_eq!(config.corner_radius, 14);
     assert!(config.expand_to_edges);
 }
@@ -25,12 +25,12 @@ fn test_mode_switching_presets() {
     assert_eq!(config.mode, TaskbarMode::Dock);
     assert!(!config.expand_to_edges);
     assert_eq!(config.corner_radius, 18);
-    assert_eq!(config.size, 48);
-    assert_eq!(config.icon_size, 40);
-
-    config.set_panel_size(PanelSize::Medium);
     assert_eq!(config.size, 72);
     assert_eq!(config.icon_size, 60);
+
+    config.set_panel_size(PanelSize::Small);
+    assert_eq!(config.size, 48);
+    assert_eq!(config.icon_size, 40);
 
     config.set_panel_size(PanelSize::Large);
     assert_eq!(config.size, 96);
@@ -56,8 +56,8 @@ fn test_bes_ron_generation_floating_and_taskbar_bottom() {
     let floating = TaskbarConfig::default();
     let ron_fl = generate_bes_panel_ron(&floating);
     assert!(ron_fl.contains("position: Bottom,"));
-    assert!(ron_fl.contains("size: 42,"));
-    assert!(ron_fl.contains("icon_size: 28,"));
+    assert!(ron_fl.contains("size: 56,"));
+    assert!(ron_fl.contains("icon_size: 38,"));
     assert!(ron_fl.contains("status_panel: \"End\","));
     assert!(ron_fl.contains("expand_to_edges: true,"));
     assert!(ron_fl.contains("corner_radius: 14,"));
@@ -68,8 +68,8 @@ fn test_bes_ron_generation_floating_and_taskbar_bottom() {
     let mut classic = TaskbarConfig::default();
     classic.set_mode(TaskbarMode::Taskbar);
     let ron_tb = generate_bes_panel_ron(&classic);
-    assert!(ron_tb.contains("size: 48,"));
-    assert!(ron_tb.contains("icon_size: 40,"));
+    assert!(ron_tb.contains("size: 72,"));
+    assert!(ron_tb.contains("icon_size: 60,"));
     assert!(ron_tb.contains("corner_radius: 0,"));
 }
 

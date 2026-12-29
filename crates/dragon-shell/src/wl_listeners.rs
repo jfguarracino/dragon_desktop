@@ -7,6 +7,8 @@ use crate::desktop_bg::{
 #[cfg(not(test))]
 use crate::desktop_bg::render_and_commit_bg;
 #[cfg(not(test))]
+use crate::panel_autohide::autohide_sync_config_change;
+#[cfg(not(test))]
 use crate::panel_sync::{render_and_commit_panel, render_and_commit_panel_fast};
 use crate::render::blit_clean_bg_to_context;
 #[cfg(not(test))]
@@ -292,6 +294,7 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
         let prev_icon_color = st.icon_color;
         let prev_taskbar = st.taskbar;
         reload_config_state(st);
+        autohide_sync_config_change(st, prev_taskbar.auto_hide);
         let new_windows = load_taskbar_windows();
         let windows_changed = new_windows != st.taskbar_windows;
         st.taskbar_windows = new_windows;

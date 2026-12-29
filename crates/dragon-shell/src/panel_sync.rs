@@ -1,12 +1,16 @@
 //! Taskbar/Dock Wayland surface rendering, buffer-release synchronization, and window slot hit testing.
 
 use crate::config::{
-    compute_panel_dimensions_full, is_live_iso, is_trash_non_empty, BES_MODE_DOCK, BES_POS_BOTTOM,
-    BES_POS_LEFT, BES_POS_TOP,
+    compute_panel_dimensions_full, is_live_iso, is_trash_non_empty, BES_POS_BOTTOM, BES_POS_LEFT,
+    BES_POS_TOP,
 };
 use crate::desktop_bg::{reload_config_state, render_and_commit_bg};
 use crate::desktop_drag::desktop_positions_mtime;
 use crate::desktop_items::{desktop_dir_signature, user_desktop_dir};
+use crate::panel_autohide::{
+    autohide_ensure_initialized, panel_input_region_for, panel_is_hidden_strip,
+    resync_open_panel_subsurfaces,
+};
 use crate::render::render_panel_buffer;
 use crate::state::{state_ptr, InternalCairoGuard, ShellHookState, BES_REAL_MARSHAL_FLAGS};
 use crate::status::refresh_system_live_status;
@@ -47,12 +51,13 @@ pub(crate) fn is_panel_auto_docked(st: &ShellHookState) -> bool {
 }
 
 pub(crate) fn panel_screen_origin(st: &ShellHookState) -> (i32, i32) {
+    let shown = !panel_is_hidden_strip(st);
     let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
-        st.pointer_on_panel,
-        st.menu_open,
+        shown,
+        false,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),
         is_panel_auto_docked(st),
@@ -112,13 +117,20 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         st.last_applied_pos = st.taskbar.position;
     }
 
+    autohide_ensure_initialized(st);
     let docked = is_panel_auto_docked(st);
+    let shown = !panel_is_hidden_strip(st);
+    let reveal_progress = if st.taskbar.auto_hide {
+        if shown { st.autohide.progress } else { 0.0 }
+    } else {
+        1.0
+    };
     let dim = compute_panel_dimensions_full(
         &st.taskbar,
         st.desktop_w,
         st.desktop_h,
-        st.pointer_on_panel,
-        st.menu_open,
+        shown,
+        false,
         st.pinned_apps.len(),
         st.taskbar_windows.len(),
         docked,
@@ -156,7 +168,7 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         docked,
         st.status,
         st.hover_panel_slot,
-        st.pointer_on_panel,
+        shown,
         st.menu_open,
         &st.pinned_apps,
         &st.taskbar_windows,
@@ -165,6 +177,7 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         st.ws_pills.hover_ws,
         st.qs.tray_pill_hovered,
         st.qs.open,
+        reveal_progress,
     );
     st.panel_tray_rects = layout.tray;
     st.window_slot_rects = layout.windows;
@@ -177,12 +190,19 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
     mf3(st.panel_surface, 1 /* attach */, std::ptr::null(), sver, 0, buf_proxy, 0i32, 0i32);
     mf4(st.panel_surface, 2 /* damage */, std::ptr::null(), sver, 0, 0i32, 0i32, dim.pw, dim.ph);
 
-    if st.taskbar.mode == BES_MODE_DOCK || (st.taskbar.is_floating_bar() && !docked) {
-        surface_apply_regions(st, st.panel_surface, None, Some((dim.px, dim.py, dim.dw, dim.dh)));
-    } else {
-        let opaque = (!theme.is_glass).then_some((0, 0, dim.pw, dim.ph));
-        surface_apply_regions(st, st.panel_surface, opaque, None);
-    }
+    let input_region = panel_input_region_for(&st.taskbar, dim, docked);
+    let opaque = (!st.taskbar.auto_hide
+        && input_region.is_none()
+        && !theme.is_glass)
+        .then_some((0, 0, dim.pw, dim.ph));
+    surface_apply_regions(st, st.panel_surface, opaque, input_region);
+
+    let new_origin = match st.taskbar.position {
+        BES_POS_BOTTOM => (0, (st.desktop_h - dim.ph).max(0)),
+        BES_POS_TOP | BES_POS_LEFT => (0, 0),
+        _ => ((st.desktop_w - dim.pw).max(0), 0),
+    };
+    resync_open_panel_subsurfaces(st, new_origin);
 
     let bg_poll_due = !interactive_fast
         && !st.menu_open
