@@ -83,10 +83,10 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
             font-weight: 600;\n\
         }}\n\
         button.nav-pill-btn {{\n\
-            padding: 4px 9px;\n\
+            padding: 4px 12px;\n\
             font-size: 11px;\n\
             font-weight: 600;\n\
-            border-radius: 8px;\n\
+            border-radius: 999px;\n\
             background-color: transparent;\n\
             background-image: none;\n\
             border: 1px solid transparent;\n\

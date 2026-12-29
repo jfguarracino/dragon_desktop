@@ -143,7 +143,7 @@ fn test_editor_css_valid_gtk3_for_all_presets() {
         assert!(css.contains(".editor-toolbar"));
         assert!(css.contains(".editor-statusbar"));
         assert!(css.contains("font-size: 12pt;"));
-        assert!(css.contains("border-radius: 8px;"));
+        assert!(css.contains("border-radius: 999px;"));
         assert!(css.contains("border: 1px solid transparent;"));
         assert!(!css.contains(":maximized"));
         assert!(!css.contains("\n            fill:"));

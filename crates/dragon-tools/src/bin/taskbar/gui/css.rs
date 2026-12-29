@@ -94,8 +94,8 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             background-image: none;
             color: {card_fg};
             border: 1px solid {border};
-            border-radius: 8px;
-            padding: 5px 10px;
+            border-radius: 999px;
+            padding: 5px 14px;
             font-weight: 600;
             font-size: 12px;
             box-shadow: none;
@@ -191,8 +191,8 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             background-color: rgba({tr}, {tg}, {tb}, 0.56);
             color: {task_fg};
             border: 1px solid {border};
-            border-radius: 6px;
-            padding: 3px 10px;
+            border-radius: 999px;
+            padding: 3px 12px;
             margin: 6px;
         }}
         .bes-footer-bar {{
@@ -203,7 +203,8 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             padding: 8px 16px;
         }}
         button.wm-anchor-btn {{
-            padding: 4px 10px;
+            border-radius: 999px;
+            padding: 4px 12px;
             font-size: 12px;
             min-height: 24px;
         }}
@@ -223,7 +224,7 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             color: {accent_fg};
             font-weight: bold;
             font-size: 13px;
-            border-radius: 8px;
+            border-radius: 999px;
             padding: 8px 20px;
             border: 1px solid {accent};
             box-shadow: none;
@@ -242,7 +243,7 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             color: {accent};
             font-weight: bold;
             font-size: 13px;
-            border-radius: 8px;
+            border-radius: 999px;
             padding: 8px 18px;
             border: 2px solid {accent};
             box-shadow: none;
@@ -260,7 +261,7 @@ pub(super) unsafe fn apply_taskbar_theme(theme: &BesTheme) {
             color: {card_fg};
             font-weight: 600;
             font-size: 13px;
-            border-radius: 8px;
+            border-radius: 999px;
             padding: 8px 16px;
             border: 1px solid {border};
             box-shadow: none;

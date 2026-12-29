@@ -23,7 +23,7 @@ fn test_bes_dark_theme_toml_contains_invariants() {
     assert!(toml_str.contains("glass = false"));
     assert!(toml_str.contains("active_window_border = false"));
     assert!(toml_str.contains("corner_radius = 12"));
-    assert!(toml_str.contains("button_corner_radius = 8"));
+    assert!(toml_str.contains("button_corner_radius = 999"));
     assert!(toml_str.contains("font_family = \"Bes Sans Serif\""));
     assert!(toml_str.contains("shape = \"ghost\""));
     assert!(toml_str.contains("hover_background = \"#00A896\""));
@@ -47,7 +47,7 @@ fn test_bes_light_theme_toml_contains_invariants() {
     assert!(toml_str.contains("glass = false"));
     assert!(toml_str.contains("active_window_border = false"));
     assert!(toml_str.contains("corner_radius = 12"));
-    assert!(toml_str.contains("button_corner_radius = 8"));
+    assert!(toml_str.contains("button_corner_radius = 999"));
     assert!(toml_str.contains("font_family = \"Bes Sans Serif\""));
     assert!(toml_str.contains("shape = \"ghost\""));
     assert!(toml_str.contains("hover_background = \"#014D4E\""));

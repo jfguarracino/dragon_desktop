@@ -240,7 +240,7 @@ pub fn build_terminal_css(theme: &BesTheme, cfg: &TerminalConfig) -> String {
             background-image: none;
             color: {hdr_fg};
             border: 1px solid transparent;
-            border-radius: 8px;
+            border-radius: 999px;
             padding: 2px 8px;
             min-height: 22px;
             min-width: 24px;
@@ -288,7 +288,7 @@ pub fn build_terminal_css(theme: &BesTheme, cfg: &TerminalConfig) -> String {
         .bes-term-tab-close:hover {{
             background-color: {accent};
             color: {accent_fg};
-            border-radius: 6px;
+            border-radius: 999px;
         }}
         "
     )

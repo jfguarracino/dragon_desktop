@@ -164,8 +164,8 @@ pub fn build_launcher_theme_css(theme: &BesTheme) -> String {
             text-shadow: none;
             color: {task_fg};
             border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 3px 10px;
+            border-radius: 999px;
+            padding: 4px 14px;
         }}
         button.sidebar-btn label {{
             color: {task_fg};
@@ -207,8 +207,8 @@ pub fn build_launcher_theme_css(theme: &BesTheme) -> String {
             text-shadow: none;
             color: {accent_fg};
             font-weight: bold;
-            border-radius: 8px;
-            padding: 6px 14px;
+            border-radius: 999px;
+            padding: 6px 16px;
             border: none;
         }}
         button.close-action-btn label {{
@@ -225,8 +225,8 @@ pub fn build_launcher_theme_css(theme: &BesTheme) -> String {
             text-shadow: none;
             color: {task_fg};
             border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 3px 10px 3px 3px;
+            border-radius: 999px;
+            padding: 3px 12px 3px 3px;
         }}
         button.lock-launcher-btn, button.lock-launcher-btn:backdrop {{
             padding: 3px;

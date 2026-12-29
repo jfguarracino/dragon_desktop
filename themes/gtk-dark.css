@@ -313,9 +313,20 @@ background-color: #2B3340;
 background-image: none;
 color: #FFFFFF;
 border-color: #343D4B;
-border-radius: 8px;
+border-radius: 999px;
 text-shadow: none;
 box-shadow: none;
+}
+combobox button:not(.titlebutton) {
+background-color: #222832;
+color: #FFFFFF;
+border-radius: 8px;
+}
+spinbutton button:not(.titlebutton) {
+border-radius: 6px;
+}
+treeview header button:not(.titlebutton) {
+border-radius: 0px;
 }
 
         notebook, notebook.frame { background-color: #1A1F26; border: none; }

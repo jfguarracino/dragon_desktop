@@ -76,8 +76,8 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
             background-image: none;
             color: {text_primary};
             border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 4px 10px;
+            border-radius: 999px;
+            padding: 4px 12px;
             font-size: 12px;
             font-weight: 600;
             min-height: 24px;
@@ -93,8 +93,8 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
             background-image: none;
             color: {accent_fg};
             border: 1px solid {accent};
-            border-radius: 8px;
-            padding: 4px 10px;
+            border-radius: 999px;
+            padding: 4px 12px;
             font-size: 12px;
             font-weight: 700;
             min-height: 24px;
@@ -105,8 +105,8 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
             background-image: none;
             color: {accent_fg};
             border: 1px solid {accent};
-            border-radius: 8px;
-            padding: 4px 12px;
+            border-radius: 999px;
+            padding: 4px 14px;
             font-size: 12px;
             font-weight: 700;
             min-height: 24px;
@@ -117,8 +117,8 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
             background-image: none;
             color: #FFFFFF;
             border: 1px solid #DC2626;
-            border-radius: 8px;
-            padding: 6px 14px;
+            border-radius: 999px;
+            padding: 6px 16px;
             font-size: 12px;
             font-weight: 700;
             box-shadow: none;
@@ -127,7 +127,7 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
             background-color: transparent;
             background-image: none;
             border: none;
-            border-radius: 6px;
+            border-radius: 999px;
             padding: 0px 4px;
             min-width: 18px;
             min-height: 18px;
@@ -206,8 +206,8 @@ pub fn build_editor_css(theme: &BesTheme, font_size_pt: u32) -> String {
             background-color: transparent;
             color: {text_primary};
             border: 1px solid transparent;
-            border-radius: 6px;
-            padding: 1px 7px;
+            border-radius: 999px;
+            padding: 1px 9px;
             font-size: 11px;
             font-weight: 600;
             min-height: 18px;

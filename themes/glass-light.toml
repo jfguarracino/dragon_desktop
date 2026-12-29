@@ -57,7 +57,7 @@ foreground = "#334155"
 symbol = "overlapping-squares"
 
 [button]
-corner_radius = 8
+corner_radius = 999
 border_width = 1
 flat = true
 

@@ -199,7 +199,8 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
         button:not(.titlebutton) {{\n\
             background-color: {btn_bg};\n\
             color: {card_fg};\n\
-            border-radius: 8px;\n\
+            border-radius: 999px;\n\
+            padding: 6px 14px;\n\
             box-shadow: {card_shadow};\n\
             background-image: none;\n\
             border: 1px solid {border};\n\
@@ -214,8 +215,8 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
             background-image: none;\n\
             color: {card_fg};\n\
             border: 1px solid transparent;\n\
-            border-radius: 8px;\n\
-            padding: 6px 12px;\n\
+            border-radius: 999px;\n\
+            padding: 6px 14px;\n\
             box-shadow: none;\n\
             text-shadow: none;\n\
         }}\n\
@@ -227,8 +228,8 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
             background-color: {accent};\n\
             color: {accent_fg};\n\
             font-weight: bold;\n\
-            border-radius: 8px;\n\
-            padding: 8px 16px;\n\
+            border-radius: 999px;\n\
+            padding: 8px 18px;\n\
             border: none;\n\
             box-shadow: none;\n\
             background-image: none;\n\
@@ -240,11 +241,19 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
         button.secondary-btn, .secondary-btn {{\n\
             background-color: {menu_bg};\n\
             color: {menu_fg};\n\
-            border-radius: 8px;\n\
-            padding: 8px 16px;\n\
+            border-radius: 999px;\n\
+            padding: 8px 18px;\n\
             border: 1px solid {border};\n\
             box-shadow: {card_shadow};\n\
             background-image: none;\n\
+        }}\n\
+        combobox button:not(.titlebutton) {{\n\
+            border-radius: 8px;\n\
+            padding: 6px 10px;\n\
+        }}\n\
+        treeview header button:not(.titlebutton) {{\n\
+            border-radius: 0px;\n\
+            padding: 4px 8px;\n\
         }}\n\
         entry {{\n\
             border-radius: 8px;\n\
@@ -259,7 +268,7 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
             border-color: {accent};\n\
         }}\n\
         spinbutton {{ border-radius: 8px; box-shadow: none; }}\n\
-        spinbutton button {{ border-radius: 6px; box-shadow: none; background-image: none; }}\n\
+        spinbutton button:not(.titlebutton) {{ border-radius: 6px; padding: 2px 6px; box-shadow: none; background-image: none; }}\n\
         scale trough {{ border-radius: 6px; box-shadow: none; background-color: {trough_bg}; }}\n\
         scale highlight {{ border-radius: 6px; background-color: {accent}; }}\n\
         scale slider {{ border-radius: 50%; background-color: {accent}; box-shadow: none; border: 2px solid {card_bg}; }}\n\

@@ -26,7 +26,7 @@ use super::state::{
 };
 
 unsafe fn install_camera_css() {
-    let extra_css = c".record-active-btn, button.record-active-btn, button.record-active-btn:hover, button.record-active-btn:focus, button.record-active-btn:active { background: #DC2626; background-color: #DC2626; background-image: none; color: #FFFFFF; border-color: #991B1B; font-weight: 800; }\n.section-title { font-size: 13px; font-weight: 800; }\nbutton.cam-compact-btn { padding: 4px 8px; min-height: 26px; font-size: 12px; }\n";
+    let extra_css = c".record-active-btn, button.record-active-btn, button.record-active-btn:hover, button.record-active-btn:focus, button.record-active-btn:active { background: #DC2626; background-color: #DC2626; background-image: none; color: #FFFFFF; border-color: #991B1B; font-weight: 800; }\n.section-title { font-size: 13px; font-weight: 800; }\nbutton.cam-compact-btn { padding: 4px 12px; min-height: 26px; font-size: 12px; }\n";
     let prov = gtk_css_provider_new();
     gtk_css_provider_load_from_data(prov, extra_css.as_ptr(), -1, std::ptr::null_mut());
     let dpy = gdk_display_get_default();

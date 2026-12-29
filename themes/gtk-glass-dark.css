@@ -317,9 +317,23 @@ background-color: rgba(43, 51, 64, 0.84);
 background-image: none;
 color: #F8FAFC;
 border-color: rgba(255, 255, 255, 0.14);
-border-radius: 8px;
+border-radius: 999px;
 text-shadow: none;
 box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+combobox button:not(.titlebutton) {
+background-color: rgba(34, 40, 50, 0.82);
+background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(20, 24, 30, 0.10) 100%);
+color: #F8FAFC;
+border-color: rgba(255, 255, 255, 0.14);
+border-radius: 8px;
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+spinbutton button:not(.titlebutton) {
+border-radius: 6px;
+}
+treeview header button:not(.titlebutton) {
+border-radius: 0px;
 }
 
         notebook, notebook.frame { background-color: transparent; border: none; }

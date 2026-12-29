@@ -169,7 +169,6 @@ pub(crate) fn generate_surface_css(
             }}\n\
             entry,\n\
             spinbutton,\n\
-            combobox button,\n\
             combobox entry {{\n\
                 background-color: {card_bg};\n\
                 background-image: {card_img};\n\
@@ -196,9 +195,23 @@ pub(crate) fn generate_surface_css(
                 background-image: none;\n\
                 color: {fg};\n\
                 border-color: {border};\n\
-                border-radius: 8px;\n\
+                border-radius: 999px;\n\
                 text-shadow: none;\n\
                 box-shadow: {btn_shadow};\n\
+            }}\n\
+            combobox button:not(.titlebutton) {{\n\
+                background-color: {card_bg};\n\
+                background-image: {card_img};\n\
+                color: {fg};\n\
+                border-color: {card_border};\n\
+                border-radius: 8px;\n\
+                box-shadow: {card_shadow};\n\
+            }}\n\
+            spinbutton button:not(.titlebutton) {{\n\
+                border-radius: 6px;\n\
+            }}\n\
+            treeview header button:not(.titlebutton) {{\n\
+                border-radius: 0px;\n\
             }}\n"
         );
     }
@@ -248,9 +261,20 @@ pub(crate) fn generate_surface_css(
             background-image: none;\n\
             color: {btn_fg};\n\
             border-color: {border};\n\
-            border-radius: 8px;\n\
+            border-radius: 999px;\n\
             text-shadow: none;\n\
             box-shadow: none;\n\
+        }}\n\
+        combobox button:not(.titlebutton) {{\n\
+            background-color: {surface_bg};\n\
+            color: {surface_fg};\n\
+            border-radius: 8px;\n\
+        }}\n\
+        spinbutton button:not(.titlebutton) {{\n\
+            border-radius: 6px;\n\
+        }}\n\
+        treeview header button:not(.titlebutton) {{\n\
+            border-radius: 0px;\n\
         }}\n"
     )
 }

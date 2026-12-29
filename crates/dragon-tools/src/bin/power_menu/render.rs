@@ -95,8 +95,8 @@ pub fn build_power_css(theme: &BesTheme) -> String {
             text-shadow: none;
             color: {fg};
             border: 1px solid {border};
-            border-radius: 8px;
-            padding: 9px 14px;
+            border-radius: 999px;
+            padding: 9px 18px;
         }}
         button.power-option-btn label, button.power-option-btn:backdrop label {{
             color: {fg};
@@ -112,8 +112,8 @@ pub fn build_power_css(theme: &BesTheme) -> String {
             text-shadow: none;
             color: {fg};
             border: 1px solid {border};
-            border-radius: 8px;
-            padding: 9px 14px;
+            border-radius: 999px;
+            padding: 9px 18px;
         }}
         button.power-cancel-btn label, button.power-cancel-btn:backdrop label {{
             color: {fg};
@@ -130,8 +130,8 @@ pub fn build_power_css(theme: &BesTheme) -> String {
             text-shadow: none;
             color: #FFFFFF;
             border: 1px solid #B91C1C;
-            border-radius: 8px;
-            padding: 10px 14px;
+            border-radius: 999px;
+            padding: 10px 18px;
         }}
         button.shut-off-btn label, button.shut-off-btn:backdrop label {{
             color: #FFFFFF;

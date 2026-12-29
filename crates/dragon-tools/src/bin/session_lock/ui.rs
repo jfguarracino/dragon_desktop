@@ -191,8 +191,8 @@ pub fn build_lock_css(theme: &BesTheme) -> String {
             color: #FFFFFF;
             font-weight: bold;
             border: 1px solid #14B8A6;
-            border-radius: 8px;
-            padding: 9px 22px;
+            border-radius: 999px;
+            padding: 9px 24px;
             box-shadow: none;
             text-shadow: none;
         }}
@@ -207,8 +207,8 @@ pub fn build_lock_css(theme: &BesTheme) -> String {
             background-color: transparent;
             background-image: none;
             border: 1px solid {border};
-            border-radius: 8px;
-            padding: 5px 12px;
+            border-radius: 999px;
+            padding: 5px 16px;
             box-shadow: none;
             color: {card_fg};
         }}

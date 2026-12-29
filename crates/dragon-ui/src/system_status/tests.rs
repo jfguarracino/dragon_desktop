@@ -14,6 +14,12 @@ fn test_generate_besos_gtk_css_enforces_dragon_tonal_palette_ghost_controls_and_
     assert!(css_dark.contains("background-color: #1A1F26;"));
     assert!(css_dark.contains("border-bottom: none;"));
     assert!(css_dark.contains("border-radius: 999px;"));
+    let btn_block = css_dark
+        .split("button:not(.titlebutton) {")
+        .nth(1)
+        .and_then(|s| s.split('}').next())
+        .expect("button:not(.titlebutton) rule");
+    assert!(btn_block.contains("border-radius: 999px;"));
     assert!(css_dark.contains("border-radius: 10px;"));
     assert!(css_dark.contains("border-radius: 8px;"));
     assert!(css_dark.contains("border-radius: 8px 8px 0 0;"));

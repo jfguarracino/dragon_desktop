@@ -43,7 +43,7 @@ impl BesTheme {
             corner_radius = 12\n\
             border_width = 1\n\
             border = \"{}\"\n\
-            button_corner_radius = 8\n\
+            button_corner_radius = 999\n\
             font_family = \"Bes Sans Serif\"\n\
             font_size = 11\n\
             \n\

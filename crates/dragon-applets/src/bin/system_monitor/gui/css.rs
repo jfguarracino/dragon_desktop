@@ -71,8 +71,8 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             background-image: none;
             color: {text_primary};
             border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 5px 14px;
+            border-radius: 999px;
+            padding: 5px 16px;
             font-size: 12.5px;
             font-weight: 600;
             box-shadow: none;
@@ -86,8 +86,8 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             background-image: none;
             color: {accent_fg};
             border: 1px solid {accent};
-            border-radius: 8px;
-            padding: 5px 14px;
+            border-radius: 999px;
+            padding: 5px 16px;
             font-size: 12.5px;
             font-weight: 700;
             box-shadow: none;
@@ -138,8 +138,8 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             background-image: none;
             color: {text_primary};
             border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 4px 10px;
+            border-radius: 999px;
+            padding: 4px 14px;
             font-size: 12px;
             font-weight: 600;
             box-shadow: none;
@@ -153,8 +153,8 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             background-image: none;
             color: {accent_fg};
             border: 1px solid {accent};
-            border-radius: 8px;
-            padding: 4px 10px;
+            border-radius: 999px;
+            padding: 4px 14px;
             font-size: 12px;
             font-weight: 700;
             box-shadow: none;
@@ -164,8 +164,8 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             background-image: none;
             color: #FFFFFF;
             border: 1px solid #B91C1C;
-            border-radius: 8px;
-            padding: 4px 11px;
+            border-radius: 999px;
+            padding: 4px 14px;
             font-size: 12px;
             font-weight: 700;
             box-shadow: none;
@@ -178,8 +178,8 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             background-image: none;
             color: #FFFFFF;
             border: 1px solid #B45309;
-            border-radius: 8px;
-            padding: 4px 11px;
+            border-radius: 999px;
+            padding: 4px 14px;
             font-size: 12px;
             font-weight: 700;
             box-shadow: none;
@@ -190,11 +190,13 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             border-radius: 10px 10px 0 0;
             padding: 4px 8px;
         }}
+        button.mon-col-hdr,
         .mon-col-hdr {{
             background-color: transparent;
             background-image: none;
             color: {text_muted};
             border: none;
+            border-radius: 0px;
             padding: 2px 4px;
             font-size: 11.5px;
             font-weight: 700;
@@ -213,13 +215,14 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
             border-bottom: 1px solid {border};
             border-radius: 0 0 10px 10px;
         }}
+        button.mon-proc-row,
         .mon-proc-row {{
             background-color: {row_bg};
             background-image: none;
             color: {text_primary};
             border: none;
             border-bottom: 1px solid {bar_bg};
-            border-radius: 0;
+            border-radius: 0px;
             padding: 3px 8px;
             box-shadow: none;
             min-height: 24px;
@@ -250,32 +253,32 @@ pub fn build_monitor_css(theme: &BesTheme) -> String {
         .mon-badge {{
             background-color: {pill_bg};
             color: {text_primary};
-            border-radius: 6px;
-            padding: 2px 8px;
+            border-radius: 999px;
+            padding: 2px 10px;
             font-size: 10.5px;
             font-weight: 700;
         }}
         .mon-badge-accent {{
             background-color: {accent};
             color: {accent_fg};
-            border-radius: 6px;
-            padding: 2px 8px;
+            border-radius: 999px;
+            padding: 2px 10px;
             font-size: 10.5px;
             font-weight: 700;
         }}
         .mon-badge-warn {{
             background-color: #D97706;
             color: #FFFFFF;
-            border-radius: 6px;
-            padding: 2px 8px;
+            border-radius: 999px;
+            padding: 2px 10px;
             font-size: 10.5px;
             font-weight: 700;
         }}
         .mon-badge-ok {{
             background-color: #059669;
             color: #FFFFFF;
-            border-radius: 6px;
-            padding: 2px 8px;
+            border-radius: 999px;
+            padding: 2px 10px;
             font-size: 10.5px;
             font-weight: 700;
         }}
