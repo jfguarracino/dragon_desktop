@@ -5,13 +5,61 @@ use crate::abi::{
     OFF_MODE_WIDTH, OFF_OUTPUT_CURRENT_MODE, OFF_OUTPUT_CURRENT_SCALE, OFF_OUTPUT_HEIGHT,
     OFF_OUTPUT_NAME, OFF_OUTPUT_POS_X, OFF_OUTPUT_POS_Y, OFF_OUTPUT_TRANSFORM, OFF_OUTPUT_WIDTH,
 };
-use crate::display_control::state::{ctrl_mut, read_cstr_opt, read_output_modes, resolve_api};
-use crate::state::atomic_write_file;
+use crate::display_control::apply::{enable_head_with_fallback, layout_all_enabled_outputs};
+use crate::display_control::state::{
+    ctrl_mut, find_head_by_name, read_cstr_opt, read_output_modes, resolve_api,
+};
+use crate::state::{atomic_write_file, log_wm, signal_desktop_shell, wm_mut};
 use dragon_common::display_ipc::{
     displays_state_path, serialize_live_displays, LiveDisplayHead, LiveDisplayMode,
 };
+use dragon_common::sys::SIGUSR1;
 use std::ffi::{c_char, c_void};
 use std::ptr;
+
+/// Selects the default primary display from enabled head names, preferring internal laptop panels
+/// (`eDP-*`, `LVDS-*`, `DSI-*`) over external HDMI/DisplayPort/VGA/USB-C outputs.
+pub fn select_default_primary_name(enabled_names: &[String]) -> String {
+    enabled_names
+        .iter()
+        .find(|n| n.starts_with("eDP") || n.starts_with("LVDS") || n.starts_with("DSI"))
+        .or_else(|| enabled_names.first())
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// Classifies DRM/Weston head topology changes into `(newly_connected_to_enable, topology_changed)`.
+///
+/// Any head that transitions from disconnected/unseen to `connected && !enabled` is queued for
+/// automatic activation; heads the user deliberately disabled while already connected are NOT
+/// forcefully re-enabled.
+pub fn classify_hotplug_heads(
+    prev_connected: &[String],
+    current: &[(String, bool, bool)],
+) -> (Vec<String>, bool) {
+    let mut to_enable = Vec::new();
+    let mut current_connected = Vec::new();
+
+    for (name, connected, enabled) in current {
+        if *connected {
+            current_connected.push(name.as_str());
+            let was_connected = prev_connected.iter().any(|p| p == name);
+            if !was_connected && !*enabled {
+                to_enable.push(name.clone());
+            }
+        }
+    }
+
+    let any_added = current_connected
+        .iter()
+        .any(|c| !prev_connected.iter().any(|p| p == c));
+    let any_removed = prev_connected
+        .iter()
+        .any(|p| !current_connected.contains(&p.as_str()));
+
+    let changed = any_added || any_removed || !to_enable.is_empty();
+    (to_enable, changed)
+}
 
 /// Selects the best matching hardware mode index for `(target_w, target_h, target_refresh_hz)`.
 /// Prefers exact `(width, height)` with minimum distance in millihertz to `target_refresh_hz * 1000`.
@@ -82,11 +130,72 @@ pub unsafe fn register_compositor(compositor: *mut c_void) {
             st.heads_listener_registered = true;
         }
     }
+    sync_connected_heads_and_layout(compositor, true);
+}
+
+unsafe fn sync_connected_heads_and_layout(comp: *mut c_void, startup: bool) {
+    let st = ctrl_mut();
+    if comp.is_null() || st.applying_plan || st.in_heads_changed {
+        return;
+    }
+    resolve_api(&mut st.api);
+    let (Some(iter_heads), Some(get_name), Some(is_conn), Some(is_en)) = (
+        st.api.iterate_heads,
+        st.api.head_get_name,
+        st.api.head_is_connected,
+        st.api.head_is_enabled,
+    ) else {
+        publish_live_displays();
+        return;
+    };
+
+    st.in_heads_changed = true;
+    let mut snapshot_heads: Vec<(String, bool, bool)> = Vec::new();
+    let mut head = iter_heads(comp, ptr::null_mut());
+    let mut guard = 0usize;
+    while !head.is_null() && guard < 32 {
+        let name = read_cstr_opt(get_name(head));
+        if !name.is_empty() {
+            snapshot_heads.push((name, is_conn(head) != 0, is_en(head) != 0));
+        }
+        head = iter_heads(comp, head);
+        guard += 1;
+    }
+
+    let (to_enable, topology_changed) =
+        classify_hotplug_heads(&st.seen_connected_heads, &snapshot_heads);
+    st.seen_connected_heads = snapshot_heads
+        .iter()
+        .filter(|(_, conn, _)| *conn)
+        .map(|(n, _, _)| n.clone())
+        .collect();
+
+    let mut auto_enabled_any = false;
+    for name in &to_enable {
+        let h = find_head_by_name(comp, name);
+        if !h.is_null() {
+            let out = enable_head_with_fallback(comp, h, name, None, 0, 1);
+            if !out.is_null() {
+                auto_enabled_any = true;
+                log_wm(wm_mut(), &format!("Hotplug auto-enabled display '{}'", name));
+            }
+        }
+    }
+
+    if auto_enabled_any || (!startup && topology_changed) {
+        layout_all_enabled_outputs(comp, "expanded", "");
+    }
+    st.in_heads_changed = false;
+
     publish_live_displays();
+    if auto_enabled_any || (!startup && topology_changed) {
+        let _ = signal_desktop_shell(wm_mut(), SIGUSR1);
+    }
 }
 
 pub(super) unsafe extern "C" fn on_heads_changed(_listener: *mut WlListener, _data: *mut c_void) {
-    publish_live_displays();
+    let comp = ctrl_mut().compositor as *mut c_void;
+    sync_connected_heads_and_layout(comp, false);
 }
 
 /// Captures every `weston_head` and `weston_output` currently known to Weston and

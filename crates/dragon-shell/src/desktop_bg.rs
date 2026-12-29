@@ -8,9 +8,12 @@ pub(crate) use items::{
     remove_desktop_pos_and_clear_sel, trash_desktop_item,
 };
 
+use crate::config::BesBackgroundState;
 use crate::render::draw_desktop_overlays;
 use crate::state::{InternalCairoGuard, ShellHookState, BES_REAL_MARSHAL_FLAGS};
-use crate::wallpaper::{compute_aspect_fill_rect, is_png_path, is_svg_path, wallpaper_cache_key};
+use crate::wallpaper::{
+    compute_aspect_fill_rect, is_png_path, is_svg_path, wallpaper_cache_key, WallpaperImageApi,
+};
 use crate::wl_call::{
     acquire_double_shm, flush_wl_display, mf1, proxy_ver, surface_attach_damage_commit,
 };
@@ -102,10 +105,104 @@ pub(crate) unsafe fn draw_desktop_overlays_for_state(
     );
 }
 
+/// Renders `bg` (SVG, PNG, pixbuf, or solid color fallback) aspect-filled into an existing
+/// ARGB32 Cairo image surface `dst` of size `(w, h)`.
+pub(crate) unsafe fn render_wallpaper_into_image(
+    api: &CairoApi,
+    wp_api: &mut WallpaperImageApi,
+    bg: &BesBackgroundState,
+    dst: *mut c_void,
+    w: i32,
+    h: i32,
+) {
+    let (Some(gw), Some(gh), Some(c_create), Some(c_destroy), Some(s_destroy), Some(set_op), Some(rgba), Some(paint)) = (
+        api.image_surface_get_width,
+        api.image_surface_get_height,
+        api.create,
+        api.destroy,
+        api.surface_destroy,
+        api.set_operator,
+        api.set_source_rgba,
+        api.paint,
+    ) else {
+        return;
+    };
+    let wp_path = &bg.wallpaper_path;
+
+    if is_svg_path(wp_path) && wp_api.render_svg_to_surface(api, dst, w, h, bg.color, wp_path) {
+        return;
+    }
+
+    let mut wp: *mut c_void = std::ptr::null_mut();
+    if is_png_path(wp_path) {
+        if let Ok(c_wp) = CString::new(wp_path.as_str()) {
+            wp = api
+                .image_surface_create_from_png
+                .map(|f| f(c_wp.as_ptr()))
+                .unwrap_or(std::ptr::null_mut());
+        }
+    }
+    let is_valid = |s: *mut c_void| {
+        !s.is_null()
+            && api
+                .surface_status
+                .map(|f| f(s) == CAIRO_STATUS_SUCCESS)
+                .unwrap_or(false)
+    };
+    let mut wp_ok = is_valid(wp);
+    if !wp_ok {
+        if !wp.is_null() {
+            s_destroy(wp);
+            wp = std::ptr::null_mut();
+        }
+        if !is_svg_path(wp_path) {
+            wp = wp_api.load_pixbuf_surface(api, wp_path);
+            wp_ok = is_valid(wp);
+        }
+    }
+
+    if wp_ok {
+        if let (Some(trans), Some(scale), Some(set_surf)) =
+            (api.translate, api.scale, api.set_source_surface)
+        {
+            let sw = gw(wp);
+            let sh = gh(wp);
+            if sw > 0 && sh > 0 {
+                let cr = c_create(dst);
+                if !cr.is_null() {
+                    set_op(cr, CAIRO_OPERATOR_SOURCE);
+                    rgba(cr, bg.color.r, bg.color.g, bg.color.b, 1.0);
+                    paint(cr);
+                    set_op(cr, CAIRO_OPERATOR_OVER);
+                    let (dx, dy, vw, _vh) = compute_aspect_fill_rect(sw as f64, sh as f64, w, h);
+                    let sc = vw / sw as f64;
+                    trans(cr, dx, dy);
+                    scale(cr, sc, sc);
+                    set_surf(cr, wp, 0.0, 0.0);
+                    paint(cr);
+                    c_destroy(cr);
+                }
+            }
+            s_destroy(wp);
+            return;
+        }
+    }
+    if !wp.is_null() {
+        s_destroy(wp);
+    }
+
+    let cr = c_create(dst);
+    if !cr.is_null() {
+        set_op(cr, CAIRO_OPERATOR_SOURCE);
+        rgba(cr, bg.color.r, bg.color.g, bg.color.b, 1.0);
+        paint(cr);
+        c_destroy(cr);
+    }
+}
+
 pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32, h: i32) {
     let bg = st.ensure_background().clone();
-    let wp_path = bg.wallpaper_path;
-    let cache_key = wallpaper_cache_key(&wp_path);
+    let cache_key = wallpaper_cache_key(&bg.wallpaper_path);
     if !st.clean_bg_surface.is_null() && st.last_wallpaper_loaded == cache_key {
         if let (Some(gw), Some(gh)) = (
             st.api.image_surface_get_width,
@@ -117,28 +214,12 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
         }
     }
 
-    let (
-        Some(gw),
-        Some(gh),
-        Some(cs_create),
-        Some(c_create),
-        Some(c_destroy),
-        Some(s_destroy),
-        Some(set_op),
-        Some(rgba),
-        Some(paint),
-    ) = (
+    let (Some(gw), Some(gh), Some(cs_create), Some(s_destroy)) = (
         st.api.image_surface_get_width,
         st.api.image_surface_get_height,
         st.api.image_surface_create,
-        st.api.create,
-        st.api.destroy,
         st.api.surface_destroy,
-        st.api.set_operator,
-        st.api.set_source_rgba,
-        st.api.paint,
-    )
-    else {
+    ) else {
         return;
     };
 
@@ -156,91 +237,8 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
     }
 
     let _cairo_guard = InternalCairoGuard::enter();
-
-    if is_svg_path(&wp_path)
-        && st
-            .wp_api
-            .render_svg_to_surface(&st.api, st.clean_bg_surface, w, h, bg.color, &wp_path)
-    {
-        st.bg_luma = sample_surface_luma(&st.api, st.clean_bg_surface, bg.color.luma());
-        st.wp_api
-            .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
-        st.last_wallpaper_loaded = cache_key;
-        return;
-    }
-
-    let mut wp: *mut c_void = std::ptr::null_mut();
-    if is_png_path(&wp_path) {
-        if let Ok(c_wp) = CString::new(wp_path.as_str()) {
-            wp = st
-                .api
-                .image_surface_create_from_png
-                .map(|f| f(c_wp.as_ptr()))
-                .unwrap_or(std::ptr::null_mut());
-        }
-    }
-    let is_valid_surface = |s: *mut c_void| {
-        !s.is_null()
-            && st
-                .api
-                .surface_status
-                .map(|f| f(s) == CAIRO_STATUS_SUCCESS)
-                .unwrap_or(false)
-    };
-    let mut wp_ok = is_valid_surface(wp);
-    if !wp_ok {
-        if !wp.is_null() {
-            s_destroy(wp);
-            wp = std::ptr::null_mut();
-        }
-        if !is_svg_path(&wp_path) {
-            wp = st.wp_api.load_pixbuf_surface(&st.api, &wp_path);
-            wp_ok = is_valid_surface(wp);
-        }
-    }
-
-    if wp_ok {
-        if let (Some(trans), Some(scale), Some(set_surf)) =
-            (st.api.translate, st.api.scale, st.api.set_source_surface)
-        {
-            let sw = gw(wp);
-            let sh = gh(wp);
-            if sw > 0 && sh > 0 {
-                let cr = c_create(st.clean_bg_surface);
-                if !cr.is_null() {
-                    set_op(cr, CAIRO_OPERATOR_SOURCE);
-                    rgba(cr, bg.color.r, bg.color.g, bg.color.b, 1.0);
-                    paint(cr);
-                    set_op(cr, CAIRO_OPERATOR_OVER);
-                    let (dx, dy, vw, _vh) = compute_aspect_fill_rect(sw as f64, sh as f64, w, h);
-                    let sc = vw / sw as f64;
-                    trans(cr, dx, dy);
-                    scale(cr, sc, sc);
-                    set_surf(cr, wp, 0.0, 0.0);
-                    paint(cr);
-                    c_destroy(cr);
-                }
-            }
-            s_destroy(wp);
-            st.bg_luma = sample_surface_luma(&st.api, st.clean_bg_surface, bg.color.luma());
-            st.wp_api
-                .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
-            st.last_wallpaper_loaded = cache_key;
-            return;
-        }
-    }
-    if !wp.is_null() {
-        s_destroy(wp);
-    }
-
-    let cr = c_create(st.clean_bg_surface);
-    if !cr.is_null() {
-        set_op(cr, CAIRO_OPERATOR_SOURCE);
-        rgba(cr, bg.color.r, bg.color.g, bg.color.b, 1.0);
-        paint(cr);
-        c_destroy(cr);
-        st.bg_luma = bg.color.luma();
-    }
+    render_wallpaper_into_image(&st.api, &mut st.wp_api, &bg, st.clean_bg_surface, w, h);
+    st.bg_luma = sample_surface_luma(&st.api, st.clean_bg_surface, bg.color.luma());
     st.wp_api
         .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
     st.last_wallpaper_loaded = cache_key;

@@ -32,12 +32,24 @@ fn spawn_first_available(candidates: &[&str], args: &[&str]) {
     }
 }
 
-pub fn toggle_wifi_radio(currently_wifi_active: bool) {
-    let cmd = if currently_wifi_active {
-        "nmcli radio wifi off 2>/dev/null || rfkill block wifi 2>/dev/null"
-    } else {
-        "nmcli radio wifi on 2>/dev/null || rfkill unblock wifi 2>/dev/null"
-    };
+pub fn disable_wifi_radio() {
+    let cmd = "(/usr/local/bin/dragon-network --wifi-off >/dev/null 2>&1) \
+               || (/usr/local/bin/bes-network --wifi-off >/dev/null 2>&1) \
+               || (nmcli radio wifi off 2>/dev/null; rfkill block wifi 2>/dev/null)";
+    unsafe {
+        spawn_detached("/bin/sh", &["-c", cmd], None);
+    }
+}
+
+/// Enables Wi-Fi hardware (full rfkill unblock + ip link up + NetworkManager radio on +
+/// `network.toml` sync) and opens Network Settings so the user can scan and join a network.
+pub fn enable_wifi_and_open_settings() {
+    let cmd = "(/usr/local/bin/dragon-network --wifi-on >/dev/null 2>&1 \
+                || /usr/local/bin/bes-network --wifi-on >/dev/null 2>&1 \
+                || (rfkill unblock wifi 2>/dev/null; nmcli radio wifi on 2>/dev/null)); \
+               if [ -x /usr/local/bin/dragon-network ]; then exec /usr/local/bin/dragon-network; \
+               elif [ -x /usr/local/bin/bes-network ]; then exec /usr/local/bin/bes-network; \
+               else exec dragon-network; fi";
     unsafe {
         spawn_detached("/bin/sh", &["-c", cmd], None);
     }

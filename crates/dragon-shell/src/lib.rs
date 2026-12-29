@@ -21,6 +21,7 @@ mod desktop_bg;
 mod dnd_source;
 mod dnd_target;
 mod kbd_hook;
+mod multi_output;
 mod panel_autohide;
 mod panel_sync;
 mod pointer_button;
@@ -44,6 +45,10 @@ pub use state::{BES_HOOK_RET, BES_REAL_MARSHAL_FLAGS};
 use crate::config::{BesBackgroundState, BesTaskbarState, BesThemeState};
 use crate::dnd_target::{my_dd_drop, my_dd_enter, my_dd_leave, my_dd_motion};
 use crate::kbd_hook::{my_kbd_enter, my_kbd_key, my_kbd_keymap, my_kbd_leave, my_kbd_modifiers};
+use crate::multi_output::{
+    attach_blank_extra_panel, handle_surface_destroyed, register_background_surface,
+    register_panel_surface,
+};
 #[cfg(not(test))]
 use crate::panel_autohide::{autohide_next_timeout_ms, tick_panel_autohide};
 use crate::panel_sync::{
@@ -141,18 +146,19 @@ pub unsafe extern "C" fn bes_marshal_hook(
         return 0;
     }
 
+    if cls == Some("wl_surface") && opcode == 0 {
+        handle_surface_destroyed(st, proxy);
+        return 0;
+    }
+
     if proxy == st.g_desktop_shell || cls == Some("weston_desktop_shell") {
         st.g_desktop_shell = proxy;
         if opcode == 0 && !stack_args.is_null() {
             let s = *stack_args.add(0) as *mut c_void;
-            if !s.is_null() {
-                st.bg_surface = s;
-            }
+            register_background_surface(st, s);
         } else if opcode == 1 && !stack_args.is_null() {
             let s = *stack_args.add(0) as *mut c_void;
-            if !s.is_null() {
-                st.panel_surface = s;
-            }
+            register_panel_surface(st, s);
         }
         return 0;
     }
@@ -168,6 +174,21 @@ pub unsafe extern "C" fn bes_marshal_hook(
         if opcode == 1 {
             mark_wl_buffer_wants_release(st, arg6 as *mut c_void);
             attach_rendered_panel_to_surface(st);
+            BES_HOOK_RET = std::ptr::null_mut();
+            return 1;
+        }
+        if opcode == 6 {
+            schedule_panel_buf_release_sync(st);
+            return 0;
+        }
+        if opcode == 2 || opcode == 4 || opcode == 5 || opcode == 8 || opcode == 9 {
+            BES_HOOK_RET = std::ptr::null_mut();
+            return 1;
+        }
+    } else if st.multi_out.is_extra_panel(proxy) {
+        if opcode == 1 {
+            mark_wl_buffer_wants_release(st, arg6 as *mut c_void);
+            attach_blank_extra_panel(st, proxy);
             BES_HOOK_RET = std::ptr::null_mut();
             return 1;
         }

@@ -13,8 +13,8 @@ use super::config::{
     ONETIME_PREFIX, ONETIME_TRACK_FILE,
 };
 use super::probe::{
-    ensure_firewall_loaded, query_wifi_radio_enabled, run_quiet, run_stdout, scan_sysfs_interfaces,
-    set_rfkill_wlan_soft, split_nmcli_terse_line,
+    ensure_firewall_loaded, is_wifi_hard_blocked, query_wifi_radio_enabled, run_quiet, run_stdout,
+    scan_sysfs_interfaces, set_rfkill_wlan_soft, split_nmcli_terse_line,
 };
 
 pub static BACKEND_CONNECT_GEN: AtomicU64 = AtomicU64::new(0);
@@ -125,14 +125,27 @@ pub fn ensure_network_manager_running() -> bool {
         return true;
     }
 
-    // Self-heal when privileged (e.g., live ISO root session)
+    // Self-heal system D-Bus + NetworkManager when privileged (e.g., live ISO root session)
     for dir in [
+        "/run/dbus",
+        "/var/lib/dbus",
         "/etc/netplan",
         "/run/netplan",
         "/run/NetworkManager/system-connections",
         "/etc/NetworkManager/system-connections",
     ] {
         let _ = fs::create_dir_all(dir);
+    }
+    if !Path::new("/run/dbus/system_bus_socket").exists() && Path::new("/usr/bin/dbus-daemon").exists()
+    {
+        let _ = fs::remove_file("/run/dbus/pid");
+        run_quiet("/usr/bin/dbus-daemon", &["--system", "--fork"]);
+        for _ in 0..10 {
+            if Path::new("/run/dbus/system_bus_socket").exists() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
     }
     if Path::new("/usr/sbin/wpa_supplicant").exists() {
         run_quiet("/usr/sbin/wpa_supplicant", &["-u", "-s", "-B"]);
@@ -200,6 +213,12 @@ pub fn shut_down_wifi_hardware() {
 /// Enables Wi-Fi hardware radio via `rfkill`, `ip link`, and `nmcli`, then waits briefly for
 /// NetworkManager / `wpa_supplicant` to bring the wireless device out of `unavailable`.
 pub fn enable_wifi_hardware() -> Result<(), String> {
+    if is_wifi_hard_blocked() {
+        return Err(
+            "Wi-Fi is disabled by your laptop's physical wireless switch (check side switch or Fn+F2/PrtScr)."
+                .to_string(),
+        );
+    }
     let _ = ensure_network_manager_running();
     run_quiet("rfkill", &["unblock", "wifi"]);
     set_rfkill_wlan_soft(false);

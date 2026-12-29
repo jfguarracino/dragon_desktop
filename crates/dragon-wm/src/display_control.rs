@@ -13,7 +13,10 @@ pub use snapshot::{publish_live_displays, register_compositor};
 
 #[cfg(test)]
 mod tests {
-    use super::snapshot::{compute_compositor_positions, select_best_mode_index};
+    use super::snapshot::{
+        classify_hotplug_heads, compute_compositor_positions, select_best_mode_index,
+        select_default_primary_name,
+    };
     use dragon_common::display_ipc::LiveDisplayMode;
 
     #[test]
@@ -69,6 +72,42 @@ mod tests {
         assert_eq!(
             compute_compositor_positions("mirrored", "eDP-1", &dims),
             vec![("eDP-1".to_string(), 0, 0), ("HDMI-A-1".to_string(), 0, 0)]
+        );
+    }
+
+    #[test]
+    fn test_classify_hotplug_heads_auto_enables_newly_plugged_without_fighting_user_disable() {
+        let prev = vec!["LVDS-1".to_string()];
+        let after_plug = vec![
+            ("LVDS-1".to_string(), true, true),
+            ("VGA-1".to_string(), true, false),
+        ];
+        let (to_en, changed) = classify_hotplug_heads(&prev, &after_plug);
+        assert_eq!(to_en, vec!["VGA-1".to_string()]);
+        assert!(changed);
+
+        // User intentionally disables VGA-1 while it remains connected -> do NOT re-enable
+        let seen = vec!["LVDS-1".to_string(), "VGA-1".to_string()];
+        let (to_en2, changed2) = classify_hotplug_heads(&seen, &after_plug);
+        assert!(to_en2.is_empty());
+        assert!(!changed2);
+
+        // Unplug VGA-1 -> topology_changed so surviving layout resets cleanly
+        let after_unplug = vec![
+            ("LVDS-1".to_string(), true, true),
+            ("VGA-1".to_string(), false, false),
+        ];
+        let (to_en3, changed3) = classify_hotplug_heads(&seen, &after_unplug);
+        assert!(to_en3.is_empty());
+        assert!(changed3);
+
+        assert_eq!(
+            select_default_primary_name(&["HDMI-A-1".to_string(), "LVDS-1".to_string()]),
+            "LVDS-1"
+        );
+        assert_eq!(
+            select_default_primary_name(&["HDMI-A-1".to_string(), "VGA-1".to_string()]),
+            "HDMI-A-1"
         );
     }
 }

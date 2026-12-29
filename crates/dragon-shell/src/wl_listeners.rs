@@ -6,6 +6,12 @@ use crate::desktop_bg::{
 };
 #[cfg(not(test))]
 use crate::desktop_bg::render_and_commit_bg;
+use crate::multi_output::{
+    configure_extra_bg, paint_wallpaper_onto_secondary_target, register_background_surface,
+    register_panel_surface,
+};
+#[cfg(not(test))]
+use crate::multi_output::render_and_commit_all_extra_bgs;
 #[cfg(not(test))]
 use crate::panel_autohide::autohide_sync_config_change;
 #[cfg(not(test))]
@@ -152,19 +158,33 @@ pub(crate) unsafe extern "C" fn my_desktop_shell_configure(
     let st = &mut *state_ptr();
     st.g_desktop_shell = shell;
     if edges == 0 && width >= 320 && height >= 200 {
-        if !surface.is_null() && surface != st.panel_surface {
-            let resized = st.desktop_w != width || st.desktop_h != height;
-            st.bg_surface = surface;
-            st.desktop_w = width;
-            st.desktop_h = height;
-            if resized {
-                st.display_resized_pending = true;
-                #[cfg(not(test))]
-                PENDING_PANEL_REFRESH.store(true, Ordering::Release);
+        if !surface.is_null()
+            && surface != st.panel_surface
+            && !st.multi_out.is_extra_panel(surface)
+        {
+            if st.multi_out.is_extra_bg(surface) {
+                configure_extra_bg(st, surface, width, height);
+            } else {
+                register_background_surface(st, surface);
+                if surface == st.bg_surface {
+                    let resized = st.desktop_w != width || st.desktop_h != height;
+                    st.desktop_w = width;
+                    st.desktop_h = height;
+                    if resized {
+                        st.display_resized_pending = true;
+                        #[cfg(not(test))]
+                        PENDING_PANEL_REFRESH.store(true, Ordering::Release);
+                    }
+                } else {
+                    configure_extra_bg(st, surface, width, height);
+                }
             }
         }
-    } else if !surface.is_null() && surface != st.bg_surface && st.panel_surface.is_null() {
-        st.panel_surface = surface;
+    } else if !surface.is_null()
+        && surface != st.bg_surface
+        && !st.multi_out.is_extra_bg(surface)
+    {
+        register_panel_surface(st, surface);
     }
 
     let orig_ptr = st.orig_shell_listener[0];
@@ -205,6 +225,19 @@ pub(crate) unsafe fn on_cairo_destroy_target(st: &mut ShellHookState, cr: *mut c
         (1.0, 0.0)
     };
     let (log_w, log_h, sc) = resolve_bg_logical_and_scale(pix_w, pix_h, ctm_xx, ctm_yx);
+    reload_config_state(st);
+    st.status = refresh_system_live_status();
+
+    // Secondary monitor background draw: paint crisp wallpaper at that output's exact size
+    // without overwriting primary desktop dimensions, icons, or st.clean_bg_surface.
+    if st.multi_out.has_extra_bgs()
+        && !st.bg_surface.is_null()
+        && (log_w != st.desktop_w || log_h != st.desktop_h)
+    {
+        paint_wallpaper_onto_secondary_target(st, cr, pix_w, pix_h);
+        return;
+    }
+
     let geom_changed = st.desktop_w != log_w || st.desktop_h != log_h || st.bg_scale != sc;
     st.desktop_w = log_w;
     st.desktop_h = log_h;
@@ -214,8 +247,6 @@ pub(crate) unsafe fn on_cairo_destroy_target(st: &mut ShellHookState, cr: *mut c
         #[cfg(not(test))]
         PENDING_PANEL_REFRESH.store(true, Ordering::Release);
     }
-    reload_config_state(st);
-    st.status = refresh_system_live_status();
 
     // Always ensure our cached clean wallpaper matches this target's physical dimensions and
     // unconditionally blit it over weston-desktop-shell's canvas so Weston's solid gray fallback
@@ -335,6 +366,9 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
                 render_and_commit_panel(st);
             } else {
                 render_and_commit_panel_fast(st);
+            }
+            if bg_changed || theme_changed || displays_changed {
+                render_and_commit_all_extra_bgs(st);
             }
             flushed_work = true;
         }

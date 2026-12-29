@@ -19,6 +19,7 @@ pub const PWR_FULL: i32 = 3;
 pub struct LiveStatus {
     pub net_kind: i32,
     pub net_signal: i32,
+    pub wifi_radio_on: bool,
     pub pwr_state: i32,
     pub bat_pct: i32,
     pub bt_on: bool,
@@ -32,6 +33,7 @@ impl LiveStatus {
         Self {
             net_kind: NET_OFFLINE,
             net_signal: 0,
+            wifi_radio_on: false,
             pwr_state: PWR_AC_ONLY,
             bat_pct: 100,
             bt_on: false,
@@ -177,6 +179,39 @@ pub fn read_bluetooth_status_from(
     (true, sysfs_connected || cfg_connected)
 }
 
+/// Reads Wi-Fi radio state (`wifi_radio_on`) from kernel `/sys/class/rfkill` (`type == wlan`)
+/// with fallback to `network.toml` (`wifi_enabled`), using zero subprocesses.
+pub fn read_wifi_radio_enabled_from(sys_rfkill: &Path, config_net: Option<&Path>) -> bool {
+    let mut saw_wlan = false;
+    let mut any_unblocked = false;
+    if let Ok(entries) = fs::read_dir(sys_rfkill) {
+        for ent in entries.flatten() {
+            let dir = ent.path();
+            if read_trimmed(&dir.join("type")).eq_ignore_ascii_case("wlan") {
+                saw_wlan = true;
+                let soft = read_trimmed(&dir.join("soft"));
+                let hard = read_trimmed(&dir.join("hard"));
+                if soft != "1" && hard != "1" {
+                    any_unblocked = true;
+                }
+            }
+        }
+    }
+    if saw_wlan {
+        return any_unblocked;
+    }
+    if let Some(cfg_path) = config_net {
+        if let Ok(content) = fs::read_to_string(cfg_path) {
+            for (k, v) in parse_toml_kv(&content) {
+                if k == "wifi_enabled" {
+                    return v.eq_ignore_ascii_case("true") || v == "1";
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Reads live output volume percentage and mute state from BesOS `audio.toml`
 /// without spawning subprocesses inside the compositor.
 pub fn read_audio_status_from(config_audio: Option<&Path>) -> (i32, bool) {
@@ -318,6 +353,11 @@ pub fn read_live_status_full(
     st.bt_on = bt_on;
     st.bt_connected = bt_connected;
 
+    let net_cfg = find_besos_config_file("network.toml").map(|(p, _)| p);
+    st.wifi_radio_on = st.net_kind == NET_WIFI
+        || (st.net_kind != NET_WIRED
+            && read_wifi_radio_enabled_from(sys_rfkill, net_cfg.as_deref()));
+
     let (vol_pct, vol_muted) = read_audio_status_from(config_audio);
     st.vol_pct = vol_pct;
     st.vol_muted = vol_muted;
@@ -348,6 +388,7 @@ mod tests {
         let st = LiveStatus {
             net_kind: NET_WIFI,
             net_signal: 85,
+            wifi_radio_on: true,
             pwr_state: PWR_CHARGING,
             bat_pct: 64,
             bt_on: true,

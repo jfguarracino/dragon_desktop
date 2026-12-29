@@ -27,6 +27,7 @@ pub(crate) const KEY_TAB: u32 = 15;
 pub(crate) const KEY_Q: u32 = 16;
 pub(crate) const KEY_E: u32 = 18;
 pub(crate) const KEY_T: u32 = 20;
+pub(crate) const KEY_P: u32 = 25;
 pub(crate) const KEY_ENTER: u32 = 28;
 pub(crate) const KEY_S: u32 = 31;
 pub(crate) const KEY_D: u32 = 32;
@@ -65,6 +66,7 @@ pub(crate) const KEY_COFFEE: u32 = 152;
 pub(crate) const KEY_PRINT: u32 = 210;
 pub(crate) const KEY_BRIGHTNESSDOWN: u32 = 224;
 pub(crate) const KEY_BRIGHTNESSUP: u32 = 225;
+pub(crate) const KEY_SWITCHVIDEOMODE: u32 = 227;
 pub(crate) const KEY_MICMUTE: u32 = 248;
 
 pub(crate) const NUM_WORKSPACES: usize = 4;
@@ -121,6 +123,7 @@ pub(crate) const ACT_MINIMIZE_WINDOW: usize = 44;
 pub(crate) const ACT_CYCLE_IMMEDIATE_NEXT: usize = 45;
 pub(crate) const ACT_CYCLE_IMMEDIATE_PREV: usize = 46;
 pub(crate) const ACT_TOGGLE_SPOTLIGHT: usize = 47;
+pub(crate) const ACT_DISPLAY_SETTINGS: usize = 48;
 
 pub(crate) type KeyBindingHandler =
     unsafe extern "C" fn(*mut c_void, *const c_void, u32, *mut c_void);

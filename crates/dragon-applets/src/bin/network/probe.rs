@@ -259,6 +259,22 @@ pub fn set_rfkill_wlan_soft(blocked: bool) {
     }
 }
 
+/// Returns `true` when any wireless (`wlan`) rfkill switch is hardware-blocked
+/// (e.g. a physical side wireless switch or BIOS/Fn+F2/PrtScr kill switch on laptops).
+pub fn is_wifi_hard_blocked() -> bool {
+    if let Ok(entries) = fs::read_dir("/sys/class/rfkill") {
+        for ent in entries.flatten() {
+            let p = ent.path();
+            if read_trimmed(&p.join("type")).eq_ignore_ascii_case("wlan")
+                && read_trimmed(&p.join("hard")) == "1"
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Checks whether the `nftables` strict inbound-drop `inet filter` ruleset is active.
 pub fn is_firewall_active() -> bool {
     if let Some(txt) = run_stdout("nft", &["list", "table", "inet", "filter"]) {

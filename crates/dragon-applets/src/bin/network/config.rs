@@ -46,17 +46,7 @@ impl Default for NetworkConfig {
 }
 
 pub fn get_config_dir() -> PathBuf {
-    if let Ok(path) = std::env::var("BESOS_CONFIG_DIR") {
-        if !path.is_empty() {
-            return PathBuf::from(path);
-        }
-    }
-    if let Ok(home) = std::env::var("HOME") {
-        if !home.is_empty() {
-            return PathBuf::from(home).join(".config").join("besos");
-        }
-    }
-    PathBuf::from("/tmp").join("besos")
+    dragon_common::paths::user_config_dir().unwrap_or_else(|| PathBuf::from("/tmp").join("dragon"))
 }
 
 pub fn get_config_path() -> PathBuf {
@@ -64,14 +54,21 @@ pub fn get_config_path() -> PathBuf {
 }
 
 pub fn load_config() -> NetworkConfig {
-    fs::read_to_string(get_config_path())
-        .ok()
+    let primary = get_config_path();
+    if let Ok(s) = fs::read_to_string(&primary) {
+        if let Ok(cfg) = toml::from_str::<NetworkConfig>(&s) {
+            return cfg;
+        }
+    }
+    dragon_common::paths::find_config_file("network.toml")
+        .and_then(|(p, _)| fs::read_to_string(p).ok())
         .and_then(|s| toml::from_str::<NetworkConfig>(&s).ok())
         .unwrap_or_default()
 }
 
 pub fn save_config(cfg: &NetworkConfig) -> anyhow::Result<()> {
-    fs::create_dir_all(get_config_dir())?;
+    let dir = get_config_dir();
+    fs::create_dir_all(&dir)?;
     let body = format!(
         "# BesOS Network Settings Configuration\n\
          wifi_enabled = {}\n\
@@ -85,7 +82,18 @@ pub fn save_config(cfg: &NetworkConfig) -> anyhow::Result<()> {
         cfg.firewall_enabled,
         cfg.zero_telemetry,
     );
-    fs::write(get_config_path(), body)?;
+    fs::write(dir.join("network.toml"), &body)?;
+    // Mirror into legacy ~/.config/besos if present so both Dragon and BesOS paths stay in sync.
+    if std::env::var_os("DRAGON_CONFIG_DIR").is_none()
+        && std::env::var_os("BESOS_CONFIG_DIR").is_none()
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            let legacy = PathBuf::from(home).join(".config").join("besos");
+            if legacy.is_dir() && legacy != dir {
+                let _ = fs::write(legacy.join("network.toml"), &body);
+            }
+        }
+    }
     Ok(())
 }
 

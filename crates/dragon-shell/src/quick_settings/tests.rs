@@ -93,6 +93,7 @@ fn test_quick_settings_cairo_renders_solid_and_frosted_glass_cards() {
         let status = LiveStatus {
             net_kind: NET_WIFI,
             net_signal: 88,
+            wifi_radio_on: true,
             pwr_state: PWR_CHARGING,
             bat_pct: 72,
             bt_on: true,

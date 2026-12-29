@@ -7,6 +7,7 @@ use crate::menu::{
     CtxMenuItem, CtxMenuLayout, MenuFocusPane, CTX_HIT_NONE, DYN_CTX_W, DYN_SUB_W,
 };
 use crate::menu_cache::MenuCatalogCache;
+use crate::multi_output::MultiOutputState;
 use crate::panel_autohide::PanelAutohideState;
 use crate::quick_settings::QuickSettingsState;
 use crate::render::panel_workspaces::WorkspacePillState;
@@ -273,6 +274,7 @@ pub(crate) struct ShellHookState {
     pub(crate) ws_sw_scroll_accum: i32,
     pub(crate) spotlight: SpotlightState,
     pub(crate) qs: QuickSettingsState,
+    pub(crate) multi_out: MultiOutputState,
 }
 
 impl ShellHookState {
@@ -471,21 +473,16 @@ impl ShellHookState {
             ws_sw_scroll_accum: 0,
             spotlight: SpotlightState::empty(),
             qs: QuickSettingsState::empty(),
+            multi_out: MultiOutputState::empty(),
         }
     }
 
     pub(crate) fn ensure_theme(&mut self) -> &BesThemeState {
-        if self.theme.is_none() {
-            self.theme = Some(BesThemeState::light_default());
-        }
-        self.theme.as_ref().unwrap()
+        self.theme.get_or_insert_with(BesThemeState::light_default)
     }
 
     pub(crate) fn ensure_background(&mut self) -> &BesBackgroundState {
-        if self.background.is_none() {
-            self.background = Some(BesBackgroundState::dark_default());
-        }
-        self.background.as_ref().unwrap()
+        self.background.get_or_insert_with(BesBackgroundState::dark_default)
     }
 }
 

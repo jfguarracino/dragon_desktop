@@ -239,11 +239,14 @@ pub unsafe fn render_quick_settings_surface(
         show(cr, glass_lbl.as_ptr());
 
         // 2×2 Toggle Pills: Wi-Fi, Bluetooth, Night Light, Dark Mode.
-        let wifi_on = status.net_kind == NET_WIFI || status.net_kind == NET_WIRED;
+        let wifi_on =
+            status.net_kind == NET_WIFI || status.net_kind == NET_WIRED || status.wifi_radio_on;
+        let wifi_title = if status.net_kind == NET_WIRED { "Ethernet" } else { "Wi-Fi" };
         let wifi_sub = match status.net_kind {
             NET_WIFI => "Connected",
-            NET_WIRED => "Ethernet",
-            _ => "Offline",
+            NET_WIRED => "Connected",
+            _ if status.wifi_radio_on => "On · Select…",
+            _ => "Off",
         };
         let bt_sub = if status.bt_connected {
             "Connected"
@@ -253,7 +256,7 @@ pub unsafe fn render_quick_settings_surface(
             "Off"
         };
         let tiles = [
-            (QsHit::ToggleWifi, wifi_on, "Wi-Fi", wifi_sub),
+            (QsHit::ToggleWifi, wifi_on, wifi_title, wifi_sub),
             (QsHit::ToggleBluetooth, status.bt_on, "Bluetooth", bt_sub),
             (
                 QsHit::ToggleNightLight,

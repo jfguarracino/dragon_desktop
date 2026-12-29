@@ -1,10 +1,10 @@
 //! Quick Settings Popover Wayland subsurface lifecycle, smooth slider drag, and input handlers.
 
 use super::actions::{
-    apply_brightness_pct, apply_volume_pct, launch_appearance_settings, launch_audio_applet,
-    launch_bluetooth_applet, launch_lock_screen, launch_network_applet, launch_power_dialog,
-    read_night_light_active, toggle_bluetooth_radio, toggle_dark_mode, toggle_glass_mode,
-    toggle_night_light, toggle_volume_mute, toggle_wifi_radio,
+    apply_brightness_pct, apply_volume_pct, disable_wifi_radio, enable_wifi_and_open_settings,
+    launch_appearance_settings, launch_audio_applet, launch_bluetooth_applet, launch_lock_screen,
+    launch_network_applet, launch_power_dialog, read_night_light_active, toggle_bluetooth_radio,
+    toggle_dark_mode, toggle_glass_mode, toggle_night_light, toggle_volume_mute,
 };
 use super::render::render_quick_settings_surface;
 use super::{
@@ -246,11 +246,23 @@ pub(crate) unsafe fn handle_qs_button(st: &mut ShellHookState, button: u32, stat
     match hit {
         QsHit::ToggleGlass => toggle_glass_mode(),
         QsHit::ToggleWifi => {
-            let active = st.status.net_kind == NET_WIFI || st.status.net_kind == NET_WIRED;
-            toggle_wifi_radio(active);
-            st.status.net_kind = if active { 0 } else { NET_WIFI };
-            render_and_commit_quick_settings(st);
-            render_and_commit_panel_fast(st);
+            if st.status.net_kind == NET_WIRED {
+                close_quick_settings(st);
+                launch_network_applet();
+            } else if st.status.net_kind == NET_WIFI {
+                disable_wifi_radio();
+                st.status.net_kind = 0;
+                st.status.wifi_radio_on = false;
+                render_and_commit_quick_settings(st);
+                render_and_commit_panel_fast(st);
+            } else if st.status.wifi_radio_on {
+                close_quick_settings(st);
+                launch_network_applet();
+            } else {
+                st.status.wifi_radio_on = true;
+                close_quick_settings(st);
+                enable_wifi_and_open_settings();
+            }
         }
         QsHit::ToggleBluetooth => {
             let was_on = st.status.bt_on;

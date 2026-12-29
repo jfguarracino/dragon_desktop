@@ -33,7 +33,9 @@ type OutputSetTransformFn = unsafe extern "C" fn(*mut c_void, c_uint);
 type OutputMoveFn = unsafe extern "C" fn(*mut c_void, f64, f64);
 type OutputEnableFn = unsafe extern "C" fn(*mut c_void) -> c_int;
 type OutputDisableFn = unsafe extern "C" fn(*mut c_void);
+type OutputDestroyFn = unsafe extern "C" fn(*mut c_void);
 type OutputAttachHeadFn = unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int;
+type HeadDetachFn = unsafe extern "C" fn(*mut c_void);
 type CreateOutputFn = unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_void;
 type DamageAllFn = unsafe extern "C" fn(*mut c_void);
 type AddHeadsChangedFn = unsafe extern "C" fn(*mut c_void, *mut WlListener);
@@ -52,7 +54,9 @@ pub(super) struct DisplayCtrlApi {
     pub(super) output_move: Option<OutputMoveFn>,
     pub(super) output_enable: Option<OutputEnableFn>,
     pub(super) output_disable: Option<OutputDisableFn>,
+    pub(super) output_destroy: Option<OutputDestroyFn>,
     pub(super) output_attach_head: Option<OutputAttachHeadFn>,
+    pub(super) head_detach: Option<HeadDetachFn>,
     pub(super) create_output: Option<CreateOutputFn>,
     pub(super) damage_all: Option<DamageAllFn>,
     pub(super) add_heads_changed: Option<AddHeadsChangedFn>,
@@ -74,7 +78,9 @@ impl DisplayCtrlApi {
             output_move: None,
             output_enable: None,
             output_disable: None,
+            output_destroy: None,
             output_attach_head: None,
+            head_detach: None,
             create_output: None,
             damage_all: None,
             add_heads_changed: None,
@@ -86,6 +92,9 @@ impl DisplayCtrlApi {
 pub(super) struct DisplayCtrlState {
     pub(super) compositor: usize,
     pub(super) heads_listener_registered: bool,
+    pub(super) applying_plan: bool,
+    pub(super) in_heads_changed: bool,
+    pub(super) seen_connected_heads: Vec<String>,
     pub(super) heads_listener: WlListener,
     pub(super) api: DisplayCtrlApi,
 }
@@ -95,6 +104,9 @@ impl DisplayCtrlState {
         Self {
             compositor: 0,
             heads_listener_registered: false,
+            applying_plan: false,
+            in_heads_changed: false,
+            seen_connected_heads: Vec::new(),
             heads_listener: WlListener {
                 link: WlList {
                     prev: ptr::null_mut(),
@@ -139,7 +151,9 @@ pub(super) unsafe fn resolve_api(api: &mut DisplayCtrlApi) {
     load!(output_move, b"weston_output_move\0");
     load!(output_enable, b"weston_output_enable\0");
     load!(output_disable, b"weston_output_disable\0");
+    load!(output_destroy, b"weston_output_destroy\0");
     load!(output_attach_head, b"weston_output_attach_head\0");
+    load!(head_detach, b"weston_head_detach\0");
     load!(create_output, b"weston_compositor_create_output\0");
     load!(damage_all, b"weston_compositor_damage_all\0");
     load!(add_heads_changed, b"weston_compositor_add_heads_changed_listener\0");

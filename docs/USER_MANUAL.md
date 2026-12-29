@@ -68,7 +68,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 ## 4. Core Tools & Optional Applets
 
 ### Core DE Tools (`dragon-tools`)
-- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Compact, zero-scroll Appearance settings with a pinned `Cancel` / `Apply` / `Save` footer and pine-teal toggle switches for **Dark Mode**, **Glass Mode**, and **Active Window Border** (all disabled by default). Flipping any toggle switch updates the running desktop live immediately before clicking **Save**, while **Cancel** cleanly reverts all live toggles and any applied wallpaper back to your saved baseline. Also includes a wallpaper file browser & preview pane plus multi-monitor Display Settings (arrangement, resolution, refresh rate, rotation, and HiDPI scaling).
+- **`dragon-appearance`** (`dragon-display`, `dragon-theme-manager`): Compact, zero-scroll Appearance settings with a pinned `Cancel` / `Apply` / `Save` footer and pine-teal toggle switches for **Dark Mode**, **Glass Mode**, and **Active Window Border** (all disabled by default). Flipping any toggle switch updates the running desktop live immediately before clicking **Save**, while **Cancel** cleanly reverts all live toggles and any applied wallpaper back to your saved baseline. Also includes a wallpaper file browser & preview pane plus automatic multi-monitor **Display Settings** (`Super + P` / `Fn + F8` / `XF86Display`) — connecting an external HDMI, DisplayPort, VGA, DVI, USB-C, or DisplayLink monitor automatically enables and extends it beside your primary screen with safe resolution fallback and clean secondary wallpaper rendering (no duplicate panels or clobbered desktop icons).
   - CLI examples:
     - `dragon-appearance --status` — inspect active theme, surface style, active-border state, and wallpaper.
     - `dragon-appearance --set solid-light|solid-dark|glass-light|glass-dark` (also accepts `dragon-light`, `dragon-dark`, `dragon-glass-light`, `dragon-glass-dark`).
@@ -82,7 +82,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
     - `dragon-panel --reset` — reset to the default Medium (`56px`) Floating Bottom Bar.
   - Panel workspace pills (`[ ━━ • • • ]`): click an inactive dot to switch workspaces, click the active capsule (or middle-click the pill strip) to toggle the panoramic Workspace Overview, or scroll the mouse wheel over the pills to step between workspaces.
   - **Unified Status Pill & Quick Settings Popover**: click the right-hand status pill (`[ Volume · Network · Battery | Clock ]`, or top-right status pill in Dock mode) to open the `16px`-rounded Quick Settings card:
-    - **2×2 Toggles**: **Wi-Fi**, **Bluetooth**, **Night Light** (`3400K` warm / `6500K` off), and **Dark Mode** (right-click Wi-Fi, Bluetooth, or Volume to open its full applet).
+    - **2×2 Toggles**: **Wi-Fi** (enables radio via `dragon-network --wifi-on` and opens Network Settings when disconnected, or disables radio cleanly via `dragon-network --wifi-off`; warns clearly if a physical laptop Wi-Fi switch is hard-blocking the radio), **Bluetooth**, **Night Light** (`3400K` warm / `6500K` off), and **Dark Mode** (right-click Wi-Fi, Bluetooth, or Volume to open its full applet).
     - **Frosted Glass Chip**: 1-click toggle between Solid and zero-GPU pre-blurred Frosted Glass surfaces.
     - **Live Sliders**: click, drag, or scroll over the **Volume** (with mute button) and **Brightness** (`10%–100%`) sliders for instant adjustment.
     - **Footer**: live Battery/AC readout alongside **Appearance Settings**, **Lock Screen**, and **Power** icon buttons.
@@ -112,6 +112,7 @@ Dragon stores user preferences under `$HOME/.config/dragon` by default and autom
 | `Super + T` | `Ctrl + Alt + T` | Launch Terminal |
 | `Super + L` | `Ctrl + Alt + L` | Lock Screen |
 | `Super + D` | `Ctrl + Alt + D` | Show Desktop |
+| `Super + P` | `XF86Display` (`Fn + F8`) | Open Display Settings (multi-monitor extend/mirror/scale) |
 | `Alt + Tab` | `Ctrl + Alt + Tab` / `Alt + Esc` | Switch open windows |
 | `Super + Arrows` | `Super + Alt + Arrows / 1–4` | Snap / anchor active window to half or quadrant |
 | `Super + G` | — | Tile all open windows on current workspace |
