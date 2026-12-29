@@ -144,16 +144,26 @@ pub(crate) unsafe fn read_view_pos_safe(view: usize) -> Option<(f64, f64)> {
     }
 }
 
+pub(crate) unsafe fn update_view_transform_safe(st: &WmState, view: usize) {
+    if view == 0 || (*(view as *const *mut c_void)).is_null() {
+        return;
+    }
+    if let Some(upd) = st.api.view_update_transform {
+        upd(view as *mut c_void);
+    }
+}
+
 pub(crate) unsafe fn move_view_pos_dirty(st: &WmState, view: usize, x: f64, y: f64) {
-    if view == 0 {
+    if view == 0 || !x.is_finite() || !y.is_finite() || read_view_pos_safe(view).is_none() {
+        return;
+    }
+    if (*(view as *const *mut c_void)).is_null() {
         return;
     }
     if let Some(set_pos) = st.api.view_set_pos {
         set_pos(view as *mut c_void, x, y);
     }
-    if let Some(dirty) = st.api.view_geometry_dirty {
-        dirty(view as *mut c_void);
-    }
+    update_view_transform_safe(st, view);
 }
 
 pub(crate) unsafe fn dsurf_title_str<'a>(st: &WmState, dsurf: usize) -> Option<&'a str> {
@@ -230,30 +240,20 @@ pub(crate) unsafe fn is_auxiliary_chrome_window(st: &WmState, dsurf: usize) -> b
 }
 
 pub(crate) unsafe fn is_surface_mapped_with_content(st: &WmState, dsurf: usize) -> bool {
-    let Some(get_surf) = st.api.dsurf_get_surface else {
-        return false;
-    };
+    let Some(get_surf) = st.api.dsurf_get_surface else { return false };
     let surf = get_surf(dsurf as *mut c_void);
     if surf.is_null() {
         return false;
     }
-    let mapped = st.api.surf_is_mapped.is_some_and(|f| f(surf) != 0);
-    let content = st.api.surf_has_content.is_some_and(|f| f(surf) != 0);
-    mapped && content
+    st.api.surf_is_mapped.is_some_and(|f| f(surf) != 0)
+        && st.api.surf_has_content.is_some_and(|f| f(surf) != 0)
 }
 
 pub(crate) unsafe fn is_tileable_window(st: &WmState, dsurf: usize) -> bool {
-    if dsurf_has_parent(st, dsurf) {
-        return false;
-    }
-    if st
-        .api
-        .dsurf_get_fullscreen
-        .is_some_and(|f| f(dsurf as *mut c_void) != 0)
+    if dsurf_has_parent(st, dsurf)
+        || st.api.dsurf_get_fullscreen.is_some_and(|f| f(dsurf as *mut c_void) != 0)
+        || is_auxiliary_chrome_window(st, dsurf)
     {
-        return false;
-    }
-    if is_auxiliary_chrome_window(st, dsurf) {
         return false;
     }
     is_surface_mapped_with_content(st, dsurf)

@@ -124,6 +124,8 @@ main() {
         exit "${E_UNAVAILABLE}"
     fi
 
+    export LANG="${LANG:-C.UTF-8}"
+    export LC_CTYPE="${LC_CTYPE:-C.UTF-8}"
     export XDG_CURRENT_DESKTOP="Dragon"
     export DESKTOP_SESSION="dragon"
     export GDK_BACKEND="wayland,x11"

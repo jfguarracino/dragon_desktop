@@ -14,6 +14,7 @@ use crate::*;
 fn test_abi_struct_sizes_match_libweston_13() {
     assert_eq!(std::mem::size_of::<WestonSize>(), 8);
     assert_eq!(std::mem::size_of::<WestonGeometry>(), 16);
+    assert_eq!(std::mem::size_of::<WestonCoordGlobal>(), 16);
     assert_eq!(std::mem::size_of::<WestonCoordSurface>(), 24);
     assert_eq!(std::mem::size_of::<WestonCurtainParams>(), 0x48);
     assert_eq!(std::mem::size_of::<WestonDesktopApi>(), 0x78);
@@ -258,4 +259,81 @@ fn test_classify_move_grab_never_wraps_resize_or_unknown_grabs() {
         classify_move_grab(dsurf, resize_iface, wrapper, 0, 0, move_iface, resize_iface),
         MoveGrabDecision::Ignore
     );
+}
+
+#[test]
+fn test_should_inspect_grab_shsurf_guards_non_shell_grabs() {
+    let wrapper = 0x9000;
+    let move_iface = 0x2000;
+    let resize_iface = 0x3000;
+    let dnd_iface = 0x5000;
+
+    // Arbitrary non-shell grabs (DnD, popup, busy cursor) must never read past the 16-byte header.
+    assert!(!should_inspect_grab_shsurf(
+        dnd_iface,
+        wrapper,
+        0,
+        0,
+        move_iface,
+        resize_iface
+    ));
+    // Wrapper and known resize interfaces are skipped without touching shsurf.
+    assert!(!should_inspect_grab_shsurf(
+        wrapper,
+        wrapper,
+        0x1000,
+        0,
+        move_iface,
+        resize_iface
+    ));
+    assert!(!should_inspect_grab_shsurf(
+        resize_iface,
+        wrapper,
+        0,
+        0x1000,
+        move_iface,
+        resize_iface
+    ));
+    // Active move/resize API calls and previously learned move grabs are safe shell_grabs.
+    assert!(should_inspect_grab_shsurf(
+        move_iface,
+        wrapper,
+        0x1000,
+        0,
+        0,
+        0
+    ));
+    assert!(should_inspect_grab_shsurf(
+        resize_iface,
+        wrapper,
+        0,
+        0x1000,
+        0,
+        0
+    ));
+    assert!(should_inspect_grab_shsurf(
+        move_iface,
+        wrapper,
+        0,
+        0,
+        move_iface,
+        resize_iface
+    ));
+}
+
+#[test]
+fn test_coords_are_finite_rejects_nan_and_infinity() {
+    assert!(coords_are_finite(WestonCoordGlobal { x: 0.0, y: -120.5 }));
+    assert!(!coords_are_finite(WestonCoordGlobal {
+        x: f64::NAN,
+        y: 10.0
+    }));
+    assert!(!coords_are_finite(WestonCoordGlobal {
+        x: 10.0,
+        y: f64::INFINITY
+    }));
+    assert!(!coords_are_finite(WestonCoordGlobal {
+        x: f64::NEG_INFINITY,
+        y: 0.0
+    }));
 }

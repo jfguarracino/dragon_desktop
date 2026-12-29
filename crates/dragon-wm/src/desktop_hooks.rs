@@ -3,12 +3,15 @@
 
 use crate::abi::{WestonCoordSurface, WestonDesktopApi, WestonGeometry, OFF_SHSURF_VIEW};
 use crate::drag::destroy_drag_curtain;
-use crate::state::{wm_mut, TrackedWindow, WmState};
+use crate::state::{
+    wm_mut, TrackedWindow, WmState, IN_API_MOVE_DSURF, IN_API_RESIZE_DSURF,
+};
 use crate::switcher::{cancel_window_switcher, publish_switcher_state};
 use crate::views::{
     capture_normal_layer_from_view, compute_output_work_area_for_zone, dsurf_geometry,
     dsurf_has_parent, dsurf_title_str, focused_user_dsurf, is_auxiliary_chrome_window,
     is_tileable_window, move_view_pos_dirty, read_view_pos_safe, resolve_window_output,
+    update_view_transform_safe,
 };
 use crate::windows::{
     fnv1a_hash_str, minimize_window, publish_taskbar_windows, restore_window_floating,
@@ -19,6 +22,7 @@ use dragon_common::window_layout::{
 };
 use std::ffi::c_void;
 use std::ptr;
+use std::sync::atomic::Ordering;
 
 pub(crate) fn install_desktop_api_hooks(st: &mut WmState, orig: WestonDesktopApi) {
     st.real_desktop_api = Some(orig);
@@ -33,10 +37,11 @@ pub(crate) fn install_desktop_api_hooks(st: &mut WmState, orig: WestonDesktopApi
 }
 
 unsafe extern "C" fn wrapped_surface_added(dsurf: *mut c_void, user_data: *mut c_void) {
-    let st = wm_mut();
-    if let Some(real_added) = st.real_desktop_api.and_then(|a| a.surface_added) {
+    let real_added = { wm_mut().real_desktop_api.and_then(|a| a.surface_added) };
+    if let Some(real_added) = real_added {
         real_added(dsurf, user_data);
     }
+    let st = wm_mut();
     let shsurf = st
         .api
         .dsurf_get_user_data
@@ -92,58 +97,62 @@ unsafe extern "C" fn wrapped_surface_added(dsurf: *mut c_void, user_data: *mut c
 }
 
 unsafe extern "C" fn wrapped_surface_removed(dsurf: *mut c_void, user_data: *mut c_void) {
-    let st = wm_mut();
     let key = dsurf as usize;
-    let is_aux = is_auxiliary_chrome_window(st, key);
-    if st.drag.as_ref().is_some_and(|d| d.dsurf == key) {
-        destroy_drag_curtain(st);
-        st.drag = None;
-    }
-    if let Some(ref mut anim) = st.ws_slide {
-        anim.outgoing.retain(|item| item.dsurf != key);
-        anim.incoming.retain(|item| item.dsurf != key);
-        if anim.focus_dsurf == key {
-            anim.focus_dsurf = 0;
+    let (is_aux, real_removed) = {
+        let st = wm_mut();
+        let is_aux = is_auxiliary_chrome_window(st, key);
+        if st.drag.as_ref().is_some_and(|d| d.dsurf == key) {
+            destroy_drag_curtain(st);
+            st.drag = None;
         }
-    }
-    if let Some(old) = st.windows.remove(&key) {
-        if old.shsurf != 0 {
-            st.shsurf_to_dsurf.remove(&old.shsurf);
-        }
-    }
-    if st.switcher.active {
-        if let Some(pos) = st.switcher.ordered_dsurfs.iter().position(|&id| id == key) {
-            st.switcher.ordered_dsurfs.remove(pos);
-            if st.switcher.original_dsurf == key {
-                st.switcher.original_dsurf = 0;
+        if let Some(ref mut anim) = st.ws_slide {
+            anim.outgoing.retain(|item| item.dsurf != key);
+            anim.incoming.retain(|item| item.dsurf != key);
+            if anim.focus_dsurf == key {
+                anim.focus_dsurf = 0;
             }
-            if st.switcher.ordered_dsurfs.is_empty() {
-                cancel_window_switcher(st);
-            } else {
-                if st.switcher.selected_idx >= st.switcher.ordered_dsurfs.len() {
-                    st.switcher.selected_idx = st.switcher.ordered_dsurfs.len() - 1;
+        }
+        if let Some(old) = st.windows.remove(&key) {
+            if old.shsurf != 0 {
+                st.shsurf_to_dsurf.remove(&old.shsurf);
+            }
+        }
+        if st.switcher.active {
+            if let Some(pos) = st.switcher.ordered_dsurfs.iter().position(|&id| id == key) {
+                st.switcher.ordered_dsurfs.remove(pos);
+                if st.switcher.original_dsurf == key {
+                    st.switcher.original_dsurf = 0;
                 }
-                publish_switcher_state(st, true);
+                if st.switcher.ordered_dsurfs.is_empty() {
+                    cancel_window_switcher(st);
+                } else {
+                    if st.switcher.selected_idx >= st.switcher.ordered_dsurfs.len() {
+                        st.switcher.selected_idx = st.switcher.ordered_dsurfs.len() - 1;
+                    }
+                    publish_switcher_state(st, true);
+                }
             }
         }
-    }
-    if st.last_active_dsurf == key {
-        st.last_active_dsurf = st
-            .windows
-            .values()
-            .filter(|w| {
-                !w.is_minimized_or_hidden()
-                    && !w.hidden_for_workspace
-                    && !is_auxiliary_chrome_window(st, w.dsurf)
-            })
-            .max_by_key(|w| w.seq)
-            .map(|w| w.dsurf)
-            .unwrap_or(0);
-    }
-    if let Some(real_removed) = st.real_desktop_api.and_then(|a| a.surface_removed) {
+        if st.last_active_dsurf == key {
+            st.last_active_dsurf = st
+                .windows
+                .values()
+                .filter(|w| {
+                    !w.is_minimized_or_hidden()
+                        && !w.hidden_for_workspace
+                        && !is_auxiliary_chrome_window(st, w.dsurf)
+                })
+                .max_by_key(|w| w.seq)
+                .map(|w| w.dsurf)
+                .unwrap_or(0);
+        }
+        (is_aux, st.real_desktop_api.and_then(|a| a.surface_removed))
+    };
+    if let Some(real_removed) = real_removed {
         real_removed(dsurf, user_data);
     }
     if !is_aux {
+        let st = wm_mut();
         schedule_retile(st);
         publish_taskbar_windows(st);
     }
@@ -154,10 +163,11 @@ unsafe extern "C" fn wrapped_committed(
     buf_offset: WestonCoordSurface,
     user_data: *mut c_void,
 ) {
-    let st = wm_mut();
-    if let Some(real_committed) = st.real_desktop_api.and_then(|a| a.committed) {
+    let real_committed = { wm_mut().real_desktop_api.and_then(|a| a.committed) };
+    if let Some(real_committed) = real_committed {
         real_committed(dsurf, buf_offset, user_data);
     }
+    let st = wm_mut();
     let key = dsurf as usize;
     let is_aux = is_auxiliary_chrome_window(st, key);
     if is_aux {
@@ -181,12 +191,14 @@ unsafe extern "C" fn wrapped_committed(
     let mut need_retile = false;
     let mut align_view: Option<(usize, WmRect, WmRect, Option<AnchorZone>)> = None;
     let mut capture_layer_view: usize = 0;
+    let mut committed_view: usize = 0;
 
     if let Some(win) = st.windows.get_mut(&key) {
         if win.view == 0 && win.shsurf != 0 {
             win.view =
                 ptr::read_unaligned((win.shsurf as *const u8).add(OFF_SHSURF_VIEW) as *const usize);
         }
+        committed_view = win.view;
         if tileable_now
             && win.view != 0
             && !win.is_minimized_or_hidden()
@@ -264,6 +276,8 @@ unsafe extern "C" fn wrapped_committed(
         let (vis_x, vis_y) =
             compute_clamped_window_pos(eff_rect, eff_work, zone, geom.width, geom.height);
         move_view_pos_dirty(st, view, (vis_x - geom.x) as f64, (vis_y - geom.y) as f64);
+    } else if committed_view != 0 {
+        update_view_transform_safe(st, committed_view);
     }
     if need_retile {
         schedule_retile(st);
@@ -289,17 +303,29 @@ unsafe extern "C" fn wrapped_resize_cb(
     edges: u32,
     user_data: *mut c_void,
 ) {
-    let st = wm_mut();
     let key = dsurf as usize;
-    // Manual interactive edge/corner resize exits anchored/tiled alignment so user sizing is never fought.
-    if let Some(entry) = st.windows.get_mut(&key) {
-        entry.clear_tiling();
-    }
-    st.in_api_resize_dsurf = key;
-    if let Some(real_resize) = st.real_desktop_api.and_then(|a| a.resize) {
+    let real_resize = {
+        let st = wm_mut();
+        // Manual interactive edge/corner resize exits anchored/tiled alignment so user sizing is never fought.
+        let mut view = 0usize;
+        if let Some(entry) = st.windows.get_mut(&key) {
+            entry.clear_tiling();
+            view = entry.view;
+        }
+        if view != 0 {
+            update_view_transform_safe(st, view);
+        }
+        st.real_desktop_api.and_then(|a| a.resize)
+    };
+    IN_API_RESIZE_DSURF.store(key, Ordering::Release);
+    if let Some(real_resize) = real_resize {
         real_resize(dsurf, seat, serial, edges, user_data);
     }
-    st.in_api_resize_dsurf = 0;
+    IN_API_RESIZE_DSURF.store(0, Ordering::Release);
+    let st = wm_mut();
+    if let Some(view) = st.windows.get(&key).map(|w| w.view).filter(|&v| v != 0) {
+        update_view_transform_safe(st, view);
+    }
 }
 
 unsafe extern "C" fn wrapped_move_cb(
@@ -308,23 +334,33 @@ unsafe extern "C" fn wrapped_move_cb(
     serial: u32,
     user_data: *mut c_void,
 ) {
-    let st = wm_mut();
     let key = dsurf as usize;
-    // Allow dragging even if natively maximized via titlebar button by unmaximizing cleanly first.
-    if st.api.dsurf_get_maximized.is_some_and(|f| f(dsurf) != 0) {
-        restore_window_floating(st, key, false);
+    let real_move = {
+        let st = wm_mut();
+        // Allow dragging even if natively maximized via titlebar button by unmaximizing cleanly first.
         if st.api.dsurf_get_maximized.is_some_and(|f| f(dsurf) != 0) {
-            if let Some(set_max) = st.api.dsurf_set_maximized {
-                set_max(dsurf, 0);
+            restore_window_floating(st, key, false);
+            if st.api.dsurf_get_maximized.is_some_and(|f| f(dsurf) != 0) {
+                if let Some(set_max) = st.api.dsurf_set_maximized {
+                    set_max(dsurf, 0);
+                }
             }
         }
-    }
-    st.last_active_dsurf = key;
-    st.in_api_move_dsurf = key;
-    if let Some(real_move) = st.real_desktop_api.and_then(|a| a.move_cb) {
+        if let Some(view) = st.windows.get(&key).map(|w| w.view).filter(|&v| v != 0) {
+            update_view_transform_safe(st, view);
+        }
+        st.last_active_dsurf = key;
+        st.real_desktop_api.and_then(|a| a.move_cb)
+    };
+    IN_API_MOVE_DSURF.store(key, Ordering::Release);
+    if let Some(real_move) = real_move {
         real_move(dsurf, seat, serial, user_data);
     }
-    st.in_api_move_dsurf = 0;
+    IN_API_MOVE_DSURF.store(0, Ordering::Release);
+    let st = wm_mut();
+    if let Some(view) = st.windows.get(&key).map(|w| w.view).filter(|&v| v != 0) {
+        update_view_transform_safe(st, view);
+    }
 }
 
 unsafe extern "C" fn wrapped_maximized_requested(
@@ -332,17 +368,21 @@ unsafe extern "C" fn wrapped_maximized_requested(
     maximized: u8,
     user_data: *mut c_void,
 ) {
-    let st = wm_mut();
     let key = dsurf as usize;
-    if let Some(entry) = st.windows.get_mut(&key) {
-        entry.clear_tiling();
-        if maximized != 0 {
-            entry.anchor = Some(AnchorZone::Maximize);
+    let real_max = {
+        let st = wm_mut();
+        if let Some(entry) = st.windows.get_mut(&key) {
+            entry.clear_tiling();
+            if maximized != 0 {
+                entry.anchor = Some(AnchorZone::Maximize);
+            }
         }
-    }
-    if let Some(real_max) = st.real_desktop_api.and_then(|a| a.maximized_requested) {
+        st.real_desktop_api.and_then(|a| a.maximized_requested)
+    };
+    if let Some(real_max) = real_max {
         real_max(dsurf, maximized, user_data);
     }
+    let st = wm_mut();
     if maximized != 0 {
         // Align natively maximized windows flush against the auto-docked panel edge.
         let out = resolve_window_output(st, key);

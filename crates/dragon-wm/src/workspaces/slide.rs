@@ -4,7 +4,7 @@ use crate::abi::{WestonCurtainParams, OFF_LAYER_VIEW_LIST, WS_SLIDE_FRAME_MS};
 use crate::state::{damage_compositor, wm_mut, write_c_label, WmState};
 use crate::views::{
     clear_keyboard_focus, hidden_layer_entry, move_view_pos_dirty, raise_and_focus_window,
-    read_view_pos_safe,
+    read_view_pos_safe, update_view_transform_safe,
 };
 use crate::windows::{publish_taskbar_windows, schedule_retile};
 use std::ffi::{c_char, c_int, c_void};
@@ -107,9 +107,7 @@ unsafe fn update_curtain_x_and_alpha(
     if let Some(set_alpha) = st.api.view_set_alpha {
         set_alpha(view, alpha);
     }
-    if let Some(dirty) = st.api.view_geometry_dirty {
-        dirty(view);
-    }
+    update_view_transform_safe(st, view as usize);
 }
 
 /// Completes any active workspace slide animation cleanly: snaps incoming windows to exact

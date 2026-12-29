@@ -211,6 +211,13 @@ pub struct WestonGeometry {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WestonCoordGlobal {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WestonCoordSurface {
     pub x: f64,
@@ -325,6 +332,7 @@ pub(crate) struct WestonApi {
     pub(crate) surf_get_dsurf: Option<unsafe extern "C" fn(*mut c_void) -> *mut c_void>,
     pub(crate) view_set_pos: Option<unsafe extern "C" fn(*mut c_void, f64, f64)>,
     pub(crate) view_geometry_dirty: Option<unsafe extern "C" fn(*mut c_void)>,
+    pub(crate) view_update_transform: Option<unsafe extern "C" fn(*mut c_void)>,
     pub(crate) view_move_to_layer: Option<unsafe extern "C" fn(*mut c_void, *mut c_void)>,
     pub(crate) view_set_alpha: Option<unsafe extern "C" fn(*mut c_void, f32)>,
     pub(crate) view_activate_input: Option<unsafe extern "C" fn(*mut c_void, *mut c_void, u32)>,
@@ -412,8 +420,9 @@ impl WestonApi {
         res_sym!(surf_get_main, b"weston_surface_get_main_surface\0");
         res_sym!(surf_is_desktop, b"weston_surface_is_desktop_surface\0");
         res_sym!(surf_get_dsurf, b"weston_surface_get_desktop_surface\0");
-        res_sym!(view_set_pos, b"weston_view_set_position\0");
+        res_next!(view_set_pos, b"weston_view_set_position\0");
         res_sym!(view_geometry_dirty, b"weston_view_geometry_dirty\0");
+        res_sym!(view_update_transform, b"weston_view_update_transform\0");
         res_sym!(view_move_to_layer, b"weston_view_move_to_layer\0");
         res_sym!(view_set_alpha, b"weston_view_set_alpha\0");
         res_sym!(view_activate_input, b"weston_view_activate_input\0");

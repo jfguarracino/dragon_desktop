@@ -12,7 +12,7 @@ use std::ffi::{c_char, c_int, c_void, CString};
 use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
 use std::ptr;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize};
 use std::time::Instant;
 
 #[derive(Clone, Copy)]
@@ -120,8 +120,6 @@ pub(crate) struct WmState {
     pub(crate) real_move_iface: Option<WestonPointerGrabInterface>,
     pub(crate) real_move_iface_ptr: usize,
     pub(crate) known_resize_iface_ptr: usize,
-    pub(crate) in_api_move_dsurf: usize,
-    pub(crate) in_api_resize_dsurf: usize,
     pub(crate) windows: HashMap<usize, TrackedWindow>,
     pub(crate) shsurf_to_dsurf: HashMap<usize, usize>,
     pub(crate) next_seq: u64,
@@ -169,8 +167,6 @@ impl WmState {
             real_move_iface: None,
             real_move_iface_ptr: 0,
             known_resize_iface_ptr: 0,
-            in_api_move_dsurf: 0,
-            in_api_resize_dsurf: 0,
             windows: HashMap::new(),
             shsurf_to_dsurf: HashMap::new(),
             next_seq: 1,
@@ -213,6 +209,8 @@ impl WmState {
 static WM: SyncCell<Option<WmState>> = SyncCell(UnsafeCell::new(None));
 pub(crate) static KEYBINDINGS_INSTALLED: AtomicBool = AtomicBool::new(false);
 pub(crate) static INSTALLING_OWN_BINDINGS: AtomicBool = AtomicBool::new(false);
+pub(crate) static IN_API_MOVE_DSURF: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static IN_API_RESIZE_DSURF: AtomicUsize = AtomicUsize::new(0);
 
 pub(crate) unsafe fn wm_mut() -> &'static mut WmState {
     let slot = &mut *WM.0.get();

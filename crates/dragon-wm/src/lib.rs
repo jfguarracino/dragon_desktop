@@ -24,6 +24,7 @@ mod redshift_filter;
 mod state;
 mod switcher;
 mod tiling;
+mod transform_guard;
 mod views;
 mod windows;
 mod workspaces;
@@ -32,15 +33,17 @@ mod workspaces;
 mod tests;
 
 pub use abi::{
-    WestonCoordSurface, WestonCurtainParams, WestonDesktopApi, WestonGeometry, WestonKeyboardGrab,
-    WestonKeyboardGrabInterface, WestonPointerGrab, WestonPointerGrabInterface, WestonSize,
+    WestonCoordGlobal, WestonCoordSurface, WestonCurtainParams, WestonDesktopApi, WestonGeometry,
+    WestonKeyboardGrab, WestonKeyboardGrabInterface, WestonPointerGrab, WestonPointerGrabInterface,
+    WestonSize,
 };
 pub use abi_guard::{
     evaluate_weston_abi, is_abi_override_enabled, parse_libweston_major_from_maps, WestonAbiStatus,
     ENV_ALLOW_UNVERIFIED_ABI, VERIFIED_ARCH, VERIFIED_LIBWESTON_MAJOR,
 };
 pub use commands::{adjust_backlight_in_dir, volume_shell_command};
-pub use drag::{classify_move_grab, MoveGrabDecision};
+pub use drag::{classify_move_grab, should_inspect_grab_shsurf, MoveGrabDecision};
+pub use transform_guard::coords_are_finite;
 pub use keybindings::is_besos_overridden_binding;
 pub use switcher::{cycle_window_id, order_switcher_windows_mru, step_switcher_index};
 pub use windows::{fnv1a_hash_str, should_publish_on_commit};
@@ -95,20 +98,23 @@ pub unsafe extern "C" fn weston_compositor_add_key_binding(
     binding: KeyBindingHandler,
     data: *mut c_void,
 ) -> *mut c_void {
-    let st = wm_mut();
-    st.api.resolve_all();
+    let real_add = {
+        let st = wm_mut();
+        st.api.resolve_all();
 
-    if ensure_abi_safe(st) && !INSTALLING_OWN_BINDINGS.load(Ordering::Acquire) {
-        if key == KEY_S && modifier == MODIFIER_SUPER && st.screenshooter_cb.is_none() {
-            st.screenshooter_cb = Some(binding);
-            st.screenshooter_data = data;
+        if ensure_abi_safe(st) && !INSTALLING_OWN_BINDINGS.load(Ordering::Acquire) {
+            if key == KEY_S && modifier == MODIFIER_SUPER && st.screenshooter_cb.is_none() {
+                st.screenshooter_cb = Some(binding);
+                st.screenshooter_data = data;
+            }
+            if is_besos_overridden_binding(key, modifier) {
+                return ptr::null_mut();
+            }
         }
-        if is_besos_overridden_binding(key, modifier) {
-            return ptr::null_mut();
-        }
-    }
+        st.api.add_key_binding
+    };
 
-    let Some(real_add) = st.api.add_key_binding else {
+    let Some(real_add) = real_add else {
         return ptr::null_mut();
     };
     real_add(compositor, key, modifier, binding, data)
@@ -124,52 +130,52 @@ pub unsafe extern "C" fn weston_desktop_create(
     api: *const WestonDesktopApi,
     user_data: *mut c_void,
 ) -> *mut c_void {
-    let st = wm_mut();
-    st.api.resolve_all();
-    let Some(real_fn) = st.api.desktop_create else {
-        return ptr::null_mut();
+    let (real_fn, api_ptr) = {
+        let st = wm_mut();
+        st.api.resolve_all();
+        let Some(real_fn) = st.api.desktop_create else {
+            return ptr::null_mut();
+        };
+        if !ensure_abi_safe(st) {
+            (real_fn, api)
+        } else {
+            st.compositor = compositor as usize;
+            st.shell_user_data = user_data as usize;
+            st.cfg = load_wm_config();
+            redshift_filter::register_compositor(compositor);
+            display_control::register_compositor(compositor);
+
+            if !st.snap_layer_ready && !compositor.is_null() {
+                if let (Some(l_init), Some(l_pos)) = (st.api.layer_init, st.api.layer_set_position)
+                {
+                    l_init(st.snap_layer.as_mut_ptr() as *mut c_void, compositor);
+                    l_pos(
+                        st.snap_layer.as_mut_ptr() as *mut c_void,
+                        LAYER_POS_SNAP_PREVIEW,
+                    );
+                    st.snap_layer_ready = true;
+                }
+            }
+            if !st.hidden_layer_ready && !compositor.is_null() {
+                if let Some(l_init) = st.api.layer_init {
+                    // Initialize off-compositor hidden layer (never positioned into layer_list)
+                    // for Show Desktop (Super+D) and 4 Virtual Desktop Workspaces.
+                    l_init(st.hidden_layer.as_mut_ptr() as *mut c_void, compositor);
+                    st.hidden_layer_ready = true;
+                }
+            }
+
+            install_keybindings_and_ipc(st, compositor);
+
+            if api.is_null() {
+                (real_fn, api)
+            } else {
+                install_desktop_api_hooks(st, *api);
+                (real_fn, &st.hooked_desktop_api as *const WestonDesktopApi)
+            }
+        }
     };
-    if !ensure_abi_safe(st) {
-        return real_fn(compositor, api, user_data);
-    }
-
-    st.compositor = compositor as usize;
-    st.shell_user_data = user_data as usize;
-    st.cfg = load_wm_config();
-    redshift_filter::register_compositor(compositor);
-    display_control::register_compositor(compositor);
-
-    if !st.snap_layer_ready && !compositor.is_null() {
-        if let (Some(l_init), Some(l_pos)) = (st.api.layer_init, st.api.layer_set_position) {
-            l_init(st.snap_layer.as_mut_ptr() as *mut c_void, compositor);
-            l_pos(
-                st.snap_layer.as_mut_ptr() as *mut c_void,
-                LAYER_POS_SNAP_PREVIEW,
-            );
-            st.snap_layer_ready = true;
-        }
-    }
-    if !st.hidden_layer_ready && !compositor.is_null() {
-        if let Some(l_init) = st.api.layer_init {
-            // Initialize off-compositor hidden layer (never positioned into layer_list)
-            // for Show Desktop (Super+D) and 4 Virtual Desktop Workspaces.
-            l_init(st.hidden_layer.as_mut_ptr() as *mut c_void, compositor);
-            st.hidden_layer_ready = true;
-        }
-    }
-
-    install_keybindings_and_ipc(st, compositor);
-
-    if api.is_null() {
-        return real_fn(compositor, api, user_data);
-    }
-
-    install_desktop_api_hooks(st, *api);
-    real_fn(
-        compositor,
-        &st.hooked_desktop_api as *const WestonDesktopApi,
-        user_data,
-    )
+    real_fn(compositor, api_ptr, user_data)
 }
 
 /// `LD_PRELOAD` interposer for `weston_pointer_start_grab`.
@@ -182,16 +188,18 @@ pub unsafe extern "C" fn weston_pointer_start_grab(
     pointer: *mut c_void,
     grab: *mut WestonPointerGrab,
 ) {
-    let st = wm_mut();
-    st.api.resolve_all();
-    if ensure_abi_safe(st) {
-        maybe_wrap_move_grab(st, pointer, grab);
-    }
-
-    let Some(real_grab) = st.api.pointer_start_grab else {
-        return;
+    let real_grab = {
+        let st = wm_mut();
+        st.api.resolve_all();
+        if ensure_abi_safe(st) {
+            maybe_wrap_move_grab(st, pointer, grab);
+        }
+        st.api.pointer_start_grab
     };
-    real_grab(pointer, grab);
+
+    if let Some(real_grab) = real_grab {
+        real_grab(pointer, grab);
+    }
 }
 
 #[cfg(not(test))]
