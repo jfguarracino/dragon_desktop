@@ -62,22 +62,27 @@ pub fn run_display_gui() -> anyhow::Result<()> {
     }
 
     apply_besos_theme();
-    apply_css_for_screen(
+    let (sys_acc, sys_dark) = dragon_common::accent::load_active_system_accent();
+    let acc_hex = sys_acc.hex_for_theme(sys_dark);
+    let acc_rgb = dragon_ui::color::ColorRgb::from_hex(acc_hex)
+        .unwrap_or(dragon_ui::color::ColorRgb { r: 0, g: 168, b: 150 });
+    apply_css_for_screen(&format!(
         "
-        .display-compact-card {
+        .display-compact-card {{
             padding: 8px 12px;
-        }
-        .display-footer {
+        }}
+        .display-footer {{
             padding: 8px 4px 2px 4px;
-        }
-        .display-revert-bar {
-            background-color: rgba(0, 168, 150, 0.16);
-            border: 1px solid #00A896;
+        }}
+        .display-revert-bar {{
+            background-color: rgba({}, {}, {}, 0.16);
+            border: 1px solid {acc_hex};
             border-radius: 10px;
             padding: 7px 12px;
-        }
+        }}
         ",
-    );
+        acc_rgb.r, acc_rgb.g, acc_rgb.b
+    ));
 
     let display_config = detect_system_displays();
     let last_applied_config = display_config.clone();

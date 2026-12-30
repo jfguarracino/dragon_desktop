@@ -6,7 +6,7 @@ use crate::theme_model::BesTheme;
 /// Selects pure black (`#000000`) or pure white (`#FFFFFF`) text using WCAG 2.1 relative
 /// luminance so hover highlights in rollout menus always achieve maximum contrast
 /// (e.g. `#000000` on Dark Mode `#00A896` teal = 6.76:1; `#FFFFFF` on Light Mode `#014D4E` = 9.65:1).
-fn rollout_accent_fg_hex(accent_hex: &str, is_dark: bool) -> &'static str {
+pub fn rollout_accent_fg_hex(accent_hex: &str, is_dark: bool) -> &'static str {
     let Ok(rgb) = ColorRgb::from_hex(accent_hex) else {
         return if is_dark { "#000000" } else { "#FFFFFF" };
     };

@@ -445,7 +445,11 @@ pub unsafe fn render_quick_settings_surface(
                     draw_gear_glyph(api, cr, cx, fcy, 8.0, if hov { acc_fg } else { fg });
                 }
                 QsHit::LockScreen => {
-                    draw_lock_button_squircle(api, cr, cx, fcy, 20.0, hov);
+                    let hov_acc = dragon_common::config::parse_hex_rgb(
+                        theme.accent_color.hover_hex_for_theme(theme.is_dark),
+                        theme.accent,
+                    );
+                    draw_lock_button_squircle(api, cr, cx, fcy, 20.0, hov, theme.accent, hov_acc);
                 }
                 _ => {
                     draw_power_button_squircle(api, cr, cx, fcy, 20.0, hov);

@@ -222,11 +222,14 @@ pub(crate) unsafe fn update_display_controls_from_state() {
             i32::from(!(curr.enabled && enabled_count <= 1)),
         );
 
+        let (sys_acc, sys_dark) = dragon_common::accent::load_active_system_accent();
+        let prim_bg = sys_acc.hex_for_theme(sys_dark);
+        let prim_fg = dragon_ui::system_status::rollout_accent_fg_hex(prim_bg, sys_dark);
+        let prim_markup = format!(
+            "<span background='{prim_bg}' foreground='{prim_fg}' font_weight='bold'> ★ PRIMARY </span>"
+        );
         if curr.is_primary {
-            gtk_label_set_markup(
-                s.lbl_disp_primary_tag,
-                c"<span background='#00A896' foreground='#FFFFFF' font_weight='bold'> ★ PRIMARY </span>".as_ptr(),
-            );
+            gtk_label_set_markup(s.lbl_disp_primary_tag, cstr(&prim_markup).as_ptr());
             gtk_button_set_label(s.btn_disp_primary, c"★ Primary Display".as_ptr());
             gtk_widget_set_sensitive(s.btn_disp_primary, 0);
         } else {
@@ -260,10 +263,13 @@ pub(crate) unsafe fn update_display_controls_from_state() {
         let card_lbl = s.lbl_monitor_cards_info[i];
         let card_box = s.box_monitor_cards[i];
 
+        let (sys_acc, sys_dark) = dragon_common::accent::load_active_system_accent();
+        let prim_bg = sys_acc.hex_for_theme(sys_dark);
+        let prim_fg = dragon_ui::system_status::rollout_accent_fg_hex(prim_bg, sys_dark);
         let primary_badge = if d.is_primary {
-            " <span background='#00A896' foreground='#FFFFFF' font_weight='bold'> ★ PRIMARY </span>"
+            format!(" <span background='{prim_bg}' foreground='{prim_fg}' font_weight='bold'> ★ PRIMARY </span>")
         } else {
-            ""
+            String::new()
         };
         let status_badge = if !d.enabled {
             " <span foreground='#EF4444' font_weight='bold'>[OFF]</span>"

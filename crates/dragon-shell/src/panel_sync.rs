@@ -220,12 +220,14 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
             .unwrap_or(0);
         let sel_sig = st.selected_desktop_id.as_deref().unwrap_or("");
         let bg_sig = format!(
-            "{}|{}x{}@{}|{}|{}|{:.2},{:.2},{:.2}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            "{}|{}x{}@{}|{}|{}|{}|{}|{:.2},{:.2},{:.2}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             bg_wp,
             st.desktop_w,
             st.desktop_h,
             st.bg_scale,
             theme.id,
+            theme.accent_color.as_str(),
+            theme.is_dark as i32,
             icon_color.as_str(),
             theme.taskbar_bg.r,
             theme.taskbar_bg.g,

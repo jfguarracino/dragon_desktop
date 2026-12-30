@@ -19,6 +19,7 @@ pub mod deploy;
 mod tests;
 
 pub use component::*;
-pub use theme::*;
-pub use generator::*;
 pub use deploy::*;
+pub use dragon_common::accent::{AccentColor, AccentPalette};
+pub use generator::*;
+pub use theme::*;

@@ -76,9 +76,13 @@ pub struct Cli {
     #[arg(long)]
     pub toggle_glass: bool,
 
-    /// Toggle opt-in 2px teal active-window focus border (disabled by default)
+    /// Toggle opt-in 2px accent active-window focus border (disabled by default)
     #[arg(long)]
     pub active_border: Option<bool>,
+
+    /// Set system-wide accent color: teal, red, orange, yellow, green, blue, purple, pink, or gray
+    #[arg(long)]
+    pub accent: Option<String>,
 
     /// Change color of a specific component: "window", "taskbar", "menu", "terminal", or "accent"
     #[arg(long)]

@@ -45,13 +45,17 @@ pub(crate) unsafe fn reload_config_state(st: &mut ShellHookState) {
         &mut st.last_bg_mtime,
         &mut st.last_taskbar_mtime,
     ) {
+        st.wp_api.set_active_accent(theme.accent_color, theme.is_dark);
         st.theme = Some(theme);
         st.bg_luma = background.color.luma();
         st.background = Some(background);
         st.taskbar = taskbar;
+        st.last_bg_sig_poll_at = None;
     } else {
         if st.theme.is_none() {
-            st.theme = Some(BesThemeState::light_default());
+            let def = BesThemeState::light_default();
+            st.wp_api.set_active_accent(def.accent_color, def.is_dark);
+            st.theme = Some(def);
         }
         if st.background.is_none() {
             let bg = BesBackgroundState::dark_default();

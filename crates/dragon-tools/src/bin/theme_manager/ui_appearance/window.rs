@@ -14,9 +14,9 @@ use super::browser::{
     APPEARANCE_UI,
 };
 use super::callbacks::{
-    on_active_border_state_set, on_apply_clicked, on_cancel_clicked, on_dark_mode_state_set,
-    on_external_theme_changed, on_glass_mode_state_set, on_nav_home, on_nav_pictures, on_nav_up,
-    on_nav_wallpapers, on_save_clicked, on_search_changed,
+    on_accent_color_clicked, on_active_border_state_set, on_apply_clicked, on_cancel_clicked,
+    on_dark_mode_state_set, on_external_theme_changed, on_glass_mode_state_set, on_nav_home,
+    on_nav_pictures, on_nav_up, on_nav_wallpapers, on_save_clicked, on_search_changed,
 };
 use super::css::apply_appearance_css;
 use super::model::{
@@ -31,7 +31,7 @@ unsafe fn add_toggle_switch_row(
     cb: unsafe extern "C" fn(*mut c_void, gboolean, *mut c_void) -> gboolean,
 ) -> *mut c_void {
     let row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-    gtk_box_pack_start(parent, row, 0, 0, 2);
+    gtk_box_pack_start(parent, row, 0, 0, 1);
 
     let lbl = gtk_label_new(cstr(label).as_ptr());
     gtk_label_set_xalign(lbl, 0.0);
@@ -116,6 +116,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
     let is_dark = active_theme.is_dark();
     let is_glass = active_theme.is_glass();
     let has_active_border = active_theme.active_window_border;
+    let initial_accent = active_theme.accent_color();
     let initial_icon_color = load_aronnax_icon_color();
     let active_bg = load_active_background();
     let initial_dir = initial_background_dir(&active_bg.wallpaper);
@@ -155,7 +156,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             }
         }
 
-        gtk_window_set_default_size(window, 880, 610);
+        gtk_window_set_default_size(window, 880, 622);
         gtk_window_set_position(window, GTK_WIN_POS_CENTER);
         g_signal_connect_data(
             window,
@@ -178,7 +179,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
         gtk_container_add(root_scroll, main_box);
 
         // Top Card: Color Mode + Surface Style + Active Window Border (seamless below CSD titlebar)
-        let theme_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+        let theme_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
         set_css_class(theme_card, "card", true);
         set_css_class(theme_card, "appearance-theme-card", true);
         gtk_box_pack_start(main_box, theme_card, 0, 0, 0);
@@ -226,9 +227,47 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             theme_card,
             "Active Window Border",
             has_active_border,
-            "Highlight the focused window with a 2px teal accent border (off by default)",
+            "Highlight the focused window with a 2px accent border (off by default)",
             on_active_border_state_set,
         );
+        gtk_box_pack_start(
+            theme_card,
+            gtk_separator_new(GTK_ORIENTATION_HORIZONTAL),
+            0,
+            0,
+            0,
+        );
+
+        let accent_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+        gtk_box_pack_start(theme_card, accent_row, 0, 0, 1);
+        let lbl_accent = gtk_label_new(c"Accent Color".as_ptr());
+        gtk_label_set_xalign(lbl_accent, 0.0);
+        set_css_class(lbl_accent, "appearance-switch-label", true);
+        gtk_box_pack_start(accent_row, lbl_accent, 1, 1, 0);
+
+        let btn_accent_color = gtk_button_new();
+        set_css_class(btn_accent_color, "appearance-color-btn", true);
+        gtk_widget_set_valign(btn_accent_color, GTK_ALIGN_CENTER);
+        gtk_widget_set_tooltip_text(
+            btn_accent_color,
+            c"Choose system accent color (uses lighter shades automatically in Dark Mode)".as_ptr(),
+        );
+        let accent_btn_inner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 7);
+        let img_accent_swatch = create_accent_swatch_image(initial_accent, is_dark, 18, false);
+        let accent_btn_text = format!("Color · {}", initial_accent.short_label());
+        let lbl_accent_btn = gtk_label_new(cstr(&accent_btn_text).as_ptr());
+        gtk_box_pack_start(accent_btn_inner, img_accent_swatch, 0, 0, 0);
+        gtk_box_pack_start(accent_btn_inner, lbl_accent_btn, 0, 0, 0);
+        gtk_container_add(btn_accent_color, accent_btn_inner);
+        g_signal_connect_data(
+            btn_accent_color,
+            c"clicked".as_ptr(),
+            Some(to_g_callback(on_accent_color_clicked)),
+            std::ptr::null_mut(),
+            None,
+            0,
+        );
+        gtk_box_pack_end(accent_row, btn_accent_color, 0, 0, 0);
 
         // Middle Split Pane: Image Browser (left) + Background Preview (right)
         let split_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
@@ -303,7 +342,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
 
         let preview_frame = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
         set_css_class(preview_frame, "appearance-preview-frame", true);
-        gtk_widget_set_size_request(preview_frame, 210, 155);
+        gtk_widget_set_size_request(preview_frame, 210, 146);
         gtk_box_pack_start(right_card, preview_frame, 1, 1, 0);
 
         let img_preview = gtk_image_new();
@@ -377,7 +416,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
                 );
             }
         }
-        apply_appearance_css(css_provider, is_dark, is_glass);
+        apply_appearance_css(css_provider, is_dark, is_glass, initial_accent);
 
         let session = AppearanceActionState::new(
             active_theme,
@@ -396,6 +435,8 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
             switch_dark_mode,
             switch_glass_mode,
             switch_active_border,
+            img_accent_swatch,
+            lbl_accent_btn,
             lbl_active_theme_badge,
             lbl_current_dir,
             lbl_item_count,

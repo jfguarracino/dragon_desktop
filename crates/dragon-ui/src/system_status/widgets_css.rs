@@ -1,10 +1,11 @@
 //! GTK3/GTK4 notebook tab and inner widget surface stylesheet generators.
 
+use crate::system_status::rollout_accent_fg_hex;
 use crate::theme_model::BesTheme;
 
 /// Generates unified GTK3/GTK4 notebook header and tab styling for the active theme.
 /// Clears Adwaita's default inset blue tab shadow (`box-shadow: none`) and draws the
-/// selected tab underline in `#014D4E` (Light) or `#00A896` (Dark).
+/// selected tab underline in the active theme accent color.
 pub fn generate_notebook_tabs_css(theme: &BesTheme, active_tab_bg: &str) -> String {
     let is_dark = theme.is_dark();
     let is_glass = theme.is_glass();
@@ -31,7 +32,7 @@ pub fn generate_notebook_tabs_css(theme: &BesTheme, active_tab_bg: &str) -> Stri
         "#475569"
     };
     let hover_fg = if is_dark { "#FFFFFF" } else { "#0F172A" };
-    let tab_underline = if is_dark { "#00A896" } else { "#014D4E" };
+    let tab_underline = theme.taskbar_accent.as_str();
 
     format!(
         "\n        notebook, notebook.frame {{ background-color: {win_bg}; border: none; }}\n\
@@ -127,6 +128,7 @@ fn generate_switch_css(is_glass: bool, is_dark: bool, border: &str, accent: &str
     } else {
         "#CBD5E1"
     };
+    let accent_fg = rollout_accent_fg_hex(accent, is_dark);
     format!(
         "        switch,\n\
         switch:hover,\n\
@@ -179,7 +181,7 @@ fn generate_switch_css(is_glass: bool, is_dark: bool, border: &str, accent: &str
             background-color: {accent};\n\
             background-image: none;\n\
             border-color: {accent};\n\
-            color: #FFFFFF;\n\
+            color: {accent_fg};\n\
             box-shadow: none;\n\
         }}\n"
     )

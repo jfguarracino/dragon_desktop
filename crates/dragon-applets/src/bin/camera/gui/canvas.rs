@@ -193,10 +193,13 @@ pub(super) unsafe extern "C" fn on_preview_draw(
         if ui.video_reader.is_some() && !ui.video_playing {
             let cx = w * 0.5;
             let cy = h * 0.5;
-            cairo_set_source_rgba(cr, 0.0, 0.66, 0.59, 0.85);
+            let (acc, is_dark) = dragon_common::accent::load_active_system_accent();
+            let rgb = acc.rgb_for_theme(is_dark);
+            let fg = rgb.contrasting_fg();
+            cairo_set_source_rgba(cr, rgb.r, rgb.g, rgb.b, 0.88);
             cairo_arc(cr, cx, cy, 34.0, 0.0, 2.0 * std::f64::consts::PI);
             cairo_fill(cr);
-            cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.96);
+            cairo_set_source_rgba(cr, fg.r, fg.g, fg.b, 0.96);
             cairo_move_to(cr, cx - 10.0, cy - 15.0);
             cairo_line_to(cr, cx + 17.0, cy);
             cairo_line_to(cr, cx - 10.0, cy + 15.0);
@@ -206,10 +209,13 @@ pub(super) unsafe extern "C" fn on_preview_draw(
     } else if let Some(ent) = ui.selected_entry_idx.and_then(|i| ui.browse_entries.get(i)) {
         let cx = w * 0.5;
         let cy = h * 0.48;
-        cairo_set_source_rgba(cr, 0.0, 0.66, 0.59, 0.95);
+        let (acc, is_dark) = dragon_common::accent::load_active_system_accent();
+        let rgb = acc.rgb_for_theme(is_dark);
+        let fg = rgb.contrasting_fg();
+        cairo_set_source_rgba(cr, rgb.r, rgb.g, rgb.b, 0.95);
         cairo_arc(cr, cx, cy - 26.0, 32.0, 0.0, 2.0 * std::f64::consts::PI);
         cairo_fill(cr);
-        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 1.0);
+        cairo_set_source_rgba(cr, fg.r, fg.g, fg.b, 1.0);
         cairo_move_to(cr, cx - 10.0, cy - 40.0);
         cairo_line_to(cr, cx + 16.0, cy - 26.0);
         cairo_line_to(cr, cx - 10.0, cy - 12.0);

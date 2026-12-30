@@ -12,6 +12,7 @@ pub use blur::{box_blur_argb32, downscale_2x_argb32, paint_frosted_backdrop, FRO
 use crate::icon_cache::{
     effective_device_scale, normalize_icon_px, IconCacheKey, IconSurfaceCache,
 };
+use dragon_common::accent::{is_system_accent_svg, recolor_system_svg_bytes, AccentColor};
 use dragon_common::cairo::{CairoApi, CAIRO_FORMAT_ARGB32, CAIRO_STATUS_SUCCESS};
 use dragon_common::icon_color::{load_recolored_svg_bytes_for_stem, AronnaxIconColor};
 use dragon_common::sys::{dlopen, dlsym, RTLD_LAZY};
@@ -135,6 +136,8 @@ pub struct WallpaperImageApi {
     blurred_bg_h: i32,
     blurred_log_w: i32,
     blurred_log_h: i32,
+    pub(super) active_accent: AccentColor,
+    pub(super) active_dark: bool,
 }
 
 impl WallpaperImageApi {
@@ -161,7 +164,16 @@ impl WallpaperImageApi {
             blurred_bg_h: 0,
             blurred_log_w: 0,
             blurred_log_h: 0,
+            active_accent: AccentColor::Teal,
+            active_dark: false,
         }
+    }
+
+    /// Updates the active system accent color and Light/Dark polarity used when
+    /// recoloring native system SVG icons and built-in SVG wallpapers.
+    pub fn set_active_accent(&mut self, accent: AccentColor, is_dark: bool) {
+        self.active_accent = accent;
+        self.active_dark = is_dark;
     }
 
     /// Rebuilds the cached pre-blurred wallpaper surface from `clean_bg` for logical desktop
@@ -279,7 +291,13 @@ impl WallpaperImageApi {
         }
         let dev_scale = effective_device_scale(api, cr);
         let px = normalize_icon_px((target_sz * dev_scale).round() as i32);
-        let key = IconCacheKey::svg_file(path, px);
+        let recolor = self.active_accent != AccentColor::Teal && is_system_accent_svg(path);
+        let (acc_tag, dark_tag) = if recolor {
+            (self.active_accent.as_str(), self.active_dark)
+        } else {
+            ("teal", false)
+        };
+        let key = IconCacheKey::svg_file(path, acc_tag, dark_tag, px);
         if let Some(cached) = self.ensure_icon_cache().get(&key) {
             return if let Some(s) = cached {
                 IconSurfaceCache::blit_surface(api, cr, s, x, y, px, target_sz);
@@ -288,6 +306,13 @@ impl WallpaperImageApi {
                 false
             };
         }
+        let recolored_bytes = if recolor {
+            fs::read(path)
+                .ok()
+                .map(|raw| recolor_system_svg_bytes(&raw, self.active_accent, self.active_dark).into_owned())
+        } else {
+            None
+        };
         let (Some(create_surf), Some(status_fn), Some(create_cr), Some(destroy_cr), Some(destroy_surf)) = (
             api.image_surface_create,
             api.surface_status,
@@ -295,18 +320,30 @@ impl WallpaperImageApi {
             api.destroy,
             api.surface_destroy,
         ) else {
-            return self.render_svg_file_scaled(cr, path, x, y, target_sz, target_sz);
+            return if let Some(ref b) = recolored_bytes {
+                self.render_svg_bytes_scaled(cr, b, x, y, target_sz, target_sz)
+            } else {
+                self.render_svg_file_scaled(cr, path, x, y, target_sz, target_sz)
+            };
         };
         let surf = create_surf(CAIRO_FORMAT_ARGB32, px, px);
         if surf.is_null() || status_fn(surf) != CAIRO_STATUS_SUCCESS {
             if !surf.is_null() {
                 destroy_surf(surf);
             }
-            return self.render_svg_file_scaled(cr, path, x, y, target_sz, target_sz);
+            return if let Some(ref b) = recolored_bytes {
+                self.render_svg_bytes_scaled(cr, b, x, y, target_sz, target_sz)
+            } else {
+                self.render_svg_file_scaled(cr, path, x, y, target_sz, target_sz)
+            };
         }
         let tmp_cr = create_cr(surf);
         let rendered = if !tmp_cr.is_null() {
-            let ok = self.render_svg_file_scaled(tmp_cr, path, 0.0, 0.0, px as f64, px as f64);
+            let ok = if let Some(ref b) = recolored_bytes {
+                self.render_svg_bytes_scaled(tmp_cr, b, 0.0, 0.0, px as f64, px as f64)
+            } else {
+                self.render_svg_file_scaled(tmp_cr, path, 0.0, 0.0, px as f64, px as f64)
+            };
             destroy_cr(tmp_cr);
             ok
         } else {
@@ -367,7 +404,13 @@ impl WallpaperImageApi {
         }
         let dev_scale = effective_device_scale(api, cr);
         let px = normalize_icon_px((target_sz * dev_scale).round() as i32);
-        let key = IconCacheKey::svg(stem, icon_color, px);
+        let key = IconCacheKey::svg(
+            stem,
+            icon_color,
+            self.active_accent.as_str(),
+            self.active_accent != AccentColor::Teal && self.active_dark,
+            px,
+        );
         if let Some(cached) = self.ensure_icon_cache().get(&key) {
             return if let Some(s) = cached {
                 IconSurfaceCache::blit_surface(api, cr, s, x, y, px, target_sz);
@@ -376,10 +419,14 @@ impl WallpaperImageApi {
                 false
             };
         }
-        let Some(svg_bytes) = load_recolored_svg_bytes_for_stem(stem, icon_color) else {
+        let Some(mut svg_bytes) = load_recolored_svg_bytes_for_stem(stem, icon_color) else {
             self.ensure_icon_cache().insert(api, key, None);
             return false;
         };
+        if icon_color == AronnaxIconColor::Default && self.active_accent != AccentColor::Teal {
+            svg_bytes = recolor_system_svg_bytes(&svg_bytes, self.active_accent, self.active_dark)
+                .into_owned();
+        }
         let (Some(create_surf), Some(status_fn), Some(create_cr), Some(destroy_cr), Some(destroy_surf)) = (
             api.image_surface_create,
             api.surface_status,

@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use crate::system_status::{
     active_theme_file_stamp, generate_besos_gtk_css, generate_rollout_menu_css,
-    load_active_theme_with_fallback, ThemeFileStamp,
+    load_active_theme_with_fallback, rollout_accent_fg_hex, ThemeFileStamp,
 };
 use crate::theme_model::{BesTheme, ComponentType};
 
@@ -157,9 +157,7 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
             .contrasting_text_hex()
     };
     let accent = &theme.taskbar_accent;
-    let accent_fg = theme
-        .get_component_color(ComponentType::Accent)
-        .contrasting_text_hex();
+    let accent_fg = rollout_accent_fg_hex(accent, is_dark);
     let muted = if is_dark {
         if is_glass { "#CBD5E1" } else { "#9CA3AF" }
     } else if is_glass {
@@ -277,7 +275,7 @@ pub fn apply_besos_theme_for(theme: &BesTheme) {
         switch:disabled {{ opacity: 0.45; }}\n\
         switch image {{ color: transparent; }}\n\
         switch slider, switch:hover slider, switch:backdrop slider, switch:checked slider, switch:checked:hover slider, switch:checked:backdrop slider {{ border-radius: 999px; background-color: #FFFFFF; background-image: none; border: none; min-width: 18px; min-height: 18px; margin: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); }}\n\
-        check:checked, check:checked:hover, check:checked:backdrop, radio:checked, radio:checked:hover, radio:checked:backdrop {{ background-color: {accent}; background-image: none; border-color: {accent}; color: #FFFFFF; box-shadow: none; }}\n\
+        check:checked, check:checked:hover, check:checked:backdrop, radio:checked, radio:checked:hover, radio:checked:backdrop {{ background-color: {accent}; background-image: none; border-color: {accent}; color: {accent_fg}; box-shadow: none; }}\n\
         .display-monitor-card {{\n\
             background-color: {card_bg};\n\
             background-image: {card_img};\n\

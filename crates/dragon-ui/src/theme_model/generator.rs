@@ -11,11 +11,15 @@ impl BesTheme {
         let is_dark = self.is_dark();
         let win_fg = self.get_component_color(ComponentType::Window).contrasting_text_hex();
 
-        let (surface_hover, text_muted, focus, close_hover, close_hover_fg, glyph_fg) = if is_dark {
-            ("#2B3340", "#94A3B8", "#00A896", "#00A896", "#000000", "#CBD5E1")
+        let accent_hex = self.taskbar_accent.as_str();
+        let close_hover_fg = crate::system_status::rollout_accent_fg_hex(accent_hex, is_dark);
+        let (surface_hover, text_muted, glyph_fg) = if is_dark {
+            ("#2B3340", "#94A3B8", "#CBD5E1")
         } else {
-            ("#DCE3EC", "#475569", "#014D4E", "#014D4E", "#FFFFFF", "#334155")
+            ("#DCE3EC", "#475569", "#334155")
         };
+        let focus = accent_hex;
+        let close_hover = accent_hex;
 
         let mut out = String::with_capacity(1200);
         let _ = write!(

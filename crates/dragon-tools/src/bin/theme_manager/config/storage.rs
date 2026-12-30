@@ -190,20 +190,34 @@ pub fn apply_theme(theme: &BesTheme) -> anyhow::Result<()> {
     );
     write_file_atomic(&get_terminal_config_path(), &term_toml)?;
 
+    // Keep legacy ~/.config/besos mirror synchronized so BesOS-native apps (e.g. bes-store,
+    // bes-install) always read the exact active accent & theme written by dragon-appearance.
+    if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+        let legacy_dir = PathBuf::from(home).join(".config/besos");
+        if legacy_dir != config_dir && fs::create_dir_all(&legacy_dir).is_ok() {
+            let _ = write_file_atomic(&legacy_dir.join("active-theme.toml"), &toml_str);
+            let _ = write_file_atomic(&legacy_dir.join("terminal.toml"), &term_toml);
+        }
+    }
+
     sync_terminal_emulators(&active)?;
     sync_gtk_stylesheets(&active)?;
     sync_bes_theme(&active)?;
 
     if current_uid() == 0 {
-        let skel_besos = Path::new("/etc/skel/.config/besos");
-        if fs::create_dir_all(skel_besos).is_ok() {
-            let _ = write_file_atomic(&skel_besos.join("active-theme.toml"), &toml_str);
-            let skel_term = format_terminal_toml(
-                "BesOS Terminal Default Appearance Configuration",
-                &active,
-            );
-            let _ = write_file_atomic(&skel_besos.join("terminal.toml"), &skel_term);
-            let _ = write_file_atomic(&skel_besos.join("theme.toml"), &active.to_bes_theme_toml());
+        for skel_dir in [
+            Path::new("/etc/skel/.config/dragon"),
+            Path::new("/etc/skel/.config/besos"),
+        ] {
+            if fs::create_dir_all(skel_dir).is_ok() {
+                let _ = write_file_atomic(&skel_dir.join("active-theme.toml"), &toml_str);
+                let skel_term = format_terminal_toml(
+                    "BesOS Terminal Default Appearance Configuration",
+                    &active,
+                );
+                let _ = write_file_atomic(&skel_dir.join("terminal.toml"), &skel_term);
+                let _ = write_file_atomic(&skel_dir.join("theme.toml"), &active.to_bes_theme_toml());
+            }
         }
     }
 

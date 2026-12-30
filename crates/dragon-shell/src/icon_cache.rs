@@ -20,8 +20,16 @@ const MAX_PATH_PROBES: usize = 256;
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum IconCacheKind {
     Png(String),
-    SvgFile(String),
-    RecoloredSvg { stem: String, color: &'static str },
+    SvgFile {
+        path: String,
+        accent: &'static str,
+        is_dark: bool,
+    },
+    RecoloredSvg {
+        stem: String,
+        color: &'static str,
+        is_dark: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -38,18 +46,28 @@ impl IconCacheKey {
         }
     }
 
-    pub fn svg_file(path: &str, target_px: i32) -> Self {
+    pub fn svg_file(path: &str, accent: &'static str, is_dark: bool, target_px: i32) -> Self {
         Self {
-            kind: IconCacheKind::SvgFile(path.to_string()),
+            kind: IconCacheKind::SvgFile {
+                path: path.to_string(),
+                accent,
+                is_dark,
+            },
             target_px: normalize_icon_px(target_px),
         }
     }
 
-    pub fn svg(stem: &str, color: AronnaxIconColor, target_px: i32) -> Self {
+    pub fn svg(stem: &str, color: AronnaxIconColor, sys_accent: &'static str, is_dark: bool, target_px: i32) -> Self {
+        let (eff_color, eff_dark) = if color == AronnaxIconColor::Default {
+            (sys_accent, is_dark)
+        } else {
+            (color.as_str(), false)
+        };
         Self {
             kind: IconCacheKind::RecoloredSvg {
                 stem: normalize_icon_stem(stem),
-                color: color.as_str(),
+                color: eff_color,
+                is_dark: eff_dark,
             },
             target_px: normalize_icon_px(target_px),
         }
@@ -340,16 +358,20 @@ mod tests {
 
     #[test]
     fn test_icon_cache_keys_distinguish_color_stem_and_size() {
-        let a = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Default, 24);
-        let b = IconCacheKey::svg("Aronnax.svg", AronnaxIconColor::Default, 24);
-        let c = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Purple, 24);
-        let d = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Default, 32);
-        let e = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", 48);
-        let f = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", 96);
+        let a = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Default, "teal", false, 24);
+        let b = IconCacheKey::svg("Aronnax.svg", AronnaxIconColor::Default, "teal", false, 24);
+        let c = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Purple, "teal", false, 24);
+        let d = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Default, "teal", false, 32);
+        let d2 = IconCacheKey::svg("icon-aronnax", AronnaxIconColor::Default, "red", true, 24);
+        let e = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", "teal", false, 48);
+        let f = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", "teal", false, 96);
+        let g = IconCacheKey::svg_file("/usr/share/icons/besos/icon-terminal.svg", "red", true, 48);
         assert_ne!(a, b);
         assert_ne!(a, c);
         assert_ne!(a, d);
+        assert_ne!(a, d2);
         assert_ne!(e, f);
+        assert_ne!(e, g);
         assert_eq!(normalize_icon_px(2), 8);
         assert_eq!(normalize_icon_px(512), 512);
         assert_eq!(normalize_icon_px(1024), 512);

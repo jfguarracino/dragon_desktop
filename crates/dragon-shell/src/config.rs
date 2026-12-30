@@ -14,6 +14,7 @@ pub use geometry::{
 };
 pub use loader::load_shell_configs;
 
+use dragon_common::accent::AccentColor;
 use dragon_common::config::{parse_hex_rgb, Rgb};
 use std::fs;
 use std::path::Path;
@@ -36,7 +37,9 @@ pub const DEFAULT_WALLPAPER_SVG: &str = "/usr/share/backgrounds/besos/besos-wall
 #[derive(Clone)]
 pub struct BesThemeState {
     pub id: String,
+    pub is_dark: bool,
     pub is_glass: bool,
+    pub accent_color: AccentColor,
     pub window_bg: Rgb,
     pub taskbar_bg: Rgb,
     pub menu_bg: Rgb,
@@ -50,7 +53,9 @@ impl BesThemeState {
         let fb = Rgb::new(0.96, 0.96, 0.98);
         Self {
             id: "solid-light".to_string(),
+            is_dark: false,
             is_glass: false,
+            accent_color: AccentColor::Teal,
             window_bg: parse_hex_rgb("#F4F6F9", fb),
             taskbar_bg: parse_hex_rgb("#E7ECF2", fb),
             menu_bg: parse_hex_rgb("#FFFFFF", fb),
@@ -64,7 +69,9 @@ impl BesThemeState {
         let fb = Rgb::new(0.10, 0.12, 0.15);
         Self {
             id: "solid-dark".to_string(),
+            is_dark: true,
             is_glass: false,
+            accent_color: AccentColor::Teal,
             window_bg: parse_hex_rgb("#1A1F26", fb),
             taskbar_bg: parse_hex_rgb("#222832", fb),
             menu_bg: parse_hex_rgb("#2B3340", fb),

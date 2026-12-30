@@ -1,7 +1,7 @@
 //! Appearance window routing, image browser, icon color pixbuf, and Cancel/Apply/Save workflow tests.
 
 use dragon_ui::system_status::load_active_background;
-use dragon_ui::theme_model::BesTheme;
+use dragon_ui::theme_model::{AccentColor, BesTheme};
 
 use crate::cli::{resolve_gui_mode, GuiMode};
 use crate::config::{apply_theme, load_active_theme, save_active_background};
@@ -170,14 +170,17 @@ fn test_appearance_preview_cancel_apply_and_save_workflow() {
     assert!(!state.can_apply(), "Apply starts disabled when nothing changed");
     assert!(state.can_save(), "Save stays enabled for valid selection");
 
-    // 1. Toggling Dark+Glass+ActiveBorder live-updates the running theme immediately
+    // 1. Toggling Dark+Glass+ActiveBorder+Accent live-updates the running theme immediately
     //    while keeping saved baseline intact; selecting a new image only previews it.
-    assert!(state.apply_live_theme_toggles(true, true, true).unwrap());
+    assert!(state.apply_live_theme_toggles(true, true, true, AccentColor::Purple).unwrap());
     assert_eq!(load_active_theme().id, "glass-dark");
     assert!(load_active_theme().active_window_border);
+    assert_eq!(load_active_theme().accent_color(), AccentColor::Purple);
+    assert_eq!(load_active_theme().taskbar_accent, AccentColor::Purple.hex_for_theme(true));
     assert!(state.has_uncommitted_theme_change());
     assert_eq!(state.saved.theme.id, "solid-light");
     assert!(!state.saved.theme.active_window_border);
+    assert_eq!(state.saved.accent_color(), AccentColor::Teal);
 
     state.selected_image = Some(wp_b.clone());
     assert!(state.can_apply());
@@ -189,21 +192,24 @@ fn test_appearance_preview_cancel_apply_and_save_workflow() {
     assert_eq!(load_active_background().wallpaper, wp_b.to_string_lossy());
     assert_eq!(load_active_theme().id, "glass-dark");
     assert!(load_active_theme().active_window_border);
+    assert_eq!(load_active_theme().accent_color(), AccentColor::Purple);
     assert!(!state.can_apply(), "Apply disables once pending changes are live");
     assert!(state.can_save(), "Save stays enabled to commit live changes");
     assert_eq!(state.saved.wallpaper, wp_a.to_string_lossy());
     assert_eq!(state.saved.theme.id, "solid-light");
     assert!(!state.saved.theme.active_window_border);
 
-    // 3. Clicking Cancel reverts BOTH live-toggled theme/border AND applied wallpaper back to saved baseline
+    // 3. Clicking Cancel reverts BOTH live-toggled theme/border/accent AND applied wallpaper back to saved baseline
     assert!(state.cancel_and_revert().unwrap());
     assert_eq!(load_active_background().wallpaper, wp_a.to_string_lossy());
     assert_eq!(load_active_theme().id, "solid-light");
     assert!(!load_active_theme().active_window_border);
+    assert_eq!(load_active_theme().accent_color(), AccentColor::Teal);
     assert!(!state.has_uncommitted_theme_change());
     assert!(!state.pending_dark);
     assert!(!state.pending_glass);
     assert!(!state.pending_active_border);
+    assert_eq!(state.pending_accent, AccentColor::Teal);
 
     // 4. Selecting a new background & theme and clicking Save directly applies and commits both
     state.selected_image = Some(wp_c.clone());
@@ -238,15 +244,24 @@ fn test_appearance_switch_css_and_defaults_use_dragon_tonal_palette() {
     assert!(!default_theme.is_dark(), "Dark Mode must default off");
     assert!(!default_theme.is_glass(), "Glass Mode must default off");
     assert!(!default_theme.active_window_border, "Active Window Border must default off");
+    assert_eq!(default_theme.accent_color(), AccentColor::Teal);
 
-    let light_css = crate::ui_appearance::build_appearance_css(false, false);
+    let light_css = crate::ui_appearance::build_appearance_css(false, false, AccentColor::Teal);
     assert!(light_css.contains(".appearance-switch-label"));
     assert!(light_css.contains("color: #0F172A;"));
     assert!(light_css.contains("background-color: #014D4E;"));
 
-    let dark_css = crate::ui_appearance::build_appearance_css(true, false);
+    let dark_css = crate::ui_appearance::build_appearance_css(true, false, AccentColor::Teal);
     assert!(dark_css.contains(".appearance-switch-label"));
     assert!(dark_css.contains("color: #F8FAFC;"));
     assert!(dark_css.contains("background-color: #00A896;"));
     assert!(dark_css.contains("color: #000000;"));
+
+    let red_light = crate::ui_appearance::build_appearance_css(false, false, AccentColor::Red);
+    assert!(red_light.contains("background-color: #B91C1C;"));
+    assert!(red_light.contains("color: #FFFFFF;"));
+
+    let red_dark = crate::ui_appearance::build_appearance_css(true, false, AccentColor::Red);
+    assert!(red_dark.contains("background-color: #F87171;"));
+    assert!(red_dark.contains("color: #000000;"));
 }

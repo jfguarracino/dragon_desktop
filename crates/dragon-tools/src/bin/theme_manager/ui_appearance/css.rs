@@ -3,54 +3,100 @@
 
 use std::ffi::c_void;
 
+use dragon_ui::color::ColorRgb;
 use dragon_ui::gtk_sys::{cstr, gtk_css_provider_load_from_data};
+use dragon_ui::system_status::rollout_accent_fg_hex;
+use dragon_ui::theme_model::AccentColor;
 
-/// Builds the Appearance window stylesheet for the active Light/Dark & Solid/Glass mode.
-pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
-    let (
-        accent,
-        accent_fg,
-        label_fg,
-        row_hover,
-        row_sel_bg,
-        row_sel_border,
-        frame_bg,
-        frame_border,
-        muted,
-        badge_bg,
-    ) = if is_dark {
+/// Builds the Appearance window stylesheet for the active Light/Dark, Solid/Glass, and Accent mode.
+pub(crate) fn build_appearance_css(
+    is_dark: bool,
+    is_glass: bool,
+    accent_color: AccentColor,
+) -> String {
+    let accent = accent_color.hex_for_theme(is_dark);
+    let accent_fg = rollout_accent_fg_hex(accent, is_dark);
+    let acc_rgb = ColorRgb::from_hex(accent).unwrap_or(ColorRgb { r: 1, g: 77, b: 78 });
+    let row_sel_bg = format!(
+        "rgba({}, {}, {}, {})",
+        acc_rgb.r,
+        acc_rgb.g,
+        acc_rgb.b,
+        if is_dark { "0.22" } else { "0.13" }
+    );
+    let badge_bg = format!(
+        "rgba({}, {}, {}, {})",
+        acc_rgb.r,
+        acc_rgb.g,
+        acc_rgb.b,
+        if is_dark { "0.18" } else { "0.12" }
+    );
+    let row_hover = if is_dark {
+        "rgba(255, 255, 255, 0.08)".to_string()
+    } else {
+        format!("rgba({}, {}, {}, 0.07)", acc_rgb.r, acc_rgb.g, acc_rgb.b)
+    };
+    let (label_fg, frame_bg, frame_border, muted, preview_card_bg) = if is_dark {
         (
-            "#00A896",
-            "#000000",
             "#F8FAFC",
-            "rgba(255, 255, 255, 0.08)",
-            "rgba(0, 168, 150, 0.22)",
-            "#00A896",
             if is_glass { "rgba(20, 24, 30, 0.78)" } else { "#14181E" },
             if is_glass { "rgba(255, 255, 255, 0.16)" } else { "#343D4B" },
             "#94A3B8",
-            "rgba(0, 168, 150, 0.18)",
+            if is_glass { "rgba(255, 255, 255, 0.05)" } else { "#222832" },
         )
     } else {
         (
-            "#014D4E",
-            "#FFFFFF",
             "#0F172A",
-            "rgba(1, 77, 78, 0.07)",
-            "rgba(1, 77, 78, 0.13)",
-            "#014D4E",
             if is_glass { "rgba(26, 31, 38, 0.80)" } else { "#1E2530" },
             if is_glass { "rgba(255, 255, 255, 0.68)" } else { "#D4DCE6" },
             "#475569",
-            "rgba(1, 77, 78, 0.12)",
+            if is_glass { "rgba(15, 23, 42, 0.04)" } else { "#EEF2F7" },
         )
     };
+    let row_sel_border = accent;
 
     format!(
         ".appearance-switch-label {{\n\
             font-size: 13px;\n\
             font-weight: 600;\n\
             color: {label_fg};\n\
+        }}\n\
+        button.appearance-color-btn {{\n\
+            padding: 4px 12px;\n\
+            font-size: 12px;\n\
+            font-weight: 600;\n\
+            border-radius: 999px;\n\
+            color: {label_fg};\n\
+            background-color: {badge_bg};\n\
+            background-image: none;\n\
+            border: 1px solid {frame_border};\n\
+            box-shadow: none;\n\
+        }}\n\
+        button.appearance-color-btn:hover {{\n\
+            background-color: {row_sel_bg};\n\
+            border-color: {accent};\n\
+        }}\n\
+        .appearance-color-preview {{\n\
+            background-color: {preview_card_bg};\n\
+            border: 1px solid {frame_border};\n\
+            border-radius: 10px;\n\
+            padding: 10px 14px;\n\
+        }}\n\
+        button.appearance-color-option {{\n\
+            padding: 8px 6px;\n\
+            border-radius: 10px;\n\
+            border: 1px solid {frame_border};\n\
+            background-color: transparent;\n\
+            background-image: none;\n\
+            box-shadow: none;\n\
+        }}\n\
+        button.appearance-color-option:hover {{\n\
+            background-color: {row_hover};\n\
+            border-color: {accent};\n\
+        }}\n\
+        button.appearance-color-option-active {{\n\
+            background-color: {row_sel_bg};\n\
+            border: 2px solid {accent};\n\
         }}\n\
         button.nav-pill-btn {{\n\
             padding: 4px 12px;\n\
@@ -153,7 +199,12 @@ pub(crate) fn build_appearance_css(is_dark: bool, is_glass: bool) -> String {
     )
 }
 
-pub(super) unsafe fn apply_appearance_css(css_provider: *mut c_void, is_dark: bool, is_glass: bool) {
-    let css = build_appearance_css(is_dark, is_glass);
+pub(super) unsafe fn apply_appearance_css(
+    css_provider: *mut c_void,
+    is_dark: bool,
+    is_glass: bool,
+    accent_color: AccentColor,
+) {
+    let css = build_appearance_css(is_dark, is_glass, accent_color);
     gtk_css_provider_load_from_data(css_provider, cstr(&css).as_ptr(), -1, std::ptr::null_mut());
 }

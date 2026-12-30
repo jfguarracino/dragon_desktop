@@ -261,10 +261,7 @@ pub unsafe fn apply_theme_colors(term: *mut c_void, theme: &BesTheme, cfg: &Term
     let bg_hex = resolve_terminal_bg_hex(theme, cfg);
     let bg = GdkRGBA::from_hex(&bg_hex, 1.0); // 100% solid opaque invariant
     let fg = GdkRGBA::from_hex("#F1F5F9", 1.0);
-    let cursor = GdkRGBA::from_hex(
-        if theme.is_dark() { "#2DD4BF" } else { "#5EEAD4" },
-        1.0,
-    );
+    let cursor = GdkRGBA::from_hex(theme.accent_color().highlight_hex(), 1.0);
     let cursor_fg = GdkRGBA::from_hex("#0F172A", 1.0);
     let hexes = besos_ansi_palette(theme.is_dark());
     let mut palette = [GdkRGBA::from_hex("#000000", 1.0); 16];

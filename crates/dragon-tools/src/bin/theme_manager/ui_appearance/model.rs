@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use dragon_ui::system_status::normalize_wallpaper_path;
-use dragon_ui::theme_model::BesTheme;
+use dragon_ui::theme_model::{AccentColor, BesTheme};
 
 use crate::config::{apply_theme, save_active_background};
 
@@ -192,10 +192,14 @@ impl AppearanceSnapshot {
     pub fn has_active_window_border(&self) -> bool {
         self.theme.active_window_border
     }
+
+    pub fn accent_color(&self) -> AccentColor {
+        self.theme.accent_color()
+    }
 }
 
 /// Pure, testable state machine powering the Appearance window's preview pane,
-/// segmented pill toggles, and `Cancel` / `Apply` / `Save` action buttons.
+/// toggle switches, accent color picker, and `Cancel` / `Apply` / `Save` action buttons.
 #[derive(Debug, Clone)]
 pub struct AppearanceActionState {
     pub saved: AppearanceSnapshot,
@@ -203,6 +207,7 @@ pub struct AppearanceActionState {
     pub pending_dark: bool,
     pub pending_glass: bool,
     pub pending_active_border: bool,
+    pub pending_accent: AccentColor,
     pub selected_image: Option<PathBuf>,
     pub selected_image_valid: bool,
     pub last_applied_source: Option<PathBuf>,
@@ -218,6 +223,7 @@ impl AppearanceActionState {
         let is_dark = initial_theme.is_dark();
         let is_glass = initial_theme.is_glass();
         let has_border = initial_theme.active_window_border;
+        let accent = initial_theme.accent_color();
         let snap = AppearanceSnapshot {
             theme: initial_theme,
             wallpaper: initial_wallpaper,
@@ -229,6 +235,7 @@ impl AppearanceActionState {
             pending_dark: is_dark,
             pending_glass: is_glass,
             pending_active_border: has_border,
+            pending_accent: accent,
             selected_image,
             selected_image_valid: true,
             last_applied_source: None,
@@ -251,6 +258,7 @@ impl AppearanceActionState {
         self.pending_dark != self.applied.is_dark()
             || self.pending_glass != self.applied.is_glass()
             || self.pending_active_border != self.applied.has_active_window_border()
+            || self.pending_accent != self.applied.accent_color()
     }
 
     pub fn has_pending_background_change(&self) -> bool {
@@ -280,21 +288,24 @@ impl AppearanceActionState {
         self.applied.theme != self.saved.theme
     }
 
-    /// Applies segmented theme toggles (`Light/Dark`, `Solid/Frosted Glass`, `Active Window Border`)
-    /// live to the running desktop immediately while preserving `saved` so `Cancel` can still revert.
+    /// Applies theme toggles (`Light/Dark`, `Solid/Frosted Glass`, `Active Window Border`,
+    /// and `Accent Color`) live to the running desktop immediately while preserving `saved`
+    /// so `Cancel` can still revert.
     pub fn apply_live_theme_toggles(
         &mut self,
         dark_enabled: bool,
         glass_enabled: bool,
         active_border: bool,
+        accent: AccentColor,
     ) -> anyhow::Result<bool> {
         self.pending_dark = dark_enabled;
         self.pending_glass = glass_enabled;
         self.pending_active_border = active_border;
+        self.pending_accent = accent;
         if !self.has_pending_theme_change() {
             return Ok(false);
         }
-        let target_theme = theme_for_appearance_toggles(dark_enabled, glass_enabled)
+        let target_theme = BesTheme::for_mode_with_accent(dark_enabled, glass_enabled, accent)
             .with_active_window_border(active_border);
         apply_theme(&target_theme)?;
         self.applied.theme = target_theme;
@@ -310,8 +321,12 @@ impl AppearanceActionState {
         let mut changed = false;
 
         if self.has_pending_theme_change() {
-            let target_theme = theme_for_appearance_toggles(self.pending_dark, self.pending_glass)
-                .with_active_window_border(self.pending_active_border);
+            let target_theme = BesTheme::for_mode_with_accent(
+                self.pending_dark,
+                self.pending_glass,
+                self.pending_accent,
+            )
+            .with_active_window_border(self.pending_active_border);
             apply_theme(&target_theme)?;
             self.applied.theme = target_theme;
             changed = true;
@@ -368,6 +383,7 @@ impl AppearanceActionState {
         self.pending_dark = self.saved.is_dark();
         self.pending_glass = self.saved.is_glass();
         self.pending_active_border = self.saved.has_active_window_border();
+        self.pending_accent = self.saved.accent_color();
         self.last_applied_source = None;
         Ok(reverted)
     }

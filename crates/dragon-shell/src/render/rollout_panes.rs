@@ -143,8 +143,19 @@ pub(super) unsafe fn draw_rollout_categories_pane(
         );
         stroke(cr);
     }
+    let hov_acc = dragon_common::config::parse_hex_rgb(
+        theme.accent_color.hover_hex_for_theme(theme.is_dark),
+        theme.accent,
+    );
     draw_lock_button_squircle(
-        api, cr, LOCK_BTN_X as f64 + LOCK_BTN_W as f64 * 0.5, by + bh * 0.5, 20.0, l_hovered,
+        api,
+        cr,
+        LOCK_BTN_X as f64 + LOCK_BTN_W as f64 * 0.5,
+        by + bh * 0.5,
+        20.0,
+        l_hovered,
+        theme.accent,
+        hov_acc,
     );
 
     let p_hovered = hover_idx == HIT_POWER || focus_pane == MenuFocusPane::PowerButton;

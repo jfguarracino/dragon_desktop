@@ -2,6 +2,7 @@
 //! canonical tonal palettes, and safe input slugification.
 
 use serde::{Deserialize, Serialize};
+use dragon_common::accent::AccentColor;
 use crate::color::ColorRgb;
 use crate::theme_model::component::ComponentType;
 
@@ -44,9 +45,17 @@ pub struct BesTheme {
     /// Enables translucent frosted-glass window, card, and panel surfaces (`glass-light` / `glass-dark`)
     #[serde(default)]
     pub glass: bool,
-    /// Opt-in 2px teal active-window focus border (disabled by default; quiet 1px hairline when off)
+    /// Opt-in 2px active-window focus border (disabled by default; quiet 1px hairline when off)
     #[serde(default)]
     pub active_window_border: bool,
+    /// Named system-wide accent color (`"teal"`, `"red"`, `"orange"`, `"yellow"`, `"green"`,
+    /// `"blue"`, `"purple"`, `"pink"`, `"gray"`). Defaults to `"teal"`.
+    #[serde(default = "default_accent_color")]
+    pub accent_color: String,
+}
+
+fn default_accent_color() -> String {
+    AccentColor::Teal.as_str().to_string()
 }
 
 fn default_terminal_opacity() -> f64 {
@@ -147,6 +156,27 @@ impl BesTheme {
         self
     }
 
+    /// Resolves the active named system [`AccentColor`] (falling back cleanly to hex inference or `Teal`).
+    pub fn accent_color(&self) -> AccentColor {
+        if let Some(c) = AccentColor::from_name(&self.accent_color) {
+            if c != AccentColor::Teal || self.accent_color.trim().eq_ignore_ascii_case("teal") {
+                return c;
+            }
+        }
+        AccentColor::from_hex_hint(&self.taskbar_accent).unwrap_or(AccentColor::Teal)
+    }
+
+    /// Applies `color` across `accent_color`, `taskbar_accent`, `menu_accent`, and `terminal_prompt`,
+    /// automatically selecting the lighter luminous shade when this theme is in Dark Mode.
+    pub fn with_accent_color(mut self, color: AccentColor) -> Self {
+        let primary = color.hex_for_theme(self.is_dark()).to_string();
+        self.accent_color = color.as_str().to_string();
+        self.taskbar_accent = primary.clone();
+        self.menu_accent = primary;
+        self.terminal_prompt = color.hex_for_theme(true).to_string();
+        self
+    }
+
     /// Returns the four canonical Dragon Desktop themes:
     /// 1. `solid-light` (default): Alabaster mist `#F4F6F9` base, `#FFFFFF` cards, `#E7ECF2` chrome, Pine Teal `#014D4E`.
     /// 2. `solid-dark`: Deep ink-slate `#1A1F26` base, `#222832` cards, `#2B3340` controls, Mint Teal `#00A896`.
@@ -179,6 +209,7 @@ impl BesTheme {
             wallpaper: None,
             glass: false,
             active_window_border: false,
+            accent_color: AccentColor::Teal.as_str().to_string(),
         }
     }
 
@@ -200,6 +231,7 @@ impl BesTheme {
             wallpaper: None,
             glass: false,
             active_window_border: false,
+            accent_color: AccentColor::Teal.as_str().to_string(),
         }
     }
 
@@ -221,6 +253,7 @@ impl BesTheme {
             wallpaper: None,
             glass: true,
             active_window_border: false,
+            accent_color: AccentColor::Teal.as_str().to_string(),
         }
     }
 
@@ -242,6 +275,7 @@ impl BesTheme {
             wallpaper: None,
             glass: true,
             active_window_border: false,
+            accent_color: AccentColor::Teal.as_str().to_string(),
         }
     }
 
@@ -253,6 +287,11 @@ impl BesTheme {
             (false, true) => Self::glass_light(),
             (true, true) => Self::glass_dark(),
         }
+    }
+
+    /// Selects one of the four official themes with the requested system [`AccentColor`].
+    pub fn for_mode_with_accent(dark: bool, glass: bool, accent: AccentColor) -> Self {
+        Self::for_mode(dark, glass).with_accent_color(accent)
     }
 
     /// Resolves a theme preset by canonical ID (`solid-light`, `solid-dark`, `glass-light`,

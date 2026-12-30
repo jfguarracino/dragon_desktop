@@ -43,7 +43,7 @@ pub(crate) unsafe fn draw_besos_terminal_menu(st: &mut HookState, slot_idx: usiz
     let rad = 8.0_f64.min(ow * 0.25).min(oh * 0.25);
 
     let api = st.api;
-    let pal = terminal_menu_palette(st.theme.is_dark, st.theme.is_glass);
+    let pal = terminal_menu_palette(st.theme.is_dark, st.theme.is_glass, st.theme.accent);
     let items = &st.menu_items;
 
     with_surface_canvas(&api, slot.target, |c| {

@@ -10,8 +10,10 @@ use dragon_common::icon_color::load_aronnax_icon_color;
 
 use super::browser::{
     apply_live_appearance_toggles, navigate_to_directory, rebuild_file_browser_list,
-    sync_action_buttons, sync_theme_labels, update_background_preview, APPEARANCE_UI,
+    rebuild_file_browser_list_for, sync_action_buttons, sync_theme_labels,
+    update_background_preview, APPEARANCE_UI,
 };
+use super::color_dialog::open_accent_color_dialog;
 use super::css::apply_appearance_css;
 use super::model::{
     home_shortcut_dir, pictures_shortcut_dir, wallpapers_shortcut_dir, BrowserItemKind,
@@ -30,7 +32,8 @@ pub(super) unsafe extern "C" fn on_dark_mode_state_set(
     }
     let glass = s.session.pending_glass;
     let border = s.session.pending_active_border;
-    apply_live_appearance_toggles(s, state != 0, glass, border);
+    let accent = s.session.pending_accent;
+    apply_live_appearance_toggles(s, state != 0, glass, border, accent);
     0
 }
 
@@ -47,7 +50,8 @@ pub(super) unsafe extern "C" fn on_glass_mode_state_set(
     }
     let dark = s.session.pending_dark;
     let border = s.session.pending_active_border;
-    apply_live_appearance_toggles(s, dark, state != 0, border);
+    let accent = s.session.pending_accent;
+    apply_live_appearance_toggles(s, dark, state != 0, border, accent);
     0
 }
 
@@ -64,8 +68,19 @@ pub(super) unsafe extern "C" fn on_active_border_state_set(
     }
     let dark = s.session.pending_dark;
     let glass = s.session.pending_glass;
-    apply_live_appearance_toggles(s, dark, glass, state != 0);
+    let accent = s.session.pending_accent;
+    apply_live_appearance_toggles(s, dark, glass, state != 0, accent);
     0
+}
+
+pub(super) unsafe extern "C" fn on_accent_color_clicked(_btn: *mut c_void, _data: *mut c_void) {
+    let (parent, accent, is_dark) = {
+        let Some(ref s) = *std::ptr::addr_of!(APPEARANCE_UI) else {
+            return;
+        };
+        (s.window, s.session.pending_accent, s.session.pending_dark)
+    };
+    open_accent_color_dialog(parent, accent, is_dark);
 }
 
 pub(super) unsafe extern "C" fn on_search_changed(_entry: *mut c_void, _data: *mut c_void) {
@@ -187,6 +202,7 @@ pub(super) unsafe extern "C" fn on_apply_clicked(_btn: *mut c_void, _data: *mut 
                 s.css_provider,
                 s.session.applied.is_dark(),
                 s.session.applied.is_glass(),
+                s.session.applied.accent_color(),
             );
             sync_theme_labels(s);
             let _ = update_background_preview(s);
@@ -237,15 +253,21 @@ pub(super) fn on_external_theme_changed(theme: &BesTheme) {
         let dark = theme.is_dark();
         let glass = theme.is_glass();
         let border = theme.active_window_border;
+        let accent = theme.accent_color();
+        let mut rebuild_needed = false;
         if s.session.applied.is_dark() != dark
             || s.session.applied.is_glass() != glass
             || s.session.applied.has_active_window_border() != border
+            || s.session.applied.accent_color() != accent
         {
             s.session.applied.theme = theme.clone();
             s.session.saved.theme = theme.clone();
             s.session.pending_dark = dark;
             s.session.pending_glass = glass;
             s.session.pending_active_border = border;
+            s.session.pending_accent = accent;
+            rebuild_needed = true;
+            let _ = update_background_preview(s);
         }
         let ext_bg = load_active_background();
         if normalize_wallpaper_path(&ext_bg.wallpaper)
@@ -261,14 +283,18 @@ pub(super) fn on_external_theme_changed(theme: &BesTheme) {
         let new_icon_color = load_aronnax_icon_color();
         if s.icon_color != new_icon_color {
             s.icon_color = new_icon_color;
-            rebuild_file_browser_list();
+            rebuild_needed = true;
         }
         apply_appearance_css(
             s.css_provider,
             s.session.applied.is_dark(),
             s.session.applied.is_glass(),
+            s.session.applied.accent_color(),
         );
         sync_theme_labels(s);
         sync_action_buttons(s);
+        if rebuild_needed {
+            rebuild_file_browser_list_for(s);
+        }
     }
 }

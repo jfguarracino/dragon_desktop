@@ -6,7 +6,6 @@ use super::draw::{
 use crate::config::BesThemeState;
 use crate::wallpaper::WallpaperImageApi;
 use dragon_common::cairo::{CairoApi, CAIRO_OPERATOR_CLEAR, CAIRO_OPERATOR_OVER};
-use dragon_common::config::Rgb;
 use dragon_common::window_layout::WindowSwitcherSnapshot;
 
 pub const SW_CARD_W: f64 = 152.0;
@@ -171,8 +170,8 @@ pub unsafe fn render_window_switcher_surface(
     let ch = (layout.height - 18) as f64;
 
     let is_dark = is_dark_theme(theme);
-    let bright_teal = Rgb::new(0.0, 168.0 / 255.0, 150.0 / 255.0);
-    let acc = if is_dark { bright_teal } else { theme.accent };
+    let acc = theme.accent;
+    let acc_fg = acc.contrasting_fg();
     let (bg_r, bg_g, bg_b) = if is_dark { (0.16, 0.19, 0.23) } else { (0.92, 0.94, 0.96) };
     let (fg_r, fg_g, fg_b) = if is_dark { (0.96, 0.98, 1.0) } else { (0.10, 0.13, 0.18) };
     let (sub_r, sub_g, sub_b) = if is_dark { (0.72, 0.78, 0.85) } else { (0.32, 0.37, 0.45) };
@@ -202,7 +201,7 @@ pub unsafe fn render_window_switcher_surface(
     rounded_rect(api, cr, pill_x, cy + 11.0, pill_w, 20.0, 10.0);
     rgba(cr, acc.r, acc.g, acc.b, 0.92);
     fill(cr);
-    draw_text_line(api, cr, &counter, pill_x + 8.0, cy + 24.8, 11.5, true, 1.0, 1.0, 1.0, 1.0);
+    draw_text_line(api, cr, &counter, pill_x + 8.0, cy + 24.8, 11.5, true, acc_fg.r, acc_fg.g, acc_fg.b, 1.0);
 
     if layout.start_index > 0 {
         draw_text_line(api, cr, "◀", cx + 10.0, cy + 108.0, 14.0, true, acc.r, acc.g, acc.b, 0.92);
@@ -276,7 +275,11 @@ pub unsafe fn render_window_switcher_surface(
             rounded_rect(api, cr, mpx, mpy, mpw, 15.0, 7.5);
             rgba(cr, acc.r, acc.g, acc.b, if is_sel { 0.88 } else { 0.30 });
             fill(cr);
-            let (mr, mg, mb) = if is_sel { (1.0, 1.0, 1.0) } else { (fg_r, fg_g, fg_b) };
+            let (mr, mg, mb) = if is_sel {
+                (acc_fg.r, acc_fg.g, acc_fg.b)
+            } else {
+                (fg_r, fg_g, fg_b)
+            };
             draw_text_line(api, cr, mtxt, mpx + 5.0, mpy + 10.8, 9.2, true, mr, mg, mb, 0.95);
         }
 

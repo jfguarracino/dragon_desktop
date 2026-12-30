@@ -5,6 +5,8 @@
 mod browser;
 #[path = "ui_appearance/callbacks.rs"]
 mod callbacks;
+#[path = "ui_appearance/color_dialog.rs"]
+mod color_dialog;
 #[path = "ui_appearance/css.rs"]
 mod css;
 #[path = "ui_appearance/model.rs"]

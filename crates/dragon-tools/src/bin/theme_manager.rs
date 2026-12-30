@@ -37,7 +37,7 @@ use clap::Parser;
 use dragon_ui::color::ColorRgb;
 use dragon_ui::system_status::load_active_background;
 use dragon_ui::theme_model::{
-    deploy_bes_theme_defaults, export_bes_theme_templates, BesTheme, ComponentType,
+    deploy_bes_theme_defaults, export_bes_theme_templates, AccentColor, BesTheme, ComponentType,
 };
 use dragon_common::brightness::{
     apply_screen_brightness, get_current_brightness, step_screen_brightness,
@@ -87,7 +87,7 @@ fn main() -> anyhow::Result<()> {
         println!("  Surface:          {}", if active.is_glass() { "Glass" } else { "Solid" });
         println!(
             "  Active Border:    {}",
-            if active.active_window_border { "On (2px teal)" } else { "Off" }
+            if active.active_window_border { "On (2px accent)" } else { "Off" }
         );
         println!("  Preset:           {}", active.is_preset);
         println!("  Windows Color:    {}", active.window_color);
@@ -95,7 +95,11 @@ fn main() -> anyhow::Result<()> {
         println!("  Menu Color:       {}", active.menu_color);
         println!("  Terminal Color:   {} (Strictly 100% Opaque)", active.terminal_color);
         println!("  Terminal Opacity: {:.2}", active.terminal_opacity);
-        println!("  Accent Color:     {}", active.taskbar_accent);
+        println!(
+            "  Accent Color:     {} ({})",
+            active.accent_color().label(),
+            active.taskbar_accent
+        );
         let bg = load_active_background();
         println!(
             "  Background:       {} (BG: {}, Logo: {})",
@@ -174,13 +178,21 @@ fn main() -> anyhow::Result<()> {
                         || item.name.to_lowercase() == target_lower
                 })
         });
-        if let Some(t) = matched {
+        if let Some(mut t) = matched {
+            if let Some(ref accent_name) = cli.accent {
+                let Some(acc) = AccentColor::from_name(accent_name) else {
+                    eprintln!("✗ Invalid accent color '{accent_name}'. Valid: teal, red, orange, yellow, green, blue, purple, pink, gray.");
+                    std::process::exit(1);
+                };
+                t = t.with_accent_color(acc);
+            }
             apply_theme(&t)?;
             println!(
-                "✓ Successfully applied theme '{}' [{}] (Surface: {}, Terminal opacity: 100%).",
+                "✓ Successfully applied theme '{}' [{}] (Surface: {}, Accent: {}, Terminal opacity: 100%).",
                 t.name,
                 t.id,
-                if t.is_glass() { "Glass" } else { "Solid" }
+                if t.is_glass() { "Glass" } else { "Solid" },
+                t.accent_color().short_label()
             );
             return Ok(());
         } else {
@@ -189,11 +201,34 @@ fn main() -> anyhow::Result<()> {
         }
     }
 
+    // 5a. Set system accent color independently while preserving Light/Dark, Glass, and Border
+    if let Some(ref accent_name) = cli.accent {
+        let Some(acc) = AccentColor::from_name(accent_name) else {
+            eprintln!("✗ Invalid accent color '{accent_name}'. Valid: teal, red, orange, yellow, green, blue, purple, pink, gray.");
+            std::process::exit(1);
+        };
+        let active = load_active_theme();
+        let next = BesTheme::for_mode_with_accent(active.is_dark(), active.is_glass(), acc)
+            .with_active_window_border(active.active_window_border);
+        apply_theme(&next)?;
+        println!(
+            "✓ Set system accent color to {} ({}) for '{}'.",
+            acc.label(),
+            next.taskbar_accent,
+            next.name
+        );
+        return Ok(());
+    }
+
     // 5b. Toggle Glass surface style or Light/Dark mode while preserving user preferences
     if let Some(glass_enabled) = cli.glass {
         let active = load_active_theme();
-        let next = BesTheme::for_mode(active.is_dark(), glass_enabled)
-            .with_active_window_border(active.active_window_border);
+        let next = BesTheme::for_mode_with_accent(
+            active.is_dark(),
+            glass_enabled,
+            active.accent_color(),
+        )
+        .with_active_window_border(active.active_window_border);
         apply_theme(&next)?;
         println!(
             "✓ Switched theme to '{}' [{}] (Surface: {}).",
@@ -207,7 +242,7 @@ fn main() -> anyhow::Result<()> {
         let active = load_active_theme();
         let next_dark = if cli.toggle_mode { !active.is_dark() } else { active.is_dark() };
         let next_glass = if cli.toggle_glass { !active.is_glass() } else { active.is_glass() };
-        let next = BesTheme::for_mode(next_dark, next_glass)
+        let next = BesTheme::for_mode_with_accent(next_dark, next_glass, active.accent_color())
             .with_active_window_border(active.active_window_border);
         apply_theme(&next)?;
         println!(

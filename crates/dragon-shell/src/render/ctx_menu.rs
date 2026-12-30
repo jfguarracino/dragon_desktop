@@ -53,7 +53,7 @@ pub fn rollout_menu_palette(theme: &BesThemeState) -> RolloutMenuPalette {
             separator: parse_hex_rgb("#333A45", theme.border),
             separator_alpha: 0.90,
             disabled_fg: parse_hex_rgb("#9CA3AF", white),
-            hover_bg: parse_hex_rgb("#00A896", theme.menu_accent),
+            hover_bg: theme.menu_accent,
             hover_fg: black,
         }
     } else {
@@ -67,7 +67,7 @@ pub fn rollout_menu_palette(theme: &BesThemeState) -> RolloutMenuPalette {
             separator: parse_hex_rgb("#CBD5E1", theme.border),
             separator_alpha: 0.90,
             disabled_fg: parse_hex_rgb("#64748B", black),
-            hover_bg: parse_hex_rgb("#014D4E", theme.menu_accent),
+            hover_bg: theme.menu_accent,
             hover_fg: white,
         }
     }

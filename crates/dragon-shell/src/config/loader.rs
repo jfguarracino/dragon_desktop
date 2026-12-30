@@ -5,6 +5,7 @@ use super::{
     BES_MODE_FLOATING, BES_MODE_TASKBAR, BES_POS_BOTTOM, BES_POS_LEFT, BES_POS_RIGHT, BES_POS_TOP,
     BES_SIZE_LARGE, BES_SIZE_MEDIUM, BES_SIZE_SMALL,
 };
+use dragon_common::accent::AccentColor;
 use dragon_common::config::{find_besos_config_file, parse_hex_rgb, parse_toml_kv};
 use dragon_common::display_ipc::{load_ui_scale, resolve_ui_scale_components};
 use std::fs;
@@ -70,6 +71,8 @@ pub fn load_shell_configs(
 }
 
 fn apply_theme_toml(content: &str, theme: &mut BesThemeState) {
+    let mut explicit_accent: Option<AccentColor> = None;
+    let mut accent_hex_hint: Option<String> = None;
     for (k, v) in parse_toml_kv(content) {
         match k.as_str() {
             "id" => {
@@ -89,15 +92,23 @@ fn apply_theme_toml(content: &str, theme: &mut BesThemeState) {
                     theme.is_glass = true;
                 }
             }
+            "accent_color" => explicit_accent = AccentColor::from_name(&v),
             "window_color" => theme.window_bg = parse_hex_rgb(&v, theme.window_bg),
             "taskbar_color" => theme.taskbar_bg = parse_hex_rgb(&v, theme.taskbar_bg),
             "menu_color" => theme.menu_bg = parse_hex_rgb(&v, theme.menu_bg),
             "window_border" => theme.border = parse_hex_rgb(&v, theme.border),
-            "taskbar_accent" => theme.accent = parse_hex_rgb(&v, theme.accent),
+            "taskbar_accent" => {
+                theme.accent = parse_hex_rgb(&v, theme.accent);
+                accent_hex_hint = Some(v);
+            }
             "menu_accent" => theme.menu_accent = parse_hex_rgb(&v, theme.menu_accent),
             _ => {}
         }
     }
+    theme.is_dark = theme.window_bg.luma() <= 140.0;
+    theme.accent_color = explicit_accent
+        .or_else(|| accent_hex_hint.as_deref().and_then(AccentColor::from_hex_hint))
+        .unwrap_or(AccentColor::Teal);
 }
 
 fn apply_background_toml(content: &str, bg: &mut BesBackgroundState) {

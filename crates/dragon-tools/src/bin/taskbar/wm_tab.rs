@@ -29,11 +29,13 @@ fn send_wm_command(wire: &str) {
     }
 }
 
-pub fn format_auto_tile_status(enabled: bool) -> &'static str {
+pub fn format_auto_tile_status(enabled: bool) -> String {
     if enabled {
-        "<span size='small' foreground='#00A896'><b>Status: Auto-Tiling Active</b> (new windows auto-arrange in a non-overlapping grid)</span>"
+        let (acc, is_dark) = dragon_common::accent::load_active_system_accent();
+        let hex = acc.hex_for_theme(is_dark);
+        format!("<span size='small' foreground='{hex}'><b>Status: Auto-Tiling Active</b> (new windows auto-arrange in a non-overlapping grid)</span>")
     } else {
-        "<span size='small' foreground='#64748B'>Status: Manual Anchoring (drag edges/corners or click <b>Tile All</b> anytime)</span>"
+        "<span size='small' foreground='#64748B'>Status: Manual Anchoring (drag edges/corners or click <b>Tile All</b> anytime)</span>".to_string()
     }
 }
 
@@ -105,7 +107,7 @@ unsafe fn sync_wm_widgets_from_draft(st: &WmTabState) {
     if !st.status_lbl.is_null() {
         gtk_label_set_markup(
             st.status_lbl,
-            cstr(format_auto_tile_status(st.draft.auto_tile)).as_ptr(),
+            cstr(&format_auto_tile_status(st.draft.auto_tile)).as_ptr(),
         );
     }
     WM_TAB_SYNCING.store(false, Ordering::Release);
@@ -124,7 +126,7 @@ unsafe extern "C" fn on_auto_tile_switched(
         st.draft.auto_tile = active;
         send_wm_command(if active { "auto on" } else { "auto off" });
         if !st.status_lbl.is_null() {
-            gtk_label_set_markup(st.status_lbl, cstr(format_auto_tile_status(active)).as_ptr());
+            gtk_label_set_markup(st.status_lbl, cstr(&format_auto_tile_status(active)).as_ptr());
         }
         st.on_change_cb
     } else {
@@ -236,7 +238,8 @@ pub unsafe fn build_wm_tab(on_change_cb: Option<fn()>) -> *mut c_void {
     gtk_box_pack_start(row_auto, switch_auto, 0, 0, 0);
     gtk_box_pack_start(card_tile, row_auto, 0, 0, 2);
 
-    let lbl_status = add_markup_label(card_tile, format_auto_tile_status(cfg.auto_tile), true, 1);
+    let status_markup = format_auto_tile_status(cfg.auto_tile);
+    let lbl_status = add_markup_label(card_tile, &status_markup, true, 1);
 
     let box_gap = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     let lbl_gap = gtk_label_new(std::ptr::null());

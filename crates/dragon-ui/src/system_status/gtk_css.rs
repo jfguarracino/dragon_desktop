@@ -4,7 +4,7 @@
 
 use crate::theme_model::{BesTheme, ComponentType};
 
-use super::menu_css::generate_rollout_menu_css;
+use super::menu_css::{generate_rollout_menu_css, rollout_accent_fg_hex};
 use super::widgets_css::{generate_notebook_tabs_css, generate_surface_css};
 
 /// Generates unified Dragon GTK3/GTK4 CSS enforcing active tonal surfaces, continuous
@@ -36,9 +36,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             .contrasting_text_hex()
     };
     let accent = &theme.taskbar_accent;
-    let accent_fg = theme
-        .get_component_color(ComponentType::Accent)
-        .contrasting_text_hex();
+    let accent_fg = rollout_accent_fg_hex(accent, is_dark);
 
     // Glass windows use high-legibility 0.90 opacity + crisp 1px specular outer border.
     // Headerbar and window body share identical flat rgba fill with zero seam shadow at the junction.
@@ -121,24 +119,14 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         (format!("1px solid {deco_border}"), deco_shadow.to_string())
     };
 
-    // Minimalist ghost glyphs with soft hover pills; Close hover uses BesOS teals (Decision A3).
-    let (ctrl_fg, ctrl_backdrop_fg, ctrl_hover_bg, close_hover_bg, close_hover_fg) = if is_dark {
-        (
-            "#CBD5E1",
-            "rgba(203, 213, 225, 0.55)",
-            "rgba(255, 255, 255, 0.11)",
-            "#00A896",
-            "#000000",
-        )
+    // Minimalist ghost glyphs with soft hover pills; Close hover uses the active system accent.
+    let (ctrl_fg, ctrl_backdrop_fg, ctrl_hover_bg) = if is_dark {
+        ("#CBD5E1", "rgba(203, 213, 225, 0.55)", "rgba(255, 255, 255, 0.11)")
     } else {
-        (
-            "#334155",
-            "rgba(51, 65, 85, 0.52)",
-            "rgba(15, 23, 42, 0.08)",
-            "#014D4E",
-            "#FFFFFF",
-        )
+        ("#334155", "rgba(51, 65, 85, 0.52)", "rgba(15, 23, 42, 0.08)")
     };
+    let close_hover_bg = accent.as_str();
+    let close_hover_fg = accent_fg;
 
     let active_tab_bg = if is_glass {
         if is_dark {

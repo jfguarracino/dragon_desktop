@@ -175,11 +175,20 @@ pub unsafe fn draw_lock_squircle_cairo(
     let box_sz = (sz - inset * 2.0).max(4.0);
     let rad = box_sz * 0.25;
 
-    let (fr, fg, fb) = if hovered {
-        (0.078, 0.722, 0.651) // #14B8A6
+    let theme = crate::system_status::load_active_theme_with_fallback(false);
+    let accent_color = theme.accent_color();
+    let hex = if hovered {
+        accent_color.hover_hex_for_theme(theme.is_dark())
     } else {
-        (0.059, 0.463, 0.431) // #0F766E
+        accent_color.hex_for_theme(theme.is_dark())
     };
+    let (fr, fg, fb) = crate::color::ColorRgb::from_hex(hex)
+        .map(|c| c.floats())
+        .unwrap_or(if hovered {
+            (0.078, 0.722, 0.651)
+        } else {
+            (0.059, 0.463, 0.431)
+        });
 
     cairo_save(cr);
     add_rounded_rect_path(cr, cx - half + inset, cy - half + inset, box_sz, box_sz, rad);

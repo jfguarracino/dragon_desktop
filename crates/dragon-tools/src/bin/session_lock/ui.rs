@@ -11,7 +11,7 @@ use dragon_ui::power_ui::{
 use dragon_ui::system_status::{
     generate_besos_gtk_css, load_active_theme_with_fallback,
 };
-use dragon_ui::theme_model::{BesTheme, ComponentType};
+use dragon_ui::theme_model::BesTheme;
 use chrono::Local;
 
 use crate::auth::{cleanup_pid_file, current_hostname, verify_user_password};
@@ -153,12 +153,15 @@ unsafe extern "C" fn on_lock_destroy(w: *mut c_void, data: *mut c_void) {
 pub fn build_lock_css(theme: &BesTheme) -> String {
     let base_css = generate_besos_gtk_css(theme);
     let accent = &theme.menu_accent;
-    let accent_fg = theme
-        .get_component_color(ComponentType::Accent)
-        .contrasting_text_hex();
     let card_bg = if theme.is_dark() { "#222832" } else { "#FFFFFF" };
     let card_fg = if theme.is_dark() { "#F8FAFC" } else { "#0F172A" };
     let border = &theme.window_border;
+
+    let unlock_bg = theme.accent_color().hex_for_theme(theme.is_dark());
+    let unlock_hover = theme.accent_color().hover_hex_for_theme(theme.is_dark());
+    let unlock_fg = dragon_ui::system_status::rollout_accent_fg_hex(unlock_bg, theme.is_dark());
+    let unlock_hover_fg =
+        dragon_ui::system_status::rollout_accent_fg_hex(unlock_hover, theme.is_dark());
 
     format!(
         r#"
@@ -186,22 +189,25 @@ pub fn build_lock_css(theme: &BesTheme) -> String {
             color: #CBD5E1;
         }}
         button.unlock-btn, button.unlock-btn:backdrop {{
-            background-color: #0F766E;
+            background-color: {unlock_bg};
             background-image: none;
-            color: #FFFFFF;
+            color: {unlock_fg};
             font-weight: bold;
-            border: 1px solid #14B8A6;
+            border: 1px solid {unlock_hover};
             border-radius: 999px;
             padding: 9px 24px;
             box-shadow: none;
             text-shadow: none;
         }}
         button.unlock-btn label {{
-            color: #FFFFFF;
+            color: {unlock_fg};
         }}
         button.unlock-btn:hover {{
-            background-color: #14B8A6;
-            color: {accent_fg};
+            background-color: {unlock_hover};
+            color: {unlock_hover_fg};
+        }}
+        button.unlock-btn:hover label {{
+            color: {unlock_hover_fg};
         }}
         button.lock-power-btn, button.lock-power-btn:backdrop {{
             background-color: transparent;

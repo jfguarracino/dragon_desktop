@@ -1,8 +1,10 @@
 //! Appearance UI state, segmented pill sync, background preview rendering, and file browser list.
 
 use std::ffi::c_void;
+use std::fs;
 use std::path::PathBuf;
 
+use dragon_common::accent::{is_system_accent_svg, recolor_system_svg_bytes, AccentColor};
 use dragon_common::icon_color::AronnaxIconColor;
 use dragon_ui::gtk_sys::*;
 
@@ -25,6 +27,8 @@ pub(super) struct AppearanceUiState {
     pub(super) switch_dark_mode: *mut c_void,
     pub(super) switch_glass_mode: *mut c_void,
     pub(super) switch_active_border: *mut c_void,
+    pub(super) img_accent_swatch: *mut c_void,
+    pub(super) lbl_accent_btn: *mut c_void,
     pub(super) lbl_active_theme_badge: *mut c_void,
     pub(super) lbl_current_dir: *mut c_void,
     pub(super) lbl_item_count: *mut c_void,
@@ -70,6 +74,17 @@ pub(super) unsafe fn sync_theme_labels(s: &mut AppearanceUiState) {
         (true, true) => "Glass Dark",
     };
     gtk_label_set_text(s.lbl_active_theme_badge, cstr(badge_text).as_ptr());
+    refresh_accent_swatch_image(
+        s.img_accent_swatch,
+        s.session.pending_accent,
+        s.session.pending_dark,
+        18,
+        false,
+    );
+    if !s.lbl_accent_btn.is_null() {
+        let lbl = format!("Color · {}", s.session.pending_accent.short_label());
+        gtk_label_set_text(s.lbl_accent_btn, cstr(&lbl).as_ptr());
+    }
 }
 
 unsafe fn set_preview_badge(badge: *mut c_void, text: &str, active: bool) {
@@ -101,8 +116,31 @@ pub(super) unsafe fn update_background_preview(s: &mut AppearanceUiState) -> boo
     let info = gdk_pixbuf_get_file_info(c_path.as_ptr(), &mut orig_w, &mut orig_h);
     let dims = (!info.is_null() && orig_w > 0 && orig_h > 0).then_some((orig_w, orig_h));
 
-    let pb =
-        gdk_pixbuf_new_from_file_at_scale(c_path.as_ptr(), 380, 185, 1, std::ptr::null_mut());
+    let is_svg = img_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+    let pb = if is_svg
+        && s.session.pending_accent != AccentColor::Teal
+        && is_system_accent_svg(&path_str)
+    {
+        if let Ok(raw) = fs::read(&img_path) {
+            let recolored =
+                recolor_system_svg_bytes(&raw, s.session.pending_accent, s.session.pending_dark);
+            let (tw, th) = match dims {
+                Some((ow, oh)) => {
+                    let sc = (360.0 / ow as f64).min(168.0 / oh as f64);
+                    (((ow as f64) * sc).round().max(1.0) as i32, ((oh as f64) * sc).round().max(1.0) as i32)
+                }
+                None => (299, 168),
+            };
+            load_svg_bytes_as_pixbuf_size(&recolored, tw, th)
+        } else {
+            gdk_pixbuf_new_from_file_at_scale(c_path.as_ptr(), 360, 168, 1, std::ptr::null_mut())
+        }
+    } else {
+        gdk_pixbuf_new_from_file_at_scale(c_path.as_ptr(), 360, 168, 1, std::ptr::null_mut())
+    };
 
     let (fname, detail) = format_image_meta(&img_path, dims);
     let markup = format!("<b>{}</b>", escape_markup(&fname));
@@ -138,6 +176,10 @@ pub(super) unsafe fn rebuild_file_browser_list() {
     let Some(ref mut s) = *std::ptr::addr_of_mut!(APPEARANCE_UI) else {
         return;
     };
+    rebuild_file_browser_list_for(s);
+}
+
+pub(super) unsafe fn rebuild_file_browser_list_for(s: &mut AppearanceUiState) {
 
     for w in s.row_widgets.drain(..) {
         gtk_widget_destroy(w);
@@ -247,10 +289,11 @@ pub(super) unsafe fn apply_live_appearance_toggles(
     dark_enabled: bool,
     glass_enabled: bool,
     active_border: bool,
+    accent: AccentColor,
 ) {
     match s
         .session
-        .apply_live_theme_toggles(dark_enabled, glass_enabled, active_border)
+        .apply_live_theme_toggles(dark_enabled, glass_enabled, active_border, accent)
     {
         Ok(_) => {
             apply_besos_theme();
@@ -258,8 +301,11 @@ pub(super) unsafe fn apply_live_appearance_toggles(
                 s.css_provider,
                 s.session.applied.is_dark(),
                 s.session.applied.is_glass(),
+                s.session.applied.accent_color(),
             );
             sync_theme_labels(s);
+            let _ = update_background_preview(s);
+            rebuild_file_browser_list_for(s);
             sync_action_buttons(s);
             let target_theme = theme_for_appearance_toggles(dark_enabled, glass_enabled);
             let border_note = if active_border {
@@ -269,11 +315,16 @@ pub(super) unsafe fn apply_live_appearance_toggles(
             };
             let msg = if s.session.has_uncommitted_theme_change() {
                 format!(
-                    "Live preview: {}{border_note} — click Save to keep or Cancel to revert.",
-                    target_theme.name
+                    "Live preview: {} · {}{border_note} — click Save to keep or Cancel to revert.",
+                    target_theme.name,
+                    accent.short_label()
                 )
             } else {
-                format!("{}{border_note} is currently saved.", target_theme.name)
+                format!(
+                    "{} · {}{border_note} is currently saved.",
+                    target_theme.name,
+                    accent.short_label()
+                )
             };
             gtk_label_set_text(s.lbl_status, cstr(&msg).as_ptr());
         }

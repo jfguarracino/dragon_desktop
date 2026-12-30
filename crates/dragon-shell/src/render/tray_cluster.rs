@@ -95,10 +95,11 @@ pub unsafe fn draw_power_button_squircle(
     restore(cr);
 }
 
-/// Draws the BesOS Teal Squircle Lock Screen Button (teal fill, white outline, white padlock symbol).
+/// Draws the BesOS Accent Squircle Lock Screen Button (active accent fill, contrasting padlock).
 ///
 /// # Safety
 /// `cr` must be a valid, non-null `cairo_t*` pointer.
+#[allow(clippy::too_many_arguments)]
 pub unsafe fn draw_lock_button_squircle(
     api: &CairoApi,
     cr: *mut c_void,
@@ -106,6 +107,8 @@ pub unsafe fn draw_lock_button_squircle(
     cy: f64,
     sz: f64,
     hovered: bool,
+    accent: Rgb,
+    hover_accent: Rgb,
 ) {
     let (
         Some(save),
@@ -148,15 +151,16 @@ pub unsafe fn draw_lock_button_squircle(
 
     save(cr);
     api.rounded_rect_path(cr, cx - half + inset, cy - half + inset, box_sz, box_sz, rad);
-    let (fr, fg, fb) = if hovered {
-        (0.078, 0.722, 0.651) // #14B8A6
+    let fill_rgb = if hovered { hover_accent } else { accent };
+    let glyph = if fill_rgb.luma() > 150.0 {
+        Rgb::new(0.08, 0.10, 0.14)
     } else {
-        (0.059, 0.463, 0.431) // #0F766E
+        Rgb::new(1.0, 1.0, 1.0)
     };
-    rgba(cr, fr, fg, fb, 1.0);
+    rgba(cr, fill_rgb.r, fill_rgb.g, fill_rgb.b, 1.0);
     fill_p(cr);
 
-    rgba(cr, 1.0, 1.0, 1.0, 0.98);
+    rgba(cr, glyph.r, glyph.g, glyph.b, 0.98);
     lw(cr, outline_w);
     ljoin(cr, CAIRO_LINE_JOIN_ROUND);
     stroke(cr);
@@ -164,7 +168,7 @@ pub unsafe fn draw_lock_button_squircle(
     let sr = (box_sz * 0.145).max(2.2);
     let shackle_cy = cy - box_sz * 0.13;
     let body_top = cy - box_sz * 0.02;
-    rgba(cr, 1.0, 1.0, 1.0, 1.0);
+    rgba(cr, glyph.r, glyph.g, glyph.b, 1.0);
     lw(cr, (box_sz * 0.09).max(1.3));
     lcap(cr, CAIRO_LINE_CAP_ROUND);
     ljoin(cr, CAIRO_LINE_JOIN_ROUND);
@@ -180,7 +184,7 @@ pub unsafe fn draw_lock_button_squircle(
     api.rounded_rect_path(cr, cx - bw * 0.5, body_top, bw, bh, (bw * 0.18).max(1.5));
     fill(cr);
 
-    rgba(cr, fr, fg, fb, 1.0);
+    rgba(cr, fill_rgb.r, fill_rgb.g, fill_rgb.b, 1.0);
     nsub(cr);
     arc(cr, cx, body_top + bh * 0.46, (box_sz * 0.055).max(1.0), 0.0, 2.0 * PI);
     fill(cr);

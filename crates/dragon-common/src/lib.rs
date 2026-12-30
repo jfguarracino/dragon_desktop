@@ -1,5 +1,6 @@
 //! Shared utilities for Dragon Desktop compositor hooks, shell plugins, and tools (`dragon-common`).
 
+pub mod accent;
 pub mod brightness;
 pub mod cairo;
 pub mod color_temp;

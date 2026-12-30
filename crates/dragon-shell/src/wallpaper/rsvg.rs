@@ -1,10 +1,12 @@
 //! `librsvg-2.so.2` dynamic binding and SVG rendering into Cairo contexts/surfaces.
 
 use super::{compute_aspect_fill_rect, compute_aspect_fit_rect, opt_sym, WallpaperImageApi};
+use dragon_common::accent::{is_system_accent_svg, recolor_system_svg_bytes, AccentColor};
 use dragon_common::cairo::{CairoApi, CAIRO_OPERATOR_OVER, CAIRO_OPERATOR_SOURCE};
 use dragon_common::config::Rgb;
 use dragon_common::sys::{dlopen, RTLD_LAZY};
 use std::ffi::{c_char, c_int, c_void, CString};
+use std::fs;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -151,10 +153,22 @@ impl WallpaperImageApi {
         else {
             return false;
         };
-        let Ok(c_path) = CString::new(path) else {
-            return false;
+        let handle = if self.active_accent != AccentColor::Teal && is_system_accent_svg(path) {
+            if let (Some(new_from_data), Ok(raw)) = (self.rsvg_new_from_data, fs::read(path)) {
+                let recolored = recolor_system_svg_bytes(&raw, self.active_accent, self.active_dark);
+                new_from_data(recolored.as_ptr(), recolored.len(), std::ptr::null_mut())
+            } else {
+                let Ok(c_path) = CString::new(path) else {
+                    return false;
+                };
+                new_from_file(c_path.as_ptr(), std::ptr::null_mut())
+            }
+        } else {
+            let Ok(c_path) = CString::new(path) else {
+                return false;
+            };
+            new_from_file(c_path.as_ptr(), std::ptr::null_mut())
         };
-        let handle = new_from_file(c_path.as_ptr(), std::ptr::null_mut());
         if handle.is_null() {
             return false;
         }
@@ -214,10 +228,22 @@ impl WallpaperImageApi {
             return false;
         };
 
-        let Ok(c_path) = CString::new(path) else {
-            return false;
+        let handle = if self.active_accent != AccentColor::Teal && is_system_accent_svg(path) {
+            if let (Some(new_from_data), Ok(raw)) = (self.rsvg_new_from_data, fs::read(path)) {
+                let recolored = recolor_system_svg_bytes(&raw, self.active_accent, self.active_dark);
+                new_from_data(recolored.as_ptr(), recolored.len(), std::ptr::null_mut())
+            } else {
+                let Ok(c_path) = CString::new(path) else {
+                    return false;
+                };
+                new_from_file(c_path.as_ptr(), std::ptr::null_mut())
+            }
+        } else {
+            let Ok(c_path) = CString::new(path) else {
+                return false;
+            };
+            new_from_file(c_path.as_ptr(), std::ptr::null_mut())
         };
-        let handle = new_from_file(c_path.as_ptr(), std::ptr::null_mut());
         if handle.is_null() {
             return false;
         }

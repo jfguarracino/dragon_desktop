@@ -46,9 +46,10 @@ pub struct TermMenuPalette {
     pub hover_fg: Rgb,
 }
 
-pub fn terminal_menu_palette(is_dark: bool, is_glass: bool) -> TermMenuPalette {
+pub fn terminal_menu_palette(is_dark: bool, is_glass: bool, accent: Rgb) -> TermMenuPalette {
     let white = Rgb::new(1.0, 1.0, 1.0);
     let black = Rgb::new(0.0, 0.0, 0.0);
+    let hover_fg = if accent.luma() > 110.0 { black } else { white };
     if is_dark {
         TermMenuPalette {
             bg: black,
@@ -60,8 +61,8 @@ pub fn terminal_menu_palette(is_dark: bool, is_glass: bool) -> TermMenuPalette {
                 parse_hex_rgb("#343D4B", white)
             },
             border_alpha: if is_glass { 0.30 } else { 0.96 },
-            hover_bg: parse_hex_rgb("#00A896", white),
-            hover_fg: black,
+            hover_bg: accent,
+            hover_fg,
         }
     } else {
         TermMenuPalette {
@@ -70,29 +71,36 @@ pub fn terminal_menu_palette(is_dark: bool, is_glass: bool) -> TermMenuPalette {
             fg: black,
             border: parse_hex_rgb("#D4DCE6", black),
             border_alpha: if is_glass { 0.72 } else { 0.96 },
-            hover_bg: parse_hex_rgb("#014D4E", black),
-            hover_fg: white,
+            hover_bg: accent,
+            hover_fg,
         }
     }
 }
 
 /// Selects Dragon minimalist ghost window control colors (`bg`, `bg_alpha`, `fg`).
-/// `kind`: `0 = minimize`, `1 = maximize/restore`, `2 = close` (BesOS teal on hover).
-pub fn control_colors(kind: usize, hovered: bool, is_dark: bool, fallback: Rgb) -> (Rgb, f64, Rgb) {
+/// `kind`: `0 = minimize`, `1 = maximize/restore`, `2 = close` (active system accent on hover).
+pub fn control_colors(kind: usize, hovered: bool, is_dark: bool, accent: Rgb) -> (Rgb, f64, Rgb) {
     if !hovered {
         let fg_hex = if is_dark { "#CBD5E1" } else { "#334155" };
-        return (fallback, 0.0, parse_hex_rgb(fg_hex, fallback));
+        return (accent, 0.0, parse_hex_rgb(fg_hex, accent));
     }
-    let (bg_hex, bg_alpha, fg_hex) = match (kind == 2, is_dark) {
-        (true, true) => ("#00A896", 1.0, "#000000"),
-        (true, false) => ("#014D4E", 1.0, "#FFFFFF"),
-        (false, true) => ("#FFFFFF", 0.11, "#F8FAFC"),
-        (false, false) => ("#0F172A", 0.08, "#0F172A"),
+    if kind == 2 {
+        let fg = if accent.luma() > 110.0 {
+            Rgb::new(0.0, 0.0, 0.0)
+        } else {
+            Rgb::new(1.0, 1.0, 1.0)
+        };
+        return (accent, 1.0, fg);
+    }
+    let (bg_hex, bg_alpha, fg_hex) = if is_dark {
+        ("#FFFFFF", 0.11, "#F8FAFC")
+    } else {
+        ("#0F172A", 0.08, "#0F172A")
     };
     (
-        parse_hex_rgb(bg_hex, fallback),
+        parse_hex_rgb(bg_hex, accent),
         bg_alpha,
-        parse_hex_rgb(fg_hex, fallback),
+        parse_hex_rgb(fg_hex, accent),
     )
 }
 

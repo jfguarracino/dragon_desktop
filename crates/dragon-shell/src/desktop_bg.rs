@@ -201,8 +201,15 @@ pub(crate) unsafe fn render_wallpaper_into_image(
 }
 
 pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32, h: i32) {
+    let theme = st.ensure_theme().clone();
+    st.wp_api.set_active_accent(theme.accent_color, theme.is_dark);
     let bg = st.ensure_background().clone();
-    let cache_key = wallpaper_cache_key(&bg.wallpaper_path);
+    let cache_key = format!(
+        "{}|{}|{}",
+        wallpaper_cache_key(&bg.wallpaper_path),
+        theme.accent_color.as_str(),
+        theme.is_dark as i32
+    );
     if !st.clean_bg_surface.is_null() && st.last_wallpaper_loaded == cache_key {
         if let (Some(gw), Some(gh)) = (
             st.api.image_surface_get_width,
