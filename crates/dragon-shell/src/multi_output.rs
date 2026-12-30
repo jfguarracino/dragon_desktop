@@ -154,6 +154,8 @@ unsafe fn render_extra_bg_at_index(st: &mut ShellHookState, idx: usize) {
         return;
     }
 
+    let theme = st.ensure_theme().clone();
+    st.wp_api.set_active_accent(theme.accent_color, theme.is_dark);
     let bg = st.ensure_background().clone();
     let extra = &mut st.multi_out.extra_bgs[idx];
     let Some((buf_proxy, map, stride)) = acquire_double_shm(
@@ -238,6 +240,8 @@ pub(crate) unsafe fn paint_wallpaper_onto_secondary_target(
     if tmp.is_null() {
         return;
     }
+    let theme = st.ensure_theme().clone();
+    st.wp_api.set_active_accent(theme.accent_color, theme.is_dark);
     let bg = st.ensure_background().clone();
     let _guard = InternalCairoGuard::enter();
     render_wallpaper_into_image(&st.api, &mut st.wp_api, &bg, tmp, pix_w, pix_h);

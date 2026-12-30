@@ -315,13 +315,20 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
                 }
             }
         }
-        if displays_changed {
-            render_and_commit_bg(st);
-        }
-
         let prev_theme_id = st.theme.as_ref().map(|t| t.id.clone());
         let prev_theme_bg = st.theme.as_ref().map(|t| (t.taskbar_bg.r, t.taskbar_bg.g, t.taskbar_bg.b));
+        let prev_theme_accent = st.theme.as_ref().map(|t| {
+            (
+                t.accent_color,
+                t.is_dark,
+                t.is_glass,
+                t.accent.r,
+                t.accent.g,
+                t.accent.b,
+            )
+        });
         let prev_bg_wp = st.background.as_ref().map(|b| b.wallpaper_path.clone());
+        let prev_bg_col = st.background.as_ref().map(|b| (b.color.r, b.color.g, b.color.b));
         let prev_icon_color = st.icon_color;
         let prev_taskbar = st.taskbar;
         reload_config_state(st);
@@ -332,8 +339,19 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
 
         let theme_changed = st.theme.as_ref().map(|t| t.id.as_str()) != prev_theme_id.as_deref()
             || st.theme.as_ref().map(|t| (t.taskbar_bg.r, t.taskbar_bg.g, t.taskbar_bg.b)) != prev_theme_bg
+            || st.theme.as_ref().map(|t| {
+                (
+                    t.accent_color,
+                    t.is_dark,
+                    t.is_glass,
+                    t.accent.r,
+                    t.accent.g,
+                    t.accent.b,
+                )
+            }) != prev_theme_accent
             || st.icon_color != prev_icon_color;
-        let bg_changed = st.background.as_ref().map(|b| b.wallpaper_path.as_str()) != prev_bg_wp.as_deref();
+        let bg_changed = st.background.as_ref().map(|b| b.wallpaper_path.as_str()) != prev_bg_wp.as_deref()
+            || st.background.as_ref().map(|b| (b.color.r, b.color.g, b.color.b)) != prev_bg_col;
         let config_changed = theme_changed
             || bg_changed
             || st.taskbar.mode != prev_taskbar.mode
@@ -358,17 +376,17 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
             .last_status_poll_at
             .is_none_or(|t| t.elapsed().as_millis() >= 1500);
 
+        if config_changed || displays_changed {
+            render_and_commit_bg(st);
+            render_and_commit_all_extra_bgs(st);
+            st.last_bg_sig_poll_at = Some(std::time::Instant::now());
+            flushed_work = true;
+        }
         if windows_changed || ws_changed || config_changed || displays_changed || status_stale {
             if config_changed || displays_changed || status_stale {
-                if config_changed || displays_changed {
-                    st.last_bg_sig_poll_at = None;
-                }
                 render_and_commit_panel(st);
             } else {
                 render_and_commit_panel_fast(st);
-            }
-            if bg_changed || theme_changed || displays_changed {
-                render_and_commit_all_extra_bgs(st);
             }
             flushed_work = true;
         }

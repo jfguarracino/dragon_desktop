@@ -192,11 +192,16 @@ pub fn apply_theme(theme: &BesTheme) -> anyhow::Result<()> {
 
     // Keep legacy ~/.config/besos mirror synchronized so BesOS-native apps (e.g. bes-store,
     // bes-install) always read the exact active accent & theme written by dragon-appearance.
-    if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
-        let legacy_dir = PathBuf::from(home).join(".config/besos");
-        if legacy_dir != config_dir && fs::create_dir_all(&legacy_dir).is_ok() {
-            let _ = write_file_atomic(&legacy_dir.join("active-theme.toml"), &toml_str);
-            let _ = write_file_atomic(&legacy_dir.join("terminal.toml"), &term_toml);
+    // Skip mirroring when explicit config-dir overrides are set (e.g. unit tests or ISO staging).
+    if std::env::var_os("DRAGON_CONFIG_DIR").is_none()
+        && std::env::var_os("BESOS_CONFIG_DIR").is_none()
+    {
+        if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+            let legacy_dir = PathBuf::from(home).join(".config/besos");
+            if legacy_dir != config_dir && fs::create_dir_all(&legacy_dir).is_ok() {
+                let _ = write_file_atomic(&legacy_dir.join("active-theme.toml"), &toml_str);
+                let _ = write_file_atomic(&legacy_dir.join("terminal.toml"), &term_toml);
+            }
         }
     }
 

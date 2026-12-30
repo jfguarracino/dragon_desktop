@@ -98,6 +98,7 @@ pub unsafe fn render_panel_buffer(
         }
     }
 
+    wp_api.set_active_accent(theme.accent_color, theme.is_dark);
     let s = taskbar.scale;
     let fg = theme.taskbar_bg.contrasting_fg();
     let horiz = taskbar.position == BES_POS_BOTTOM || taskbar.position == BES_POS_TOP;

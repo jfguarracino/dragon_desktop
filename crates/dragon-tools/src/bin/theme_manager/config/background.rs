@@ -29,6 +29,17 @@ fn persist_desktop_background(bg: DesktopBackground) -> anyhow::Result<DesktopBa
     let toml_str = toml::to_string_pretty(&BgWrapper { background: &bg })?;
     write_file_atomic(&get_background_config_path(), &toml_str)?;
 
+    if std::env::var_os("DRAGON_CONFIG_DIR").is_none()
+        && std::env::var_os("BESOS_CONFIG_DIR").is_none()
+    {
+        if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
+            let legacy_dir = std::path::PathBuf::from(home).join(".config/besos");
+            if legacy_dir != config_dir && fs::create_dir_all(&legacy_dir).is_ok() {
+                let _ = write_file_atomic(&legacy_dir.join("background.toml"), &toml_str);
+            }
+        }
+    }
+
     let bg_ron = generate_bes_background_ron(Some(&bg.wallpaper));
     let _ = fs::write(config_dir.join("wallpaper.ron"), &bg_ron);
 
@@ -40,10 +51,14 @@ fn persist_desktop_background(bg: DesktopBackground) -> anyhow::Result<DesktopBa
     }
 
     if current_uid() == 0 {
-        let skel_besos = Path::new("/etc/skel/.config/besos");
-        if fs::create_dir_all(skel_besos).is_ok() {
-            let _ = fs::write(skel_besos.join("background.toml"), &toml_str);
-            let _ = fs::write(skel_besos.join("wallpaper.ron"), &bg_ron);
+        for skel_dir in [
+            Path::new("/etc/skel/.config/dragon"),
+            Path::new("/etc/skel/.config/besos"),
+        ] {
+            if fs::create_dir_all(skel_dir).is_ok() {
+                let _ = write_file_atomic(&skel_dir.join("background.toml"), &toml_str);
+                let _ = fs::write(skel_dir.join("wallpaper.ron"), &bg_ron);
+            }
         }
     }
 

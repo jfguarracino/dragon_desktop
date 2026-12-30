@@ -122,7 +122,7 @@ unsafe fn draw_vector_desktop_icon(
     cx: f64,
     y: f64,
     hint: DesktopIconHint,
-    accent: Rgb,
+    theme: &BesThemeState,
     icon_color: AronnaxIconColor,
     elevated: bool,
 ) {
@@ -158,9 +158,21 @@ unsafe fn draw_vector_desktop_icon(
     let y0 = if elevated { y + 5.0 } else { y + 10.0 };
     match hint {
         DesktopIconHint::Folder => {
-            let pal = icon_color.palette();
-            let light = pal.light_rgb();
-            let dark = pal.dark_rgb();
+            let (light, dark) = if icon_color == AronnaxIconColor::Default {
+                let pal = theme.accent_color.palette();
+                let (l_hex, d_hex) = if theme.is_dark {
+                    (pal.dark_hex, pal.mid_hex)
+                } else {
+                    (pal.mid_hex, pal.light_hex)
+                };
+                (
+                    dragon_common::config::parse_hex_rgb(l_hex, theme.accent),
+                    dragon_common::config::parse_hex_rgb(d_hex, theme.accent),
+                )
+            } else {
+                let pal = icon_color.palette();
+                (pal.light_rgb(), pal.dark_rgb())
+            };
             rgba(cr, dark.r, dark.g, dark.b, 0.96);
             api.rounded_rect_path(cr, x0 + 3.0, y0 + 6.0, 22.0, 12.0, 4.0);
             fill(cr);
@@ -212,7 +224,7 @@ unsafe fn draw_vector_desktop_icon(
             rgba(cr, 0.38, 0.45, 0.55, 0.88);
             lw(cr, 1.4);
             stroke(cr);
-            rgba(cr, accent.r, accent.g, accent.b, 0.95);
+            rgba(cr, theme.accent.r, theme.accent.g, theme.accent.b, 0.95);
             api.rounded_rect_path(cr, x0 + 14.0, y0 + 12.0, sz - 28.0, 5.0, 2.0);
             fill(cr);
             rgba(cr, 0.30, 0.36, 0.44, 0.72);
@@ -277,7 +289,7 @@ pub(super) unsafe fn draw_desktop_item_tile(
 
     if !drew_icon {
         draw_vector_desktop_icon(
-            api, cr, cx, item.y, item.icon_hint, theme.accent, icon_color, is_lifted,
+            api, cr, cx, item.y, item.icon_hint, theme, icon_color, is_lifted,
         );
     }
 

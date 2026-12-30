@@ -205,10 +205,13 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
     st.wp_api.set_active_accent(theme.accent_color, theme.is_dark);
     let bg = st.ensure_background().clone();
     let cache_key = format!(
-        "{}|{}|{}",
+        "{}|{}|{}|{:.3},{:.3},{:.3}",
         wallpaper_cache_key(&bg.wallpaper_path),
         theme.accent_color.as_str(),
-        theme.is_dark as i32
+        theme.is_dark as i32,
+        bg.color.r,
+        bg.color.g,
+        bg.color.b
     );
     if !st.clean_bg_surface.is_null() && st.last_wallpaper_loaded == cache_key {
         if let (Some(gw), Some(gh)) = (

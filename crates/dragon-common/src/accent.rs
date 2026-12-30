@@ -234,10 +234,21 @@ pub fn recolor_system_svg_bytes<'a>(
         return Cow::Borrowed(svg_bytes);
     };
     let pal = accent.palette();
-    let (shadow, deep, mid, bright) = if is_dark {
-        (pal.light_hex, pal.mid_hex, pal.dark_hex, pal.highlight_hex)
+    let core_tint = match accent {
+        AccentColor::Teal => "#99F6E4",
+        AccentColor::Red => "#FEE2E2",
+        AccentColor::Orange => "#FFEDD5",
+        AccentColor::Yellow => "#FEF9C3",
+        AccentColor::Green => "#DCFCE7",
+        AccentColor::Blue => "#DBEAFE",
+        AccentColor::Purple => "#F3E8FF",
+        AccentColor::Pink => "#FCE7F3",
+        AccentColor::Gray => "#F1F5F9",
+    };
+    let (shadow, deep, mid, bright, core) = if is_dark {
+        (pal.light_hex, pal.mid_hex, pal.dark_hex, pal.highlight_hex, core_tint)
     } else {
-        (pal.shadow_hex, pal.light_hex, pal.mid_hex, pal.dark_hex)
+        (pal.shadow_hex, pal.light_hex, pal.mid_hex, pal.dark_hex, pal.highlight_hex)
     };
 
     let bytes = src.as_bytes();
@@ -260,9 +271,11 @@ pub fn recolor_system_svg_bytes<'a>(
                 || tok.eq_ignore_ascii_case("#013A3B")
                 || tok.eq_ignore_ascii_case("#025859")
                 || tok.eq_ignore_ascii_case("#006D67")
+                || tok.eq_ignore_ascii_case("#0B5563")
                 || tok.eq_ignore_ascii_case("#0B6B6B")
                 || tok.eq_ignore_ascii_case("#0F766E")
                 || tok.eq_ignore_ascii_case("#115E59")
+                || tok.eq_ignore_ascii_case("#134E4A")
             {
                 Some(deep)
             } else if tok.eq_ignore_ascii_case("#00A896")
@@ -270,13 +283,15 @@ pub fn recolor_system_svg_bytes<'a>(
                 || tok.eq_ignore_ascii_case("#027F7E")
                 || tok.eq_ignore_ascii_case("#028283")
                 || tok.eq_ignore_ascii_case("#008376")
+                || tok.eq_ignore_ascii_case("#0D8A7E")
                 || tok.eq_ignore_ascii_case("#14B8A6")
                 || tok.eq_ignore_ascii_case("#0D9488")
             {
                 Some(mid)
+            } else if tok.eq_ignore_ascii_case("#99F6E4") {
+                Some(core)
             } else if tok.eq_ignore_ascii_case("#2DD4BF")
                 || tok.eq_ignore_ascii_case("#5EEAD4")
-                || tok.eq_ignore_ascii_case("#99F6E4")
                 || tok.eq_ignore_ascii_case("#00D2A0")
             {
                 Some(bright)
@@ -397,6 +412,21 @@ mod tests {
         assert!(red_dark.contains("#DC2626"));
         assert!(red_dark.contains("#F87171"));
         assert!(red_dark.contains("#FCA5A5"));
+
+        // Preserve all 3 distinct concentric shades on besos-wallpaper-dark.svg & Dragon logo (#0B5563).
+        let wp = br##"<svg><path fill="#00A896"/><path fill="#2DD4BF"/><path fill="#99F6E4"/><rect fill="#0B5563"/></svg>"##;
+        for is_dark in [false, true] {
+            let out = String::from_utf8(
+                recolor_system_svg_bytes(wp, AccentColor::Blue, is_dark).into_owned(),
+            )
+            .unwrap();
+            assert!(!out.contains("#00A896") && !out.contains("#2DD4BF") && !out.contains("#99F6E4") && !out.contains("#0B5563"));
+            let shades: Vec<&str> = out.split("fill=\"").skip(1).map(|s| &s[..7]).collect();
+            assert_eq!(shades.len(), 4);
+            assert_ne!(shades[0], shades[1]);
+            assert_ne!(shades[1], shades[2]);
+            assert_ne!(shades[0], shades[2]);
+        }
     }
 
     #[test]
