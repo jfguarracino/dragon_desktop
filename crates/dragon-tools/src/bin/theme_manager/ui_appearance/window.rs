@@ -254,7 +254,7 @@ pub fn run_appearance_gui() -> anyhow::Result<()> {
         );
         let accent_btn_inner = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 7);
         let img_accent_swatch = create_accent_swatch_image(initial_accent, is_dark, 18, false);
-        let accent_btn_text = format!("Color · {}", initial_accent.short_label());
+        let accent_btn_text = format!("Color · {}", initial_accent.label());
         let lbl_accent_btn = gtk_label_new(cstr(&accent_btn_text).as_ptr());
         gtk_box_pack_start(accent_btn_inner, img_accent_swatch, 0, 0, 0);
         gtk_box_pack_start(accent_btn_inner, lbl_accent_btn, 0, 0, 0);

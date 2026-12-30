@@ -89,7 +89,7 @@ impl AccentColor {
     /// Full human-friendly display label for color picker cards and dialogs.
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Teal => "Teal (Default)",
+            Self::Teal => "Teal (default)",
             Self::Red => "Red",
             Self::Orange => "Orange",
             Self::Yellow => "Yellow",

@@ -115,7 +115,7 @@ pub(super) unsafe fn open_accent_color_dialog(
         gtk_widget_set_valign(inner, GTK_ALIGN_CENTER);
         let swatch = create_accent_swatch_image(color, is_dark, TILE_SWATCH_PX, is_selected);
         gtk_widget_set_halign(swatch, GTK_ALIGN_CENTER);
-        let lbl = gtk_label_new(cstr(color.short_label()).as_ptr());
+        let lbl = gtk_label_new(cstr(color.label()).as_ptr());
         gtk_widget_set_halign(lbl, GTK_ALIGN_CENTER);
 
         gtk_box_pack_start(inner, swatch, 0, 0, 0);

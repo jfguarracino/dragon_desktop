@@ -82,7 +82,7 @@ pub(super) unsafe fn sync_theme_labels(s: &mut AppearanceUiState) {
         false,
     );
     if !s.lbl_accent_btn.is_null() {
-        let lbl = format!("Color · {}", s.session.pending_accent.short_label());
+        let lbl = format!("Color · {}", s.session.pending_accent.label());
         gtk_label_set_text(s.lbl_accent_btn, cstr(&lbl).as_ptr());
     }
 }
