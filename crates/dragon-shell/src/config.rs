@@ -12,7 +12,7 @@ pub use geometry::{
     is_in_panel_bluetooth_tray, is_in_panel_network_tray, is_in_trash_region,
     workspace_pills_reserve,
 };
-pub use loader::load_shell_configs;
+pub use loader::{load_shell_configs, shell_config_stamps_changed};
 
 use dragon_common::accent::AccentColor;
 use dragon_common::config::{parse_hex_rgb, Rgb};

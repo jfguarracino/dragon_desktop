@@ -6,7 +6,9 @@ use super::svg::{
     ICON_DOWNLOAD_SVG, ICON_FOLDER_SVG, ICON_HOME_SVG, ICON_MUSIC_SVG, ICON_PICTURES_SVG,
     ICON_SNAPSHOTS_SVG, ICON_VIDEOS_SVG,
 };
-use crate::config::{atomic_write_bytes, home_dir_or_root, parse_toml_kv};
+use crate::config::{
+    atomic_write_bytes, file_stamp_for, home_dir_or_root, parse_toml_kv, FileStamp,
+};
 use crate::desktop_actions::notify_desktop_shell_reload;
 use std::fs;
 use std::io;
@@ -62,6 +64,39 @@ pub fn load_aronnax_icon_color() -> AronnaxIconColor {
     fs::read_to_string(path)
         .map(|s| parse_icon_color_from_toml(&s))
         .unwrap_or(AronnaxIconColor::Default)
+}
+
+/// Searches active user and skel paths for Aronnax's preferences file + [`FileStamp`].
+pub fn find_aronnax_preferences_stamp() -> Option<(PathBuf, FileStamp)> {
+    let candidates = [
+        aronnax_preferences_path(),
+        PathBuf::from("/etc/skel/.config/aronnax/preferences.toml"),
+    ];
+    for path in candidates {
+        if let Some(stamp) = file_stamp_for(&path) {
+            return Some((path, stamp));
+        }
+    }
+    None
+}
+
+/// Reloads `AronnaxIconColor` when forced or when `preferences.toml` inode/size/mtime changes.
+pub fn load_aronnax_icon_color_if_stamp_changed(
+    force: bool,
+    last_stamp: &mut Option<FileStamp>,
+) -> Option<AronnaxIconColor> {
+    let found = find_aronnax_preferences_stamp();
+    let cur_stamp = found.as_ref().map(|(_, st)| *st);
+    if !force && cur_stamp == *last_stamp {
+        return None;
+    }
+    *last_stamp = cur_stamp;
+    Some(
+        found
+            .and_then(|(p, _)| fs::read_to_string(p).ok())
+            .map(|s| parse_icon_color_from_toml(&s))
+            .unwrap_or(AronnaxIconColor::Default),
+    )
 }
 
 /// Reloads `AronnaxIconColor` when forced or when `preferences.toml` mtime/existence changes.

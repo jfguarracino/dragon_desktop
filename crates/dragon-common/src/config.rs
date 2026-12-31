@@ -59,9 +59,16 @@ pub fn parse_hex_rgb(raw: &str, fallback: Rgb) -> Rgb {
     )
 }
 
+pub use crate::paths::{file_stamp_for, find_config_file_stamp, FileStamp};
+
 /// Searches standard Dragon/BesOS config directories in priority order, returning path + mtime.
 pub fn find_besos_config_file(filename: &str) -> Option<(PathBuf, Option<SystemTime>)> {
     crate::paths::find_config_file(filename)
+}
+
+/// Searches standard Dragon/BesOS config directories in priority order, returning path + [`FileStamp`].
+pub fn find_besos_config_file_stamp(filename: &str) -> Option<(PathBuf, FileStamp)> {
+    crate::paths::find_config_file_stamp(filename)
 }
 
 /// Parses flat TOML `key = value` pairs, handling inline quotes and `#` comments cleanly.

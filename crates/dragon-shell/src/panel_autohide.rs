@@ -235,7 +235,7 @@ pub(crate) fn is_panel_pinned_open_by_overlay(st: &ShellHookState) -> bool {
         || (st.ctx_menu_open
             && st.ctx_parent_is_panel
             && st.autohide.phase != AutohidePhase::Hidden)
-        || st.ws_ov_open
+        || st.ws_ov.open
 }
 
 /// Returns `true` only when auto-hide is enabled AND the panel has fully collapsed to the
@@ -403,8 +403,9 @@ pub(crate) unsafe fn resync_open_panel_subsurfaces(st: &mut ShellHookState, new_
         let (sx, sy) = st.qs.screen_origin;
         mf2(st.qs.subsurface, 1, std::ptr::null(), 1, 0, sx - px, sy - py);
     }
-    if st.ws_ov_open && !st.ws_ov_subsurface.is_null() {
-        mf2(st.ws_ov_subsurface, 1, std::ptr::null(), 1, 0, -px, -py);
+    if st.ws_ov.open && !st.ws_ov.subsurface.is_null() {
+        mf2(st.ws_ov.subsurface, 1, std::ptr::null(), 1, 0, -px, -py);
+        st.ws_ov.last_pos = Some((-px, -py));
     }
     if st.ws_osd_active && !st.ws_osd_subsurface.is_null() {
         let sx = (st.desktop_w - WS_OSD_W) / 2;

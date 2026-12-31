@@ -166,6 +166,51 @@ fn test_overview_drag_and_drop_moves_windows_across_workspaces_and_preserves_cli
 }
 
 #[test]
+fn test_overview_drag_ghost_stays_cursor_locked_and_gap_drops_land_cleanly() {
+    let cards = compute_overview_layout(1280, 800, 1280, 800, 4);
+    // Simulate grabbing the far right/bottom of a maximized window miniature (~460x260px).
+    let max_mini = MiniWindowRect {
+        dsurf_id: 42,
+        workspace: 0,
+        minimized: false,
+        x: cards[0].thumb_x + 4.0,
+        y: cards[0].thumb_y + 4.0,
+        w: cards[0].thumb_w - 8.0,
+        h: cards[0].thumb_h - 18.0,
+    };
+    let grab_x = max_mini.x + max_mini.w * 0.85;
+    let grab_y = max_mini.y + max_mini.h * 0.80;
+    let mut drag = begin_overview_drag(max_mini, grab_x, grab_y);
+    let cur_x = cards[1].thumb_x + cards[1].thumb_w * 0.5;
+    let cur_y = cards[1].thumb_y + cards[1].thumb_h * 0.5;
+    assert!(update_overview_drag(&mut drag, &cards, cur_x, cur_y));
+    let (gx, gy, gw, gh) = compute_drag_ghost_rect(&drag, 1280, 800);
+    assert!(
+        cur_x >= gx && cur_x <= gx + gw && cur_y >= gy && cur_y <= gy + gh,
+        "cursor ({cur_x}, {cur_y}) must stay locked inside drag ghost ({gx}..{}, {gy}..{})",
+        gx + gw,
+        gy + gh
+    );
+
+    // Dropping inside the narrow 26px gap between Desktop 1 and Desktop 2 with the ghost mostly
+    // overlapping Desktop 2 must cleanly resolve to Desktop 2 instead of cancelling.
+    let gap_x = cards[0].x + cards[0].w + 18.0; // closer to Desktop 2 than Desktop 1
+    let gap_y = cards[1].y + cards[1].h * 0.5;
+    assert_eq!(hit_test_workspace_card(&cards, gap_x, gap_y), None);
+    let mut gap_drag = begin_overview_drag(max_mini, max_mini.x + 20.0, max_mini.y + 20.0);
+    assert!(update_overview_drag(&mut gap_drag, &cards, gap_x, gap_y));
+    assert_eq!(gap_drag.target_workspace, Some(1));
+    assert_eq!(
+        finish_overview_drag(gap_drag, &cards, gap_x, gap_y),
+        OverviewDropOutcome::MoveWindow {
+            dsurf_id: 42,
+            from_workspace: 0,
+            to_workspace: 1,
+        }
+    );
+}
+
+#[test]
 fn test_window_switcher_layout_scrolls_and_hit_tests_cleanly() {
     let windows: Vec<WindowSwitcherEntry> = (0..8)
         .map(|i| WindowSwitcherEntry {

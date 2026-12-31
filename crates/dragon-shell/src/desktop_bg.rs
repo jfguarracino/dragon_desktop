@@ -252,6 +252,53 @@ pub(crate) unsafe fn refresh_clean_bg_for_theme(st: &mut ShellHookState, w: i32,
     st.wp_api
         .refresh_blurred_backdrop(&st.api, st.clean_bg_surface, st.desktop_w, st.desktop_h);
     st.last_wallpaper_loaded = cache_key;
+    st.ws_ov.thumb_bg_key.clear();
+}
+
+/// Deterministic fingerprint of every visual input affecting the primary desktop background
+/// surface. Compared against `st.last_committed_bg_key` so no caller of `reload_config_state`
+/// can ever swallow a pending theme/accent/wallpaper background repaint.
+pub(crate) fn desired_bg_commit_key(st: &mut ShellHookState) -> String {
+    let theme = st.ensure_theme().clone();
+    let bg = st.ensure_background().clone();
+    format!(
+        "{}|{}x{}@{}|{}|{}|{}|{:.3},{:.3},{:.3}|{}",
+        wallpaper_cache_key(&bg.wallpaper_path),
+        st.desktop_w,
+        st.desktop_h,
+        st.bg_scale,
+        theme.accent_color.as_str(),
+        theme.is_dark as i32,
+        theme.is_glass as i32,
+        bg.color.r,
+        bg.color.g,
+        bg.color.b,
+        st.icon_color.as_str(),
+    )
+}
+
+/// Deterministic fingerprint of the active theme/accent/taskbar chrome state, ensuring panel,
+/// Start Menu, Quick Settings, Spotlight, and Overview never miss a live theme/accent update.
+pub(crate) fn desired_theme_commit_key(st: &mut ShellHookState) -> String {
+    let theme = st.ensure_theme().clone();
+    format!(
+        "{}|{}|{}|{}|{:.3},{:.3},{:.3}|{:.3},{:.3},{:.3}|{}|{}|{}|{}|{}",
+        theme.id,
+        theme.accent_color.as_str(),
+        theme.is_dark as i32,
+        theme.is_glass as i32,
+        theme.taskbar_bg.r,
+        theme.taskbar_bg.g,
+        theme.taskbar_bg.b,
+        theme.accent.r,
+        theme.accent.g,
+        theme.accent.b,
+        st.icon_color.as_str(),
+        st.taskbar.mode,
+        st.taskbar.position,
+        st.taskbar.size_px,
+        st.taskbar.auto_hide as i32,
+    )
 }
 
 /// Derives logical desktop dimensions and integer HiDPI buffer scale from a Cairo background
@@ -349,4 +396,5 @@ pub(crate) unsafe fn render_and_commit_bg(st: &mut ShellHookState) {
     }
     surface_attach_damage_commit(st, st.bg_surface, buf_proxy, log_w, log_h);
     flush_wl_display(st);
+    st.last_committed_bg_key = desired_bg_commit_key(st);
 }

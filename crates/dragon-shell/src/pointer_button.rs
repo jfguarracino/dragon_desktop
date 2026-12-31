@@ -45,6 +45,7 @@ use dragon_common::desktop_actions::{is_app_pinned, move_path_to_trash};
 use dragon_common::process::spawn_detached;
 use dragon_common::window_layout::send_wm_command;
 use std::ffi::c_void;
+use std::time::Instant;
 
 unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u32) {
     if button == 0x110 && state == 1 {
@@ -52,7 +53,9 @@ unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u3
         let mx = st.cur_x as f64;
         let my = st.cur_y as f64;
         if let Some(mini) = find_window_miniature_at(&cards, &st.ws_state.windows, ow, oh, mx, my) {
-            st.ws_ov_drag = Some(begin_overview_drag(mini, mx, my));
+            st.ws_ov.drag = Some(begin_overview_drag(mini, mx, my));
+            st.ws_ov.last_drag_repaint = None;
+            st.ws_ov.drag_dirty = false;
             return;
         }
         match overview_hit_for_cursor(st) {
@@ -63,7 +66,8 @@ unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u3
             OverviewHit::Backdrop => close_workspace_overview(st),
         }
     } else if button == 0x110 && state == 0 {
-        if let Some(drag) = st.ws_ov_drag.take() {
+        if let Some(drag) = st.ws_ov.drag.take() {
+            st.ws_ov.drag_dirty = false;
             let (cards, _, _) = overview_cards_for_state(st);
             match finish_overview_drag(drag, &cards, st.cur_x as f64, st.cur_y as f64) {
                 OverviewDropOutcome::ClickWindow { workspace, dsurf_id } => {
@@ -76,8 +80,9 @@ unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u3
                             w.active = to_workspace == st.ws_state.current_workspace && !w.minimized;
                         }
                     }
-                    st.ws_ov_selected = to_workspace;
-                    st.ws_ov_hover = OverviewHit::Workspace(to_workspace);
+                    st.ws_ov.pending_move = Some((dsurf_id, to_workspace, Instant::now()));
+                    st.ws_ov.selected = to_workspace;
+                    st.ws_ov.hover = OverviewHit::Workspace(to_workspace);
                     let _ = send_wm_command(&format!(
                         "move-window-workspace {} {}",
                         dsurf_id, to_workspace
@@ -85,13 +90,14 @@ unsafe fn handle_overview_button(st: &mut ShellHookState, button: u32, state: u3
                     render_and_commit_ws_overview(st);
                 }
                 OverviewDropOutcome::Cancel => {
-                    st.ws_ov_hover = overview_hit_for_cursor(st);
+                    st.ws_ov.hover = overview_hit_for_cursor(st);
                     render_and_commit_ws_overview(st);
                 }
             }
         }
-    } else if button == 0x111 && state == 1 && st.ws_ov_drag.is_some() {
-        st.ws_ov_drag = None;
+    } else if button == 0x111 && state == 1 && st.ws_ov.drag.is_some() {
+        st.ws_ov.drag = None;
+        st.ws_ov.drag_dirty = false;
         render_and_commit_ws_overview(st);
     }
 }
@@ -354,7 +360,7 @@ pub(crate) unsafe extern "C" fn my_pointer_button(
         return;
     }
 
-    if st.ws_ov_open && !st.ws_ov_surface.is_null() && st.active_surface == st.ws_ov_surface {
+    if st.ws_ov.open && !st.ws_ov.surface.is_null() && st.active_surface == st.ws_ov.surface {
         handle_overview_button(st, button, state);
         return;
     }

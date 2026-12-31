@@ -1,7 +1,7 @@
 //! Cairo rendering for Workspace Overview window miniatures, minimized chips, and drag ghosts.
 
 use super::draw::{draw_icon, draw_text_line, measure_text_w, rounded_rect, truncate_chars};
-use super::overview_layout::{MiniWindowRect, OverviewDragState};
+use super::overview_layout::{compute_drag_ghost_rect, MiniWindowRect, OverviewDragState};
 use crate::config::BesThemeState;
 use crate::wallpaper::WallpaperImageApi;
 use dragon_common::cairo::CairoApi;
@@ -41,7 +41,7 @@ pub(super) unsafe fn draw_minimized_chip(
     stroke(cr);
 
     if !is_dragged_src {
-        draw_icon(api, wp_api, cr, &win.icon_stem, mr.x + 4.0, mr.y + 3.0, 14.0);
+        draw_icon(api, wp_api, cr, &win.icon_stem, mr.x + 4.0, mr.y + (mr.h - 14.0) * 0.5, 14.0);
     }
     let max_ch = ((mr.w - 26.0) / 6.2).max(3.0) as usize;
     let lbl = truncate_chars(&win.title, max_ch);
@@ -50,7 +50,7 @@ pub(super) unsafe fn draw_minimized_chip(
         cr,
         &lbl,
         mr.x + 21.0,
-        mr.y + 13.5,
+        mr.y + mr.h * 0.5 + 3.5,
         9.5,
         false,
         0.90,
@@ -201,14 +201,7 @@ pub(super) unsafe fn draw_dragged_window_ghost(
         return;
     };
 
-    let gw = d.ghost_w.clamp(84.0, 260.0);
-    let gh = if d.minimized {
-        d.ghost_h.clamp(28.0, 44.0)
-    } else {
-        d.ghost_h.clamp(56.0, 180.0)
-    };
-    let gx = (d.cur_x - d.grab_offset_x).clamp(6.0, (screen_w as f64 - gw - 6.0).max(6.0));
-    let gy = (d.cur_y - d.grab_offset_y).clamp(6.0, (screen_h as f64 - gh - 6.0).max(6.0));
+    let (gx, gy, gw, gh) = compute_drag_ghost_rect(d, screen_w, screen_h);
 
     rounded_rect(api, cr, gx, gy + 8.0, gw, gh, 9.0);
     rgba(cr, 0.0, 0.0, 0.0, 0.48 * eased);

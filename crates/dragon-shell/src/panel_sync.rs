@@ -4,7 +4,11 @@ use crate::config::{
     compute_panel_dimensions_full, is_live_iso, is_trash_non_empty, BES_POS_BOTTOM, BES_POS_LEFT,
     BES_POS_TOP,
 };
-use crate::desktop_bg::{reload_config_state, render_and_commit_bg};
+use crate::desktop_bg::{
+    desired_bg_commit_key, desired_theme_commit_key, reload_config_state, render_and_commit_bg,
+};
+#[cfg(not(test))]
+use crate::multi_output::render_and_commit_all_extra_bgs;
 use crate::desktop_drag::desktop_positions_mtime;
 use crate::desktop_items::{desktop_dir_signature, user_desktop_dir};
 use crate::panel_autohide::{
@@ -203,6 +207,19 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
         _ => ((st.desktop_w - dim.pw).max(0), 0),
     };
     resync_open_panel_subsurfaces(st, new_origin);
+    st.last_committed_theme_key = desired_theme_commit_key(st);
+
+    let dragging_now = st
+        .desktop_drag
+        .as_ref()
+        .map(|d| d.dragging)
+        .unwrap_or(false)
+        || st.self_drag_item_id.is_some();
+    if !interactive_fast && !dragging_now && desired_bg_commit_key(st) != st.last_committed_bg_key {
+        render_and_commit_bg(st);
+        #[cfg(not(test))]
+        render_and_commit_all_extra_bgs(st);
+    }
 
     let bg_poll_due = !interactive_fast
         && !st.menu_open
@@ -211,7 +228,8 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
             .is_none_or(|t| t.elapsed().as_millis() >= 2000);
     if bg_poll_due {
         st.last_bg_sig_poll_at = Some(Instant::now());
-        let bg_wp = wallpaper_cache_key(&st.ensure_background().wallpaper_path);
+        let bg = st.ensure_background().clone();
+        let bg_wp = wallpaper_cache_key(&bg.wallpaper_path);
         let (net_txt, pwr_txt, time_txt) = st.status.format_tray_strings();
         let desk_sig = desktop_dir_signature(&user_desktop_dir());
         let pos_sig = desktop_positions_mtime()
@@ -220,14 +238,18 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
             .unwrap_or(0);
         let sel_sig = st.selected_desktop_id.as_deref().unwrap_or("");
         let bg_sig = format!(
-            "{}|{}x{}@{}|{}|{}|{}|{}|{:.2},{:.2},{:.2}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            "{}|{:.2},{:.2},{:.2}|{}x{}@{}|{}|{}|{}|{}|{}|{:.2},{:.2},{:.2}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             bg_wp,
+            bg.color.r,
+            bg.color.g,
+            bg.color.b,
             st.desktop_w,
             st.desktop_h,
             st.bg_scale,
             theme.id,
             theme.accent_color.as_str(),
             theme.is_dark as i32,
+            theme.is_glass as i32,
             icon_color.as_str(),
             theme.taskbar_bg.r,
             theme.taskbar_bg.g,
@@ -249,12 +271,6 @@ pub(crate) unsafe fn attach_rendered_panel_to_surface_ex(
             pos_sig,
             sel_sig
         );
-        let dragging_now = st
-            .desktop_drag
-            .as_ref()
-            .map(|d| d.dragging)
-            .unwrap_or(false)
-            || st.self_drag_item_id.is_some();
         if bg_sig != st.last_bg_sig && !dragging_now {
             st.last_bg_sig = bg_sig;
             if !st.clean_bg_surface.is_null() {

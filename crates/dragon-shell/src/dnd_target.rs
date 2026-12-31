@@ -178,7 +178,7 @@ pub(crate) unsafe extern "C" fn my_dd_enter(
         && surface != st.menu_surface
         && surface != st.ctx_surface
         && surface != st.ctx_sub_surface
-        && surface != st.ws_ov_surface
+        && surface != st.ws_ov.surface
         && surface != st.ws_sw_surface
         && surface != st.focus_surface
         && surface != st.dnd_icon_surface;

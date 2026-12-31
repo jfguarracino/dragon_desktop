@@ -6,29 +6,41 @@ use super::{
     BES_SIZE_LARGE, BES_SIZE_MEDIUM, BES_SIZE_SMALL,
 };
 use dragon_common::accent::AccentColor;
-use dragon_common::config::{find_besos_config_file, parse_hex_rgb, parse_toml_kv};
+use dragon_common::config::{find_besos_config_file_stamp, parse_hex_rgb, parse_toml_kv, FileStamp};
 use dragon_common::display_ipc::{load_ui_scale, resolve_ui_scale_components};
 use std::fs;
-use std::time::SystemTime;
+
+/// Fast `stat()` check detecting whether `active-theme.toml`, `background.toml`, or
+/// `taskbar.toml` changed (by inode, size, or nanosecond mtime) since the last load.
+pub fn shell_config_stamps_changed(
+    last_theme_stamp: Option<FileStamp>,
+    last_bg_stamp: Option<FileStamp>,
+    last_taskbar_stamp: Option<FileStamp>,
+) -> bool {
+    let t = find_besos_config_file_stamp("active-theme.toml").map(|(_, s)| s);
+    let b = find_besos_config_file_stamp("background.toml").map(|(_, s)| s);
+    let k = find_besos_config_file_stamp("taskbar.toml").map(|(_, s)| s);
+    t != last_theme_stamp || b != last_bg_stamp || k != last_taskbar_stamp
+}
 
 pub fn load_shell_configs(
     force: bool,
-    last_theme_mtime: &mut Option<SystemTime>,
-    last_bg_mtime: &mut Option<SystemTime>,
-    last_taskbar_mtime: &mut Option<SystemTime>,
+    last_theme_stamp: &mut Option<FileStamp>,
+    last_bg_stamp: &mut Option<FileStamp>,
+    last_taskbar_stamp: &mut Option<FileStamp>,
 ) -> Option<(BesThemeState, BesBackgroundState, BesTaskbarState)> {
-    let tfile = find_besos_config_file("active-theme.toml");
-    let bfile = find_besos_config_file("background.toml");
-    let kfile = find_besos_config_file("taskbar.toml");
+    let tfile = find_besos_config_file_stamp("active-theme.toml");
+    let bfile = find_besos_config_file_stamp("background.toml");
+    let kfile = find_besos_config_file_stamp("taskbar.toml");
 
-    let t_mtime = tfile.as_ref().and_then(|(_, m)| *m);
-    let b_mtime = bfile.as_ref().and_then(|(_, m)| *m);
-    let k_mtime = kfile.as_ref().and_then(|(_, m)| *m);
+    let t_stamp = tfile.as_ref().map(|(_, s)| *s);
+    let b_stamp = bfile.as_ref().map(|(_, s)| *s);
+    let k_stamp = kfile.as_ref().map(|(_, s)| *s);
 
     if !force
-        && (tfile.is_none() || t_mtime == *last_theme_mtime)
-        && (bfile.is_none() || b_mtime == *last_bg_mtime)
-        && (kfile.is_none() || k_mtime == *last_taskbar_mtime)
+        && t_stamp == *last_theme_stamp
+        && b_stamp == *last_bg_stamp
+        && k_stamp == *last_taskbar_stamp
     {
         return None;
     }
@@ -37,22 +49,22 @@ pub fn load_shell_configs(
     let mut bg = BesBackgroundState::dark_default();
     let mut taskbar = BesTaskbarState::default_floating_bar();
 
-    if let Some((path, mt)) = tfile {
-        *last_theme_mtime = mt;
+    *last_theme_stamp = t_stamp;
+    if let Some((path, _)) = tfile {
         if let Ok(content) = fs::read_to_string(path) {
             apply_theme_toml(&content, &mut theme);
         }
     }
 
-    if let Some((path, mt)) = bfile {
-        *last_bg_mtime = mt;
+    *last_bg_stamp = b_stamp;
+    if let Some((path, _)) = bfile {
         if let Ok(content) = fs::read_to_string(path) {
             apply_background_toml(&content, &mut bg);
         }
     }
 
-    if let Some((path, mt)) = kfile {
-        *last_taskbar_mtime = mt;
+    *last_taskbar_stamp = k_stamp;
+    if let Some((path, _)) = kfile {
         if let Ok(content) = fs::read_to_string(path) {
             apply_taskbar_toml(&content, &mut taskbar);
         }

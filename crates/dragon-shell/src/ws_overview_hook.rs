@@ -1,17 +1,23 @@
 //! Virtual Workspaces Wayland subsurface lifecycle: transient Switch OSD & 2×2 Overview.
 
+mod cache;
+pub(crate) use cache::WsOverviewState;
+
+use cache::ensure_overview_thumb_bg;
 #[cfg(not(test))]
 use crate::ctx_menu_hook::close_desktop_ctx_menu;
+#[cfg(not(test))]
+use crate::panel_autohide::{autohide_pin_open, AutohidePhase};
 use crate::panel_autohide::autohide_on_overlay_closed;
 #[cfg(not(test))]
-use crate::panel_autohide::autohide_pin_open;
+use crate::panel_sync::render_and_commit_panel_fast;
 use crate::panel_sync::{commit_panel_parent, panel_screen_origin};
 #[cfg(not(test))]
 use crate::start_menu_hook::{close_start_menu, create_focus_toplevel};
 use crate::start_menu_hook::destroy_focus_toplevel;
 use crate::state::{InternalCairoGuard, ShellHookState, BES_REAL_MARSHAL_FLAGS};
 use crate::wl_call::{
-    acquire_double_shm, create_panel_subsurface, mf2, surface_apply_regions,
+    acquire_double_shm, create_panel_subsurface, flush_wl_display, mf2, surface_apply_regions,
     surface_attach_damage_commit, surface_detach_and_commit,
 };
 use crate::workspaces::{
@@ -89,7 +95,7 @@ pub(crate) unsafe fn show_workspace_osd(
     slide_dir: i32,
     is_boundary: bool,
 ) {
-    if st.ws_ov_open || !ensure_ws_osd_surface(st) {
+    if st.ws_ov.open || !ensure_ws_osd_surface(st) {
         return;
     }
     st.ws_osd_active = true;
@@ -113,36 +119,38 @@ pub(crate) unsafe fn hide_workspace_osd(st: &mut ShellHookState) {
 
 #[cfg(not(test))]
 unsafe fn ensure_ws_ov_surface(st: &mut ShellHookState) -> bool {
-    if !st.ws_ov_surface.is_null() && !st.ws_ov_subsurface.is_null() {
+    if !st.ws_ov.surface.is_null() && !st.ws_ov.subsurface.is_null() {
         return true;
     }
     let Some((surf, sub)) = create_panel_subsurface(st) else {
         return false;
     };
-    st.ws_ov_surface = surf;
-    st.ws_ov_subsurface = sub;
+    st.ws_ov.surface = surf;
+    st.ws_ov.subsurface = sub;
     true
 }
 
 pub(crate) unsafe fn render_and_commit_ws_overview(st: &mut ShellHookState) {
-    if !st.ws_ov_open
-        || st.ws_ov_surface.is_null()
-        || st.ws_ov_subsurface.is_null()
+    if !st.ws_ov.open
+        || st.ws_ov.surface.is_null()
+        || st.ws_ov.subsurface.is_null()
         || BES_REAL_MARSHAL_FLAGS.is_null()
     {
         return;
     }
+    st.ws_ov.drag_dirty = false;
     let w = st.desktop_w.max(640);
     let h = st.desktop_h.max(480);
 
     let Some((buf_proxy, map, stride)) =
-        acquire_double_shm(&st.wl, st.bes_shm, &mut st.ws_ov_shm, &mut st.ws_ov_buf_idx, w, h)
+        acquire_double_shm(&st.wl, st.bes_shm, &mut st.ws_ov.shm, &mut st.ws_ov.buf_idx, w, h)
     else {
         return;
     };
 
     let progress = st
-        .ws_ov_start
+        .ws_ov
+        .start
         .map(|t| (t.elapsed().as_millis() as f64 / WS_OV_ANIM_MS as f64).clamp(0.0, 1.0))
         .unwrap_or(1.0);
     let theme = st.ensure_theme().clone();
@@ -150,7 +158,18 @@ pub(crate) unsafe fn render_and_commit_ws_overview(st: &mut ShellHookState) {
     let clean_bg = st.clean_bg_surface;
     let taskbar = st.taskbar;
 
+    let (cards, _, _) = overview_cards_for_state(st);
     let _cairo_guard = InternalCairoGuard::enter();
+    let thumb_bg = if let Some(first) = cards.first() {
+        ensure_overview_thumb_bg(
+            st,
+            first.thumb_w.ceil() as i32 + 2,
+            first.thumb_h.ceil() as i32 + 2,
+        )
+    } else {
+        std::ptr::null_mut()
+    };
+
     render_workspace_overview_surface(
         &st.api,
         &mut st.wp_api,
@@ -161,19 +180,31 @@ pub(crate) unsafe fn render_and_commit_ws_overview(st: &mut ShellHookState) {
         &theme,
         bg_color,
         clean_bg,
+        thumb_bg,
         &taskbar,
         &st.ws_state,
-        st.ws_ov_selected,
-        st.ws_ov_hover,
-        st.ws_ov_drag.as_ref(),
+        st.ws_ov.selected,
+        st.ws_ov.hover,
+        st.ws_ov.drag.as_ref(),
         progress,
     );
 
     let (px, py) = panel_screen_origin(st);
-    mf2(st.ws_ov_subsurface, 1 /* set_position */, std::ptr::null(), 1, 0, -px, -py);
-    surface_apply_regions(st, st.ws_ov_surface, None, Some((0, 0, w, h)));
-    surface_attach_damage_commit(st, st.ws_ov_surface, buf_proxy, w, h);
-    commit_panel_parent(st);
+    let want_pos = (-px, -py);
+    let geom_changed =
+        !st.ws_ov.regions_set || st.ws_ov.last_pos != Some(want_pos) || st.ws_ov.last_size != (w, h);
+    if geom_changed {
+        mf2(st.ws_ov.subsurface, 1 /* set_position */, std::ptr::null(), 1, 0, want_pos.0, want_pos.1);
+        surface_apply_regions(st, st.ws_ov.surface, None, Some((0, 0, w, h)));
+        st.ws_ov.last_pos = Some(want_pos);
+        st.ws_ov.last_size = (w, h);
+        st.ws_ov.regions_set = true;
+    }
+    surface_attach_damage_commit(st, st.ws_ov.surface, buf_proxy, w, h);
+    if geom_changed {
+        commit_panel_parent(st);
+    }
+    flush_wl_display(st);
 }
 
 #[cfg(not(test))]
@@ -192,34 +223,47 @@ unsafe fn open_workspace_overview(st: &mut ShellHookState) {
     if !ensure_ws_ov_surface(st) {
         return;
     }
+    let panel_needs_expand = st.taskbar.auto_hide && st.autohide.phase != AutohidePhase::Shown;
     autohide_pin_open(st);
-    st.ws_ov_open = true;
-    st.ws_ov_start = Some(Instant::now());
-    st.ws_ov_selected = st
+    st.ws_ov.open = true;
+    st.ws_ov.start = Some(Instant::now());
+    st.ws_ov.selected = st
         .ws_state
         .current_workspace
         .min(st.ws_state.num_workspaces.saturating_sub(1));
-    st.ws_ov_hover = OverviewHit::Backdrop;
-    st.ws_ov_drag = None;
+    st.ws_ov.hover = OverviewHit::Backdrop;
+    st.ws_ov.drag = None;
+    st.ws_ov.drag_dirty = false;
+    st.ws_ov.pending_move = None;
+    st.ws_ov.regions_set = false;
+    st.ws_ov.last_pos = None;
+    if panel_needs_expand {
+        render_and_commit_panel_fast(st);
+    }
     create_focus_toplevel(st);
     render_and_commit_ws_overview(st);
 }
 
 pub(crate) unsafe fn close_workspace_overview(st: &mut ShellHookState) {
-    if !st.ws_ov_open {
+    if !st.ws_ov.open {
         return;
     }
-    st.ws_ov_open = false;
-    st.ws_ov_start = None;
-    st.ws_ov_hover = OverviewHit::Backdrop;
-    st.ws_ov_drag = None;
+    st.ws_ov.open = false;
+    st.ws_ov.start = None;
+    st.ws_ov.hover = OverviewHit::Backdrop;
+    st.ws_ov.drag = None;
+    st.ws_ov.drag_dirty = false;
+    st.ws_ov.pending_move = None;
+    st.ws_ov.regions_set = false;
+    st.ws_ov.last_pos = None;
     if !st.menu_open && !st.ctx_menu_open {
         destroy_focus_toplevel(st);
     }
-    if !st.ws_ov_surface.is_null() && !BES_REAL_MARSHAL_FLAGS.is_null() {
-        surface_detach_and_commit(st, st.ws_ov_surface);
+    if !st.ws_ov.surface.is_null() && !BES_REAL_MARSHAL_FLAGS.is_null() {
+        surface_detach_and_commit(st, st.ws_ov.surface);
         autohide_on_overlay_closed(st);
         commit_panel_parent(st);
+        flush_wl_display(st);
     }
 }
 
@@ -244,9 +288,22 @@ pub(crate) unsafe fn activate_overview_window(
 
 #[cfg(not(test))]
 pub(crate) unsafe fn sync_workspace_state_from_wm(st: &mut ShellHookState) -> bool {
-    let Some(snap) = load_workspace_state() else {
+    let Some(mut snap) = load_workspace_state() else {
         return false;
     };
+    if let Some((pid, target_ws, sent_at)) = st.ws_ov.pending_move {
+        let confirmed = snap
+            .windows
+            .iter()
+            .find(|w| w.dsurf_id == pid)
+            .is_none_or(|w| w.workspace == target_ws);
+        if confirmed || sent_at.elapsed().as_millis() >= 450 {
+            st.ws_ov.pending_move = None;
+        } else if let Some(w) = snap.windows.iter_mut().find(|w| w.dsurf_id == pid) {
+            w.workspace = target_ws;
+            w.active = target_ws == snap.current_workspace && !w.minimized;
+        }
+    }
     let is_new_event = snap.event_seq > st.ws_last_event_seq;
     let changed_windows = snap.windows != st.ws_state.windows
         || snap.current_workspace != st.ws_state.current_workspace;
@@ -258,27 +315,28 @@ pub(crate) unsafe fn sync_workspace_state_from_wm(st: &mut ShellHookState) -> bo
         st.ws_last_event_seq = st.ws_state.event_seq;
         match kind {
             WorkspaceEventKind::Switch => {
-                if st.ws_ov_open {
+                if st.ws_ov.open {
                     close_workspace_overview(st);
                 }
                 show_workspace_osd(st, slide_dir, false);
                 return true;
             }
             WorkspaceEventKind::Boundary => {
-                if !st.ws_ov_open {
+                if !st.ws_ov.open {
                     show_workspace_osd(st, slide_dir, true);
                 }
                 return true;
             }
             WorkspaceEventKind::OverviewToggle => {
-                if st.ws_ov_open {
-                    st.ws_ov_closed_by_leave_at = None;
+                if st.ws_ov.open {
+                    st.ws_ov.closed_by_leave_at = None;
                     close_workspace_overview(st);
                 } else {
                     let bounce_from_leave = st
-                        .ws_ov_closed_by_leave_at
+                        .ws_ov
+                        .closed_by_leave_at
                         .is_some_and(|t| t.elapsed().as_millis() < 80);
-                    st.ws_ov_closed_by_leave_at = None;
+                    st.ws_ov.closed_by_leave_at = None;
                     if !bounce_from_leave {
                         open_workspace_overview(st);
                     }
@@ -286,7 +344,7 @@ pub(crate) unsafe fn sync_workspace_state_from_wm(st: &mut ShellHookState) -> bo
                 return true;
             }
             WorkspaceEventKind::OverviewClose => {
-                if st.ws_ov_open {
+                if st.ws_ov.open {
                     close_workspace_overview(st);
                 } else {
                     show_workspace_osd(st, 0, false);
@@ -297,10 +355,10 @@ pub(crate) unsafe fn sync_workspace_state_from_wm(st: &mut ShellHookState) -> bo
         }
     }
 
-    if changed_windows && st.ws_ov_open {
-        if let Some(ref drag) = st.ws_ov_drag {
+    if changed_windows && st.ws_ov.open {
+        if let Some(ref drag) = st.ws_ov.drag {
             if !st.ws_state.windows.iter().any(|w| w.dsurf_id == drag.dsurf_id) {
-                st.ws_ov_drag = None;
+                st.ws_ov.drag = None;
             }
         }
         render_and_commit_ws_overview(st);
@@ -332,8 +390,11 @@ pub(crate) unsafe fn has_active_workspace_animation(st: &ShellHookState) -> bool
     if st.ws_osd_active {
         return true;
     }
-    if st.ws_ov_open {
-        if let Some(t0) = st.ws_ov_start {
+    if st.ws_ov.open {
+        if st.ws_ov.drag_dirty {
+            return true;
+        }
+        if let Some(t0) = st.ws_ov.start {
             if (t0.elapsed().as_millis() as u64) <= WS_OV_ANIM_MS + 24 {
                 return true;
             }
@@ -349,13 +410,18 @@ pub(crate) unsafe fn tick_workspace_animations(st: &mut ShellHookState) -> bool 
         render_and_commit_ws_osd(st);
         did_work = true;
     }
-    if st.ws_ov_open {
-        if let Some(t0) = st.ws_ov_start {
+    if st.ws_ov.open {
+        let mut need_ov_repaint = st.ws_ov.drag_dirty;
+        if let Some(t0) = st.ws_ov.start {
             let elapsed = t0.elapsed().as_millis() as u64;
-            render_and_commit_ws_overview(st);
+            need_ov_repaint = true;
             if elapsed >= WS_OV_ANIM_MS {
-                st.ws_ov_start = None;
+                st.ws_ov.start = None;
             }
+        }
+        if need_ov_repaint {
+            st.ws_ov.last_drag_repaint = Some(Instant::now());
+            render_and_commit_ws_overview(st);
             did_work = true;
         }
     }

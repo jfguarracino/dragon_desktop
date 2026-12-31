@@ -53,11 +53,11 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         return;
     }
 
-    if st.ws_ov_open && !st.ws_ov_surface.is_null() && surface == st.ws_ov_surface {
-        st.ws_ov_hover = overview_hit_for_cursor(st);
-        if let OverviewHit::Workspace(ws) | OverviewHit::Window { workspace: ws, .. } = st.ws_ov_hover
+    if st.ws_ov.open && !st.ws_ov.surface.is_null() && surface == st.ws_ov.surface {
+        st.ws_ov.hover = overview_hit_for_cursor(st);
+        if let OverviewHit::Workspace(ws) | OverviewHit::Window { workspace: ws, .. } = st.ws_ov.hover
         {
-            st.ws_ov_selected = ws;
+            st.ws_ov.selected = ws;
         }
         render_and_commit_ws_overview(st);
         apply_saved_cursor(st, pointer, serial);
@@ -123,12 +123,15 @@ pub(crate) unsafe extern "C" fn my_pointer_enter(
         if apply_saved_cursor(st, pointer, serial) {
             return;
         }
-    } else if !surface.is_null()
+    } else if st.bg_surface.is_null()
+        && !surface.is_null()
         && surface != st.focus_surface
         && surface != st.ws_osd_surface
         && surface != st.dnd_icon_surface
         && surface != st.spotlight.surface
         && surface != st.qs.surface
+        && !st.multi_out.is_extra_bg(surface)
+        && !st.multi_out.is_extra_panel(surface)
     {
         st.bg_surface = surface;
     }
@@ -166,10 +169,11 @@ pub(crate) unsafe extern "C" fn my_pointer_leave(
         return;
     }
 
-    if !st.ws_ov_surface.is_null() && surface == st.ws_ov_surface {
-        st.ws_ov_hover = OverviewHit::Backdrop;
-        st.ws_ov_drag = None;
-        if st.ws_ov_open {
+    if !st.ws_ov.surface.is_null() && surface == st.ws_ov.surface {
+        st.ws_ov.hover = OverviewHit::Backdrop;
+        st.ws_ov.drag = None;
+        st.ws_ov.drag_dirty = false;
+        if st.ws_ov.open {
             render_and_commit_ws_overview(st);
         }
         return;
@@ -256,25 +260,40 @@ pub(crate) unsafe extern "C" fn my_pointer_motion(
         return;
     }
 
-    if st.ws_ov_open && !st.ws_ov_surface.is_null() && st.active_surface == st.ws_ov_surface {
+    if st.ws_ov.open && !st.ws_ov.surface.is_null() && st.active_surface == st.ws_ov.surface {
         let (cards, _, _) = overview_cards_for_state(st);
-        if let Some(ref mut drag) = st.ws_ov_drag {
+        if let Some(ref mut drag) = st.ws_ov.drag {
+            let was_dragging = drag.dragging;
+            let prev_target = drag.target_workspace;
             let needs_redraw = update_overview_drag(drag, &cards, st.cur_x as f64, st.cur_y as f64);
+            let target_changed = drag.target_workspace != prev_target;
+            let started = !was_dragging && drag.dragging;
             if drag.dragging {
                 if let Some(tws) = drag.target_workspace {
-                    st.ws_ov_selected = tws;
+                    st.ws_ov.selected = tws;
                 }
             }
             if needs_redraw {
-                render_and_commit_ws_overview(st);
+                let due = started
+                    || target_changed
+                    || st
+                        .ws_ov
+                        .last_drag_repaint
+                        .is_none_or(|t| t.elapsed().as_millis() >= 16);
+                if due {
+                    st.ws_ov.last_drag_repaint = Some(Instant::now());
+                    render_and_commit_ws_overview(st);
+                } else {
+                    st.ws_ov.drag_dirty = true;
+                }
             }
             return;
         }
         let nh = overview_hit_for_cursor(st);
-        if nh != st.ws_ov_hover {
-            st.ws_ov_hover = nh;
+        if nh != st.ws_ov.hover {
+            st.ws_ov.hover = nh;
             if let OverviewHit::Workspace(ws) | OverviewHit::Window { workspace: ws, .. } = nh {
-                st.ws_ov_selected = ws;
+                st.ws_ov.selected = ws;
             }
             render_and_commit_ws_overview(st);
         }

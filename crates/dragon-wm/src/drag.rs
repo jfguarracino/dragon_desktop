@@ -14,6 +14,7 @@ use crate::views::{
     pick_output_for_point, resolve_window_output, update_view_transform_safe,
 };
 use crate::windows::{restore_window_floating, schedule_retile};
+use dragon_common::accent::load_active_system_accent;
 use dragon_common::window_layout::{
     compute_anchor_rect, detect_drag_snap_zone, effective_anchor_gap, AnchorZone,
 };
@@ -58,13 +59,14 @@ unsafe fn update_drag_curtain(st: &mut WmState, zone: Option<AnchorZone>, output
     let gap = effective_anchor_gap(z, st.cfg.tile_gap);
     let rect = compute_anchor_rect(z, work, gap);
     let pad = if gap == 0 { 4 } else { 2 };
+    let acc = load_active_system_accent().0.rgb_for_theme(true);
     let params = WestonCurtainParams {
         get_label: Some(snap_curtain_label),
         surface_committed: None,
         surface_private: ptr::null_mut(),
-        r: 0.0,
-        g: 168.0 / 255.0,
-        b: 150.0 / 255.0,
+        r: acc.r as f32,
+        g: acc.g as f32,
+        b: acc.b as f32,
         a: 1.0,
         x: (rect.x + pad) as f64,
         y: (rect.y + pad) as f64,

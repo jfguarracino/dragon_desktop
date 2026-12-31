@@ -15,9 +15,10 @@ use crate::spotlight::SpotlightState;
 use crate::status::LiveStatus;
 use crate::wallpaper::WallpaperImageApi;
 use crate::wl_call::{BesShmBuf, TrackedWlBuf, WlCoreSyms, MAX_TRACKED_WL_BUFS};
-use crate::workspaces::{OverviewDragState, OverviewHit};
+use crate::ws_overview_hook::WsOverviewState;
 use crate::xdg_kbd::XkbDecoder;
 use dragon_common::cairo::CairoApi;
+use dragon_common::config::FileStamp;
 use dragon_common::desktop_actions::PinnedAppEntry;
 use dragon_common::icon_color::AronnaxIconColor;
 use dragon_common::menu_catalog::{MenuAppEntry, MenuCategory};
@@ -130,12 +131,14 @@ pub(crate) struct ShellHookState {
     pub(crate) current_dnd_serial: u32,
     pub(crate) last_click_time: u32,
 
-    pub(crate) last_theme_mtime: Option<SystemTime>,
-    pub(crate) last_bg_mtime: Option<SystemTime>,
-    pub(crate) last_taskbar_mtime: Option<SystemTime>,
-    pub(crate) last_icon_color_mtime: Option<SystemTime>,
+    pub(crate) last_theme_stamp: Option<FileStamp>,
+    pub(crate) last_bg_stamp: Option<FileStamp>,
+    pub(crate) last_taskbar_stamp: Option<FileStamp>,
+    pub(crate) last_icon_color_stamp: Option<FileStamp>,
     #[cfg_attr(test, allow(dead_code))]
     pub(crate) last_displays_mtime: Option<SystemTime>,
+    pub(crate) last_committed_bg_key: String,
+    pub(crate) last_committed_theme_key: String,
     pub(crate) last_status_poll_at: Option<Instant>,
     pub(crate) last_bg_sig_poll_at: Option<Instant>,
     pub(crate) menu_cache: MenuCatalogCache,
@@ -251,16 +254,7 @@ pub(crate) struct ShellHookState {
     pub(crate) ws_osd_start: Option<Instant>,
     pub(crate) ws_osd_dir: i32,
     pub(crate) ws_osd_boundary: bool,
-    pub(crate) ws_ov_surface: *mut c_void,
-    pub(crate) ws_ov_subsurface: *mut c_void,
-    pub(crate) ws_ov_shm: [BesShmBuf; 2],
-    pub(crate) ws_ov_buf_idx: usize,
-    pub(crate) ws_ov_open: bool,
-    pub(crate) ws_ov_closed_by_leave_at: Option<Instant>,
-    pub(crate) ws_ov_start: Option<Instant>,
-    pub(crate) ws_ov_selected: usize,
-    pub(crate) ws_ov_hover: OverviewHit,
-    pub(crate) ws_ov_drag: Option<OverviewDragState>,
+    pub(crate) ws_ov: WsOverviewState,
 
     pub(crate) ws_sw_surface: *mut c_void,
     pub(crate) ws_sw_subsurface: *mut c_void,
@@ -334,11 +328,13 @@ impl ShellHookState {
             current_offer: null,
             current_dnd_serial: 0,
             last_click_time: 0,
-            last_theme_mtime: None,
-            last_bg_mtime: None,
-            last_taskbar_mtime: None,
-            last_icon_color_mtime: None,
+            last_theme_stamp: None,
+            last_bg_stamp: None,
+            last_taskbar_stamp: None,
+            last_icon_color_stamp: None,
             last_displays_mtime: None,
+            last_committed_bg_key: String::new(),
+            last_committed_theme_key: String::new(),
             last_status_poll_at: None,
             last_bg_sig_poll_at: None,
             menu_cache: MenuCatalogCache::new(),
@@ -450,16 +446,7 @@ impl ShellHookState {
             ws_osd_start: None,
             ws_osd_dir: 0,
             ws_osd_boundary: false,
-            ws_ov_surface: null,
-            ws_ov_subsurface: null,
-            ws_ov_shm: [BesShmBuf::empty(), BesShmBuf::empty()],
-            ws_ov_buf_idx: 0,
-            ws_ov_open: false,
-            ws_ov_closed_by_leave_at: None,
-            ws_ov_start: None,
-            ws_ov_selected: 0,
-            ws_ov_hover: OverviewHit::Backdrop,
-            ws_ov_drag: None,
+            ws_ov: WsOverviewState::empty(),
             ws_sw_surface: null,
             ws_sw_subsurface: null,
             ws_sw_shm: [BesShmBuf::empty(), BesShmBuf::empty()],

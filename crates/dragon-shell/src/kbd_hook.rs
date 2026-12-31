@@ -112,8 +112,8 @@ pub(crate) unsafe extern "C" fn my_kbd_leave(
         if was_entered && st.qs.open && st.active_surface != st.qs.surface {
             close_quick_settings(st);
         }
-        if was_entered && st.ws_ov_open && st.active_surface != st.ws_ov_surface {
-            st.ws_ov_closed_by_leave_at = Some(Instant::now());
+        if was_entered && st.ws_ov.open && st.active_surface != st.ws_ov.surface {
+            st.ws_ov.closed_by_leave_at = Some(Instant::now());
             close_workspace_overview(st);
         }
         if was_entered
@@ -121,7 +121,7 @@ pub(crate) unsafe extern "C" fn my_kbd_leave(
             && !st.spotlight.open
             && !st.qs.open
             && !st.ctx_menu_open
-            && !st.ws_ov_open
+            && !st.ws_ov.open
             && st.selected_desktop_id.is_some()
             && (st.bg_surface.is_null() || st.active_surface != st.bg_surface)
         {
@@ -149,15 +149,15 @@ pub(crate) unsafe extern "C" fn my_kbd_key(
     state: u32,
 ) {
     let st = &mut *state_ptr();
-    if st.ws_ov_open {
+    if st.ws_ov.open {
         let pressed = state == 1 || state == 2;
         let action = st.xkb.decode_key(key, pressed);
-        match step_overview_selection(st.ws_ov_selected, action, st.ws_state.num_workspaces) {
+        match step_overview_selection(st.ws_ov.selected, action, st.ws_state.num_workspaces) {
             OverviewKeyOutcome::Close => close_workspace_overview(st),
             OverviewKeyOutcome::Select(next) => {
-                if next != st.ws_ov_selected {
-                    st.ws_ov_selected = next;
-                    st.ws_ov_hover = OverviewHit::Backdrop;
+                if next != st.ws_ov.selected {
+                    st.ws_ov.selected = next;
+                    st.ws_ov.hover = OverviewHit::Backdrop;
                     render_and_commit_ws_overview(st);
                 }
             }

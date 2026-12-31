@@ -15,8 +15,9 @@ pub use osd::{
     WS_OSD_H, WS_OSD_HOLD_MS, WS_OSD_SLIDE_MS, WS_OSD_W,
 };
 pub use overview_layout::{
-    begin_overview_drag, compute_overview_layout, compute_window_miniature_rects,
-    find_window_miniature_at, finish_overview_drag, hit_test_overview, hit_test_workspace_card,
+    begin_overview_drag, compute_drag_ghost_rect, compute_overview_layout,
+    compute_window_miniature_rects, find_window_miniature_at, finish_overview_drag,
+    hit_test_overview, hit_test_workspace_card, resolve_drop_target_workspace,
     step_overview_selection, update_overview_drag, MiniWindowRect, OverviewDragState,
     OverviewDropOutcome, OverviewHit, OverviewKeyOutcome, WorkspaceCardRect,
     OVERVIEW_DRAG_THRESHOLD_PX, WS_OV_ANIM_MS,

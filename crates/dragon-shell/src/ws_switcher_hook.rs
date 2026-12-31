@@ -109,7 +109,7 @@ pub(crate) unsafe fn sync_switcher_state_from_wm(st: &mut ShellHookState) -> boo
     st.ws_sw_state = snap;
 
     if st.ws_sw_state.active && !st.ws_sw_state.windows.is_empty() {
-        if st.ws_ov_open {
+        if st.ws_ov.open {
             close_workspace_overview(st);
         }
         if st.menu_open {

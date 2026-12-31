@@ -42,7 +42,7 @@ pub use panel_sync::hit_test_window_slot_rects;
 pub use state::{BES_HOOK_RET, BES_REAL_MARSHAL_FLAGS};
 
 #[cfg(not(test))]
-use crate::config::{BesBackgroundState, BesTaskbarState, BesThemeState};
+use crate::config::{shell_config_stamps_changed, BesBackgroundState, BesTaskbarState, BesThemeState};
 use crate::dnd_target::{my_dd_drop, my_dd_enter, my_dd_leave, my_dd_motion};
 use crate::kbd_hook::{my_kbd_enter, my_kbd_key, my_kbd_keymap, my_kbd_leave, my_kbd_modifiers};
 use crate::multi_output::{
@@ -339,6 +339,7 @@ pub unsafe extern "C" fn epoll_wait(
 
     loop {
         let st_cur = &mut *state_ptr();
+        let _ = process_pending_shell_signals(st_cur);
         let ws_anim = has_active_workspace_animation(st_cur);
         let ah_ms = autohide_next_timeout_ms(st_cur);
         let anim_timeout = match (ws_anim, ah_ms) {
@@ -347,9 +348,13 @@ pub unsafe extern "C" fn epoll_wait(
             (false, Some(ms)) => Some(ms),
             (false, None) => None,
         };
-        let eff_timeout = match anim_timeout {
-            Some(ms) if timeout < 0 || ms < timeout => ms,
-            _ => timeout,
+        // Cap infinite epoll sleeps at 200ms so a POSIX SIGUSR1 arriving right before `real_epoll`
+        // or a direct config file update on disk can never stall waiting for the next Wayland event.
+        let poll_cap_ms = anim_timeout.unwrap_or(200);
+        let eff_timeout = if timeout < 0 || poll_cap_ms < timeout {
+            poll_cap_ms
+        } else {
+            timeout
         };
 
         let ret = real_epoll(epfd, events, maxevents, eff_timeout);
@@ -365,14 +370,25 @@ pub unsafe extern "C" fn epoll_wait(
             }
             return ret;
         }
-        if ret == 0 && anim_timeout.is_some() {
-            let st2 = &mut *state_ptr();
+        let st2 = &mut *state_ptr();
+        if ret == 0 {
+            if !st2.panel_surface.is_null()
+                && shell_config_stamps_changed(
+                    st2.last_theme_stamp,
+                    st2.last_bg_stamp,
+                    st2.last_taskbar_stamp,
+                )
+            {
+                PENDING_PANEL_REFRESH.store(true, Ordering::Release);
+            }
             let _ = process_pending_shell_signals(st2);
-            let did_ws = tick_workspace_animations(st2);
-            let did_ah = tick_panel_autohide(st2);
-            if (did_ws || did_ah) && !st2.g_display_proxy.is_null() {
-                if let Some(flush) = st2.wl.display_flush {
-                    flush(st2.g_display_proxy);
+            if anim_timeout.is_some() {
+                let did_ws = tick_workspace_animations(st2);
+                let did_ah = tick_panel_autohide(st2);
+                if (did_ws || did_ah) && !st2.g_display_proxy.is_null() {
+                    if let Some(flush) = st2.wl.display_flush {
+                        flush(st2.g_display_proxy);
+                    }
                 }
             }
             if timeout < 0 {
@@ -380,8 +396,8 @@ pub unsafe extern "C" fn epoll_wait(
             }
             return 0;
         }
+        let _ = process_pending_shell_signals(st2);
         if anim_timeout.is_some() {
-            let st2 = &mut *state_ptr();
             let did_ws = tick_workspace_animations(st2);
             let did_ah = tick_panel_autohide(st2);
             if (did_ws || did_ah) && !st2.g_display_proxy.is_null() {

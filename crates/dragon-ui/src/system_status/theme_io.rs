@@ -2,7 +2,6 @@
 //! taskbar profile loading.
 
 use std::fs;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -79,26 +78,28 @@ pub struct ThemeFileStamp {
     pub mtime_nsec: i64,
 }
 
-/// Returns the metadata stamp of the highest-priority existing `active-theme.toml`.
+/// Returns the metadata stamp of the highest-priority active `active-theme.toml`.
 pub fn active_theme_file_stamp() -> Option<ThemeFileStamp> {
-    for dir in candidate_besos_dirs() {
-        let p = dir.join("active-theme.toml");
-        if let Ok(meta) = fs::metadata(&p) {
-            return Some(ThemeFileStamp {
-                path: p,
-                ino: meta.ino(),
-                len: meta.len(),
-                mtime_sec: meta.mtime(),
-                mtime_nsec: meta.mtime_nsec(),
-            });
-        }
-    }
-    None
+    let (p, st) = dragon_common::paths::find_config_file_stamp("active-theme.toml")?;
+    Some(ThemeFileStamp {
+        path: p,
+        ino: st.ino,
+        len: st.len,
+        mtime_sec: st.mtime_sec,
+        mtime_nsec: st.mtime_nsec,
+    })
 }
 
 /// Loads the active `BesTheme` from user/system configuration, defaulting to
 /// `BesTheme::default()` (`BesOS Light`) or `BesTheme::dark()`.
 pub fn load_active_theme_with_fallback(prefer_dark_fallback: bool) -> BesTheme {
+    if let Some((p, _)) = dragon_common::paths::find_config_file_stamp("active-theme.toml") {
+        if let Ok(content) = fs::read_to_string(&p) {
+            if let Some(t) = parse_bes_theme_toml(&content) {
+                return t;
+            }
+        }
+    }
     for dir in candidate_besos_dirs() {
         let p = dir.join("active-theme.toml");
         if let Ok(content) = fs::read_to_string(&p) {

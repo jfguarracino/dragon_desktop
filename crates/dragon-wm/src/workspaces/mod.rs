@@ -12,11 +12,13 @@ use crate::state::{
 };
 use crate::views::{
     capture_normal_layer_from_view, clear_keyboard_focus, dsurf_has_parent,
-    ensure_normal_layer_captured, hidden_layer_entry, is_auxiliary_chrome_window,
-    is_workspace_window, move_view_pos_dirty, output_rect, pick_output_for_point,
-    read_view_pos_safe, refresh_tracked_view, resolve_active_window_for_command,
+    ensure_normal_layer_captured, find_focused_dsurf_any_seat, hidden_layer_entry,
+    is_auxiliary_chrome_window, is_workspace_window, move_view_pos_dirty, output_rect,
+    pick_output_for_point, read_view_pos_safe, refresh_tracked_view,
+    resolve_active_window_for_command, update_view_transform_safe,
 };
 use crate::windows::{publish_taskbar_windows, restore_minimized_window, schedule_retile};
+use dragon_common::accent::load_active_system_accent;
 use dragon_common::window_layout::WorkspaceEventKind;
 use slide::{create_ws_sweep_curtain, finish_workspace_slide_anim, on_ws_slide_timer};
 use std::ffi::c_void;
@@ -173,15 +175,16 @@ pub(crate) unsafe fn switch_workspace(
     } else {
         out_x as f64
     };
+    let acc = load_active_system_accent().0.rgb_for_theme(true);
     let seam_curtain = create_ws_sweep_curtain(
         st,
         (seam_init_x, out_y as f64, 6, out_h),
-        (0.0, 168.0 / 255.0, 150.0 / 255.0, 0.52),
+        (acc.r as f32, acc.g as f32, acc.b as f32, 0.52),
     );
     let glow_curtain = create_ws_sweep_curtain(
         st,
         (seam_init_x, out_y as f64, 80, out_h),
-        (0.0, 168.0 / 255.0, 150.0 / 255.0, 0.14),
+        (acc.r as f32, acc.g as f32, acc.b as f32, 0.14),
     );
 
     let mut timer_src = 0usize;
@@ -272,6 +275,15 @@ pub(crate) unsafe fn move_window_to_workspace_silent(
     }
 
     ensure_normal_layer_captured(st, &move_ids);
+    if st.normal_layer_entry == 0 {
+        let vis_ids: Vec<usize> = st
+            .windows
+            .iter()
+            .filter(|(&id, w)| w.is_visible_on(st.current_workspace) && !is_auxiliary_chrome_window(st, id))
+            .map(|(&id, _)| id)
+            .collect();
+        ensure_normal_layer_captured(st, &vis_ids);
+    }
 
     let leaving_current = old_ws == st.current_workspace && clamped_ws != st.current_workspace;
     let entering_current = old_ws != st.current_workspace && clamped_ws == st.current_workspace;
@@ -302,12 +314,18 @@ pub(crate) unsafe fn move_window_to_workspace_silent(
                         if let Some(move_layer) = st.api.view_move_to_layer {
                             move_layer(w.view as *mut c_void, st.normal_layer_entry as *mut c_void);
                         }
+                        update_view_transform_safe(st, w.view);
                     }
                 }
             }
             if let Some(entry) = st.windows.get_mut(&id) {
                 entry.workspace = clamped_ws;
                 entry.hidden_for_workspace = false;
+                entry.seq = st.next_seq;
+                st.next_seq += 1;
+            }
+            if should_show && !dsurf_has_parent(st, id) {
+                st.last_active_dsurf = id;
             }
         } else if let Some(entry) = st.windows.get_mut(&id) {
             entry.workspace = clamped_ws;
@@ -328,7 +346,8 @@ pub(crate) unsafe fn move_window_to_workspace_silent(
             .max_by_key(|w| w.seq)
             .map(|w| w.dsurf)
             .unwrap_or(0);
-        if st.last_active_dsurf == 0 {
+        let focused_now = find_focused_dsurf_any_seat(st, kbd_hint);
+        if st.last_active_dsurf == 0 && focused_now != 0 && move_ids.contains(&focused_now) {
             clear_keyboard_focus(st, kbd_hint);
         }
     }

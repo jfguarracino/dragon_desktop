@@ -31,6 +31,7 @@ pub unsafe fn render_workspace_overview_surface(
     theme: &BesThemeState,
     bg_color: Rgb,
     clean_bg_surface: *mut c_void,
+    thumb_bg_surface: *mut c_void,
     taskbar: &BesTaskbarState,
     ws_state: &WorkspaceStateSnapshot,
     selected_ws: usize,
@@ -133,7 +134,7 @@ pub unsafe fn render_workspace_overview_surface(
     let out_w = ws_state.output_width.max(screen_w);
     let out_h = ws_state.output_height.max(screen_h);
     let cards = compute_overview_layout(screen_w, screen_h, out_w, out_h, ws_state.num_workspaces);
-    let bright_teal = Rgb::new(0.0, 168.0 / 255.0, 150.0 / 255.0);
+    let bright_teal = theme.accent_color.rgb_for_theme(true);
     let is_dark = is_dark_theme(theme);
 
     for card in &cards {
@@ -183,7 +184,14 @@ pub unsafe fn render_workspace_overview_surface(
         clip(cr);
 
         let mut drew_bg = false;
-        if !clean_bg_surface.is_null() {
+        if !thumb_bg_surface.is_null() {
+            if let Some(set_surf) = api.set_source_surface {
+                set_surf(cr, thumb_bg_surface, card.thumb_x.floor(), card.thumb_y.floor());
+                paint(cr);
+                drew_bg = true;
+            }
+        }
+        if !drew_bg && !clean_bg_surface.is_null() {
             if let (Some(gw), Some(gh), Some(trans), Some(sc), Some(set_surf)) = (
                 api.image_surface_get_width,
                 api.image_surface_get_height,

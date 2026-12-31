@@ -124,7 +124,7 @@ pub(crate) unsafe fn toggle_quick_settings(st: &mut ShellHookState) {
     if st.ctx_menu_open {
         close_desktop_ctx_menu(st);
     }
-    if st.ws_ov_open {
+    if st.ws_ov.open {
         close_workspace_overview(st);
     }
     if st.qs.open {

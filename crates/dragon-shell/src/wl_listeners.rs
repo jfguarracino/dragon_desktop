@@ -1,11 +1,11 @@
 //! Wayland registry/shell listener wrappers, `cairo_destroy` target handler, and signal dispatch.
 
 use crate::desktop_bg::{
-    draw_desktop_overlays_for_state, refresh_clean_bg_for_theme, refresh_desktop_items,
-    reload_config_state, resolve_bg_logical_and_scale,
+    desired_bg_commit_key, draw_desktop_overlays_for_state, refresh_clean_bg_for_theme,
+    refresh_desktop_items, reload_config_state, resolve_bg_logical_and_scale,
 };
 #[cfg(not(test))]
-use crate::desktop_bg::render_and_commit_bg;
+use crate::desktop_bg::{desired_theme_commit_key, render_and_commit_bg};
 use crate::multi_output::{
     configure_extra_bg, paint_wallpaper_onto_secondary_target, register_background_surface,
     register_panel_surface,
@@ -32,7 +32,9 @@ use crate::state::{FORCE_RELOAD, PENDING_MENU_TOGGLE, PENDING_PANEL_REFRESH};
 use crate::status::refresh_system_live_status;
 use crate::wl_call::mf4;
 #[cfg(not(test))]
-use crate::ws_overview_hook::{close_workspace_overview, sync_workspace_state_from_wm};
+use crate::ws_overview_hook::{
+    close_workspace_overview, render_and_commit_ws_overview, sync_workspace_state_from_wm,
+};
 #[cfg(not(test))]
 use crate::ws_switcher_hook::sync_switcher_state_from_wm;
 use crate::xdg_kbd::XDG_WM_BASE_INTERFACE;
@@ -256,6 +258,7 @@ pub(crate) unsafe fn on_cairo_destroy_target(st: &mut ShellHookState, cr: *mut c
 
     refresh_desktop_items(st);
     draw_desktop_overlays_for_state(st, cr, log_w, log_h, sc);
+    st.last_committed_bg_key = desired_bg_commit_key(st);
 }
 
 #[cfg(not(test))]
@@ -274,7 +277,7 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
                 .is_some_and(|t| t.elapsed().as_millis() < 80);
         st.menu_closed_by_leave_at = None;
         if !bounce_from_leave {
-            if st.ws_ov_open {
+            if st.ws_ov.open {
                 close_workspace_overview(st);
             }
             if st.qs.open {
@@ -375,33 +378,40 @@ pub(crate) unsafe fn process_pending_shell_signals(st: &mut ShellHookState) -> b
         let status_stale = st
             .last_status_poll_at
             .is_none_or(|t| t.elapsed().as_millis() >= 1500);
+        let bg_out_of_sync = desired_bg_commit_key(st) != st.last_committed_bg_key;
+        let theme_out_of_sync = desired_theme_commit_key(st) != st.last_committed_theme_key;
+        let visual_changed = theme_changed || bg_changed || bg_out_of_sync || theme_out_of_sync;
 
-        if config_changed || displays_changed {
+        if config_changed || displays_changed || bg_out_of_sync {
             render_and_commit_bg(st);
             render_and_commit_all_extra_bgs(st);
             st.last_bg_sig_poll_at = Some(std::time::Instant::now());
             flushed_work = true;
         }
-        if windows_changed || ws_changed || config_changed || displays_changed || status_stale {
-            if config_changed || displays_changed || status_stale {
+        if windows_changed || ws_changed || config_changed || displays_changed || theme_out_of_sync || status_stale {
+            if config_changed || displays_changed || theme_out_of_sync || status_stale {
                 render_and_commit_panel(st);
             } else {
                 render_and_commit_panel_fast(st);
             }
             flushed_work = true;
         }
-        if st.menu_open && (theme_changed || bg_changed) {
+        if st.menu_open && visual_changed {
             render_and_commit_menu(st);
             flushed_work = true;
         }
-        if st.qs.open && (theme_changed || bg_changed || displays_changed || status_stale) {
+        if st.qs.open && (visual_changed || displays_changed || status_stale) {
             render_and_commit_quick_settings(st);
             flushed_work = true;
         }
         if sync_spotlight_trigger_from_wm(st) {
             flushed_work = true;
-        } else if st.spotlight.open && (theme_changed || bg_changed || displays_changed) {
+        } else if st.spotlight.open && (visual_changed || displays_changed) {
             render_and_commit_spotlight(st);
+            flushed_work = true;
+        }
+        if st.ws_ov.open && (visual_changed || displays_changed) {
+            render_and_commit_ws_overview(st);
             flushed_work = true;
         }
         if sync_switcher_state_from_wm(st) {

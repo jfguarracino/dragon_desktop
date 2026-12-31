@@ -16,7 +16,7 @@ use crate::state::{ShellHookState, FORCE_RELOAD};
 use dragon_common::desktop_actions::{
     load_pinned_apps, move_path_to_trash, pinned_apps_path, resolve_default_app_for_path,
 };
-use dragon_common::icon_color::load_aronnax_icon_color_if_changed;
+use dragon_common::icon_color::load_aronnax_icon_color_if_stamp_changed;
 use dragon_common::process::spawn_detached;
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -36,14 +36,16 @@ pub(crate) unsafe fn reload_config_state(st: &mut ShellHookState) {
         st.menu_cache.invalidate();
     }
     reload_pinned_apps_if_needed(st, force);
-    if let Some(ic) = load_aronnax_icon_color_if_changed(force, &mut st.last_icon_color_mtime) {
+    if let Some(ic) =
+        load_aronnax_icon_color_if_stamp_changed(force, &mut st.last_icon_color_stamp)
+    {
         st.icon_color = ic;
     }
     if let Some((theme, background, taskbar)) = load_shell_configs(
         force,
-        &mut st.last_theme_mtime,
-        &mut st.last_bg_mtime,
-        &mut st.last_taskbar_mtime,
+        &mut st.last_theme_stamp,
+        &mut st.last_bg_stamp,
+        &mut st.last_taskbar_stamp,
     ) {
         st.wp_api.set_active_accent(theme.accent_color, theme.is_dark);
         st.theme = Some(theme);
@@ -131,13 +133,13 @@ pub(crate) fn point_hits_trash_item(st: &ShellHookState, x: i32, y: i32) -> bool
 }
 
 pub(crate) unsafe fn ensure_desktop_kbd_focus(st: &mut ShellHookState) {
-    if !st.menu_open && !st.ctx_menu_open && !st.ws_ov_open && st.focus_surface.is_null() {
+    if !st.menu_open && !st.ctx_menu_open && !st.ws_ov.open && st.focus_surface.is_null() {
         create_focus_toplevel(st);
     }
 }
 
 pub(crate) unsafe fn release_desktop_kbd_focus(st: &mut ShellHookState) {
-    if !st.menu_open && !st.ctx_menu_open && !st.ws_ov_open {
+    if !st.menu_open && !st.ctx_menu_open && !st.ws_ov.open {
         destroy_focus_toplevel(st);
     }
 }

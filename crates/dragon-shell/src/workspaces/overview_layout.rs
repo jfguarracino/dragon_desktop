@@ -192,12 +192,12 @@ pub fn compute_window_miniature_rects(
     }
 
     if !minimized_list.is_empty() {
-        let chip_h = 20.0;
+        let chip_h = 22.0;
         let chip_gap = 6.0;
-        let max_chips = minimized_list.len().min(3);
+        let max_chips = minimized_list.len().min(5);
         let chip_w =
             ((card.thumb_w - 16.0 - chip_gap * (max_chips as f64 - 1.0)) / max_chips as f64)
-                .clamp(64.0, 148.0);
+                .clamp(54.0, 148.0);
         let chip_y = card.thumb_y + card.thumb_h - chip_h - 14.0;
         let mut cx = card.thumb_x + 8.0;
         for w in minimized_list.into_iter().take(max_chips) {
@@ -267,6 +267,73 @@ pub fn begin_overview_drag(mini: MiniWindowRect, mx: f64, my: f64) -> OverviewDr
     }
 }
 
+/// Computes the clamped `(x, y, w, h)` drag ghost rectangle while proportionally scaling
+/// `grab_offset_x` / `grab_offset_y` so large or maximized windows stay locked directly under
+/// the mouse cursor instead of detaching by 100–200px.
+pub fn compute_drag_ghost_rect(
+    d: &OverviewDragState,
+    screen_w: i32,
+    screen_h: i32,
+) -> (f64, f64, f64, f64) {
+    let gw = d.ghost_w.clamp(84.0, 260.0);
+    let gh = if d.minimized {
+        d.ghost_h.clamp(28.0, 44.0)
+    } else {
+        d.ghost_h.clamp(56.0, 180.0)
+    };
+    let sx = gw / d.ghost_w.max(1.0);
+    let sy = gh / d.ghost_h.max(1.0);
+    let eff_ox = (d.grab_offset_x * sx).clamp(12.0, (gw - 12.0).max(12.0));
+    let eff_oy = (d.grab_offset_y * sy).clamp(8.0, (gh - 8.0).max(8.0));
+    let gx = (d.cur_x - eff_ox).clamp(6.0, (screen_w as f64 - gw - 6.0).max(6.0));
+    let gy = (d.cur_y - eff_oy).clamp(6.0, (screen_h as f64 - gh - 6.0).max(6.0));
+    (gx, gy, gw, gh)
+}
+
+/// Resolves the drop-target workspace for an active drag at `(mx, my)`:
+/// checks an exact cursor hit first, then falls back to the workspace card with the largest
+/// intersection with the drag ghost (>= 20% of ghost area) so drops near the gap between cards
+/// smoothly land on the intended desktop instead of spuriously cancelling.
+pub fn resolve_drop_target_workspace(
+    drag: &OverviewDragState,
+    cards: &[WorkspaceCardRect],
+    mx: f64,
+    my: f64,
+) -> Option<usize> {
+    if let Some(exact) = hit_test_workspace_card(cards, mx, my) {
+        return Some(exact);
+    }
+    let mut probe = drag.clone();
+    probe.cur_x = mx;
+    probe.cur_y = my;
+    let max_x = cards
+        .iter()
+        .map(|c| (c.x + c.w).ceil() as i32)
+        .max()
+        .unwrap_or(1280)
+        + 64;
+    let max_y = cards
+        .iter()
+        .map(|c| (c.y + c.h).ceil() as i32)
+        .max()
+        .unwrap_or(800)
+        + 64;
+    let (gx, gy, gw, gh) = compute_drag_ghost_rect(&probe, max_x, max_y);
+    let min_area = gw * gh * 0.20;
+    let mut best: Option<(usize, f64)> = None;
+    for card in cards {
+        let ix = (gx + gw).min(card.x + card.w) - gx.max(card.x);
+        let iy = (gy + gh).min(card.y + card.h) - gy.max(card.y);
+        if ix > 0.0 && iy > 0.0 {
+            let area = ix * iy;
+            if area >= min_area && best.is_none_or(|(_, ba)| area > ba) {
+                best = Some((card.workspace, area));
+            }
+        }
+    }
+    best.map(|(ws, _)| ws)
+}
+
 /// Updates an in-flight overview window drag as the pointer moves.
 /// Returns `true` when the overview needs a redraw.
 pub fn update_overview_drag(
@@ -282,7 +349,7 @@ pub fn update_overview_drag(
     {
         drag.dragging = true;
     }
-    drag.target_workspace = hit_test_workspace_card(cards, mx, my);
+    drag.target_workspace = resolve_drop_target_workspace(drag, cards, mx, my);
     drag.dragging || was_dragging
 }
 
@@ -299,7 +366,7 @@ pub fn finish_overview_drag(
             dsurf_id: drag.dsurf_id,
         };
     }
-    match hit_test_workspace_card(cards, mx, my) {
+    match resolve_drop_target_workspace(&drag, cards, mx, my) {
         Some(target_ws) if target_ws != drag.source_workspace => OverviewDropOutcome::MoveWindow {
             dsurf_id: drag.dsurf_id,
             from_workspace: drag.source_workspace,

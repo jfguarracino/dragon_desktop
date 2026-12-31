@@ -6,8 +6,41 @@
 
 use std::env;
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
+
+/// High-precision inode/size/mtime fingerprint detecting every `write_file_atomic()` rename
+/// even when back-to-back writes land within the same kernel coarse-clock tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileStamp {
+    pub ino: u64,
+    pub len: u64,
+    pub mtime_sec: i64,
+    pub mtime_nsec: i64,
+}
+
+impl FileStamp {
+    #[inline]
+    pub fn from_metadata(meta: &fs::Metadata) -> Self {
+        Self {
+            ino: meta.ino(),
+            len: meta.len(),
+            mtime_sec: meta.mtime(),
+            mtime_nsec: meta.mtime_nsec(),
+        }
+    }
+
+    #[inline]
+    fn mtime_key(self) -> (i64, i64) {
+        (self.mtime_sec, self.mtime_nsec)
+    }
+}
+
+/// Returns the [`FileStamp`] of `path` via a single `stat()`, or `None` if absent/unreadable.
+pub fn file_stamp_for(path: &Path) -> Option<FileStamp> {
+    fs::metadata(path).ok().map(|m| FileStamp::from_metadata(&m))
+}
 
 const SYSTEM_CONFIG_DIRS: &[&str] = &[
     "/etc/dragon",
@@ -86,15 +119,51 @@ pub fn user_config_dir() -> Option<PathBuf> {
     Some(dragon_dir)
 }
 
-/// Searches standard Dragon/BesOS configuration directories for `filename`, returning path + mtime.
-pub fn find_config_file(filename: &str) -> Option<(PathBuf, Option<SystemTime>)> {
-    for dir in config_search_dirs() {
-        let candidate = dir.join(filename);
-        if let Ok(meta) = fs::metadata(&candidate) {
-            return Some((candidate, meta.modified().ok()));
+/// Searches standard Dragon/BesOS configuration directories for `filename`, returning path +
+/// [`FileStamp`]. Honors explicit `DRAGON_CONFIG_DIR` / `BESOS_CONFIG_DIR` overrides first,
+/// then picks the newer of `$HOME/.config/dragon` and `$HOME/.config/besos` when both exist,
+/// falling back to system defaults.
+pub fn find_config_file_stamp(filename: &str) -> Option<(PathBuf, FileStamp)> {
+    for var in ["DRAGON_CONFIG_DIR", "BESOS_CONFIG_DIR"] {
+        if let Some(dir) = non_empty_env(var) {
+            let candidate = dir.join(filename);
+            if let Some(stamp) = file_stamp_for(&candidate) {
+                return Some((candidate, stamp));
+            }
+        }
+    }
+    if let Some(home) = non_empty_env("HOME") {
+        let mut best: Option<(PathBuf, FileStamp)> = None;
+        for rel in [".config/dragon", ".config/besos"] {
+            let candidate = home.join(rel).join(filename);
+            if let Some(stamp) = file_stamp_for(&candidate) {
+                let replace = match &best {
+                    None => true,
+                    Some((_, prev)) => stamp.mtime_key() > prev.mtime_key(),
+                };
+                if replace {
+                    best = Some((candidate, stamp));
+                }
+            }
+        }
+        if best.is_some() {
+            return best;
+        }
+    }
+    for sys_dir in SYSTEM_CONFIG_DIRS {
+        let candidate = Path::new(sys_dir).join(filename);
+        if let Some(stamp) = file_stamp_for(&candidate) {
+            return Some((candidate, stamp));
         }
     }
     None
+}
+
+/// Searches standard Dragon/BesOS configuration directories for `filename`, returning path + mtime.
+pub fn find_config_file(filename: &str) -> Option<(PathBuf, Option<SystemTime>)> {
+    let (path, _) = find_config_file_stamp(filename)?;
+    let mt = fs::metadata(&path).ok().and_then(|m| m.modified().ok());
+    Some((path, mt))
 }
 
 /// Returns ordered icon search directories (honoring `DRAGON_DATA_DIR` first).

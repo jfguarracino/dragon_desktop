@@ -117,7 +117,7 @@ unsafe extern "C" fn on_focus_xdg_surface_configure(
         && !st.spotlight.open
         && !st.qs.open
         && !st.ctx_menu_open
-        && !st.ws_ov_open
+        && !st.ws_ov.open
         && st.selected_desktop_id.is_none())
         || st.focus_surface.is_null()
         || xdg_surface != st.focus_xdg_surface
@@ -160,14 +160,14 @@ unsafe extern "C" fn on_focus_xdg_toplevel_close(_data: *mut c_void, _toplevel: 
     if st.ctx_menu_open {
         close_desktop_ctx_menu(st);
     }
-    if st.ws_ov_open {
+    if st.ws_ov.open {
         close_workspace_overview(st);
     }
     if !st.menu_open
         && !st.spotlight.open
         && !st.qs.open
         && !st.ctx_menu_open
-        && !st.ws_ov_open
+        && !st.ws_ov.open
         && st.selected_desktop_id.is_some()
     {
         st.selected_desktop_id = None;
@@ -306,7 +306,7 @@ pub(crate) unsafe fn toggle_rollout_start_menu(st: &mut ShellHookState) {
     if st.ctx_menu_open {
         close_desktop_ctx_menu(st);
     }
-    if st.ws_ov_open {
+    if st.ws_ov.open {
         close_workspace_overview(st);
     }
     if st.menu_open {
