@@ -309,14 +309,14 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     assert!(css_gl.contains("background-color: transparent;"));
     assert!(css_gl.contains("rgba(244, 246, 249, 0.90)"));
     assert!(css_gl.contains("linear-gradient("));
-    assert!(css_gl.contains("box-shadow: 0 6px 20px"));
+    assert!(css_gl.contains("box-shadow: 0 0 0 1px transparent, 0 6px 20px"));
     assert!(
         css_gl.contains("window.background.csd") && css_gl.contains("border-bottom-left-radius: 12px;")
     );
     assert!(css_gd.contains("background-color: transparent;"));
     assert!(css_gd.contains("rgba(26, 31, 38, 0.90)"));
     assert!(css_gd.contains("linear-gradient("));
-    assert!(css_gd.contains("box-shadow: 0 6px 20px"));
+    assert!(css_gd.contains("box-shadow: 0 0 0 1px transparent, 0 6px 20px"));
     // Glass window body must have box-shadow: none so no bright horizontal seam splits headerbar from body.
     let gd_win_block = css_gd
         .split("window,\n")
@@ -327,12 +327,14 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
     assert!(gd_win_block.contains("background-image: none;"));
 
     // All 4 themes + active_window_border must share identical CSD decoration shadow extents,
-    // margin, and 1px border width so live theme toggles never shift or resize open GTK3 windows.
+    // slot-matched 2-entry box-shadow geometry, transition: none, margin, and 1px border width
+    // across both `decoration` and `decoration:backdrop` so focus switches never shake windows.
     for theme in [
         BesTheme::solid_light(),
         BesTheme::solid_dark(),
         BesTheme::glass_light(),
         BesTheme::glass_dark(),
+        BesTheme::solid_light().with_active_window_border(true),
         BesTheme::glass_dark().with_active_window_border(true),
     ] {
         let css = generate_besos_gtk_css(&theme);
@@ -341,9 +343,23 @@ fn test_atomic_write_updates_theme_file_stamp_and_weston_session_seed() {
             .nth(1)
             .and_then(|s| s.split('}').next())
             .expect("decoration block");
-        assert!(deco.contains("margin: 10px;"), "Theme {} missing constant margin", theme.id);
-        assert!(deco.contains("border: 1px solid "), "Theme {} changed border width", theme.id);
-        assert!(deco.contains("0 6px 20px rgba("), "Theme {} changed CSD shadow extents", theme.id);
+        let backdrop = css
+            .split("decoration:backdrop {")
+            .nth(1)
+            .and_then(|s| s.split('}').next())
+            .expect("decoration:backdrop block");
+        for (label, blk) in [("decoration", deco), ("decoration:backdrop", backdrop)] {
+            assert!(blk.contains("margin: 10px;"), "{} {} missing constant margin", theme.id, label);
+            assert!(blk.contains("border: 1px solid "), "{} {} changed border width", theme.id, label);
+            assert!(blk.contains("transition: none;"), "{} {} must override Adwaita transition", theme.id, label);
+            assert!(blk.contains("box-shadow: 0 0 0 1px "), "{} {} missing slot-0 ring", theme.id, label);
+            assert!(blk.contains(", 0 6px 20px rgba("), "{} {} missing slot-1 shadow", theme.id, label);
+        }
+        assert!(
+            backdrop.contains("box-shadow: 0 0 0 1px transparent, 0 6px 20px rgba("),
+            "{} backdrop must keep transparent slot-0 ring",
+            theme.id
+        );
     }
 
     let user_weston_glass = root.join("home/.config/weston-glass.ini");

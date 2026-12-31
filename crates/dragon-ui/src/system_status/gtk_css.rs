@@ -108,15 +108,18 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
         )
     };
 
-    // Opt-in 2px teal active-window ring: keep `border` constant at 1px and draw the second
-    // pixel via a 1px spread shadow inside the 20px blur extents so toggling never resizes windows.
+    // Opt-in 2px accent active-window ring: keep `border` constant at 1px and slot-match a
+    // 2-entry `box-shadow` list (`0 0 0 1px <ring>, {deco_shadow}`) across both `decoration` and
+    // `decoration:backdrop` with `transition: none;` (overriding Adwaita's 200ms backdrop
+    // transition) so GTK3 CSD shadow extents never dip or shake windows on focus switches.
+    let backdrop_deco_shadow = format!("0 0 0 1px transparent, {deco_shadow}");
     let (active_deco_border, active_deco_shadow) = if theme.active_window_border {
         (
             format!("1px solid {accent}"),
             format!("0 0 0 1px {accent}, {deco_shadow}"),
         )
     } else {
-        (format!("1px solid {deco_border}"), deco_shadow.to_string())
+        (format!("1px solid {deco_border}"), backdrop_deco_shadow.clone())
     };
 
     // Minimalist ghost glyphs with soft hover pills; Close hover uses the active system accent.
@@ -162,6 +165,7 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             background-color: {deco_bg};\n\
             background-image: none;\n\
             box-shadow: {active_deco_shadow};\n\
+            transition: none;\n\
         }}\n\
         decoration:backdrop {{\n\
             border-radius: 12px;\n\
@@ -169,7 +173,8 @@ pub fn generate_besos_gtk_css(theme: &BesTheme) -> String {
             border: 1px solid {deco_border};\n\
             background-color: {deco_bg};\n\
             background-image: none;\n\
-            box-shadow: {deco_shadow};\n\
+            box-shadow: {backdrop_deco_shadow};\n\
+            transition: none;\n\
         }}\n\
         window,\n\
         window.background,\n\

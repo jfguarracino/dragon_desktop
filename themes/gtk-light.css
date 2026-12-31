@@ -5,7 +5,8 @@ margin: 10px;
 border: 1px solid #D4DCE6;
 background-color: #F4F6F9;
 background-image: none;
-box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+box-shadow: 0 0 0 1px transparent, 0 6px 20px rgba(15, 23, 42, 0.14);
+transition: none;
 }
 decoration:backdrop {
 border-radius: 12px;
@@ -13,7 +14,8 @@ margin: 10px;
 border: 1px solid #D4DCE6;
 background-color: #F4F6F9;
 background-image: none;
-box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+box-shadow: 0 0 0 1px transparent, 0 6px 20px rgba(15, 23, 42, 0.14);
+transition: none;
 }
 window,
 window.background,
