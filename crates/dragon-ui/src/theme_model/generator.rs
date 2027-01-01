@@ -200,7 +200,7 @@ pub fn generate_custom_default_background_svg(
         .map_err(|e| format!("Invalid logo color '{}': {}", logo_hex, e))?;
     let (norm_left, norm_right, norm_core) = derive_vault_shades(&logo_rgb);
 
-    // Single-pass scan replacing `#424952` -> `norm_bg` and `#00A896`/`#2DD4BF`/`#99F6E4` without collision.
+    // Single-pass scan replacing `#424952` -> `norm_bg` and `#00A896`/`#2DD4BF`/`#5EEAD4` without collision.
     let src = BESOS_DEFAULT_WALLPAPER_SVG;
     let mut svg = String::with_capacity(src.len() + 16);
     let mut i = 0;
@@ -211,7 +211,7 @@ pub fn generate_custom_default_background_svg(
                 "#424952" => Some(norm_bg.as_str()),
                 "#00A896" => Some(norm_left.as_str()),
                 "#2DD4BF" => Some(norm_right.as_str()),
-                "#99F6E4" => Some(norm_core.as_str()),
+                "#5EEAD4" => Some(norm_core.as_str()),
                 _ => None,
             };
             if let Some(rep) = replacement {

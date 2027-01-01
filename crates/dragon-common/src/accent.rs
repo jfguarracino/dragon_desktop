@@ -235,7 +235,7 @@ pub fn recolor_system_svg_bytes<'a>(
     };
     let pal = accent.palette();
     let core_tint = match accent {
-        AccentColor::Teal => "#99F6E4",
+        AccentColor::Teal => "#5EEAD4",
         AccentColor::Red => "#FEE2E2",
         AccentColor::Orange => "#FFEDD5",
         AccentColor::Yellow => "#FEF9C3",
@@ -288,10 +288,11 @@ pub fn recolor_system_svg_bytes<'a>(
                 || tok.eq_ignore_ascii_case("#0D9488")
             {
                 Some(mid)
-            } else if tok.eq_ignore_ascii_case("#99F6E4") {
+            } else if tok.eq_ignore_ascii_case("#5EEAD4")
+                || tok.eq_ignore_ascii_case("#99F6E4")
+            {
                 Some(core)
             } else if tok.eq_ignore_ascii_case("#2DD4BF")
-                || tok.eq_ignore_ascii_case("#5EEAD4")
                 || tok.eq_ignore_ascii_case("#00D2A0")
             {
                 Some(bright)
@@ -414,13 +415,13 @@ mod tests {
         assert!(red_dark.contains("#FCA5A5"));
 
         // Preserve all 3 distinct concentric shades on besos-wallpaper-dark.svg & Dragon logo (#0B5563).
-        let wp = br##"<svg><path fill="#00A896"/><path fill="#2DD4BF"/><path fill="#99F6E4"/><rect fill="#0B5563"/></svg>"##;
+        let wp = br##"<svg><path fill="#00A896"/><path fill="#2DD4BF"/><path fill="#5EEAD4"/><rect fill="#0B5563"/></svg>"##;
         for is_dark in [false, true] {
             let out = String::from_utf8(
                 recolor_system_svg_bytes(wp, AccentColor::Blue, is_dark).into_owned(),
             )
             .unwrap();
-            assert!(!out.contains("#00A896") && !out.contains("#2DD4BF") && !out.contains("#99F6E4") && !out.contains("#0B5563"));
+            assert!(!out.contains("#00A896") && !out.contains("#2DD4BF") && !out.contains("#5EEAD4") && !out.contains("#0B5563"));
             let shades: Vec<&str> = out.split("fill=\"").skip(1).map(|s| &s[..7]).collect();
             assert_eq!(shades.len(), 4);
             assert_ne!(shades[0], shades[1]);

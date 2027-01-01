@@ -121,6 +121,6 @@ fn test_generate_custom_default_background_svg_swaps_colors_without_collision() 
     assert!(svg.contains("<rect width=\"3840\" height=\"2160\" fill=\"#00A896\""));
     assert!(svg.contains("fill=\"#424952\""));
     assert!(!svg.contains("fill=\"#2DD4BF\""));
-    assert!(!svg.contains("fill=\"#99F6E4\""));
+    assert!(!svg.contains("fill=\"#5EEAD4\""));
     assert!(generate_custom_default_background_svg("not-a-hex", "#FFFFFF").is_err());
 }

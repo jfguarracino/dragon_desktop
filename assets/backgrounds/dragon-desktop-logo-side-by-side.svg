@@ -15,15 +15,15 @@
   <text x="256" y="406" text-anchor="middle" font-family="'Bes Sans Serif', 'Plus Jakarta Sans', 'Inter', 'Liberation Sans', sans-serif" font-size="44" font-weight="700" letter-spacing="-0.02em" fill="#0F172A">Dragon Desktop</text>
   <text x="256" y="438" text-anchor="middle" font-family="'Bes Sans Serif', 'Plus Jakarta Sans', 'Inter', 'Liberation Sans', sans-serif" font-size="15" font-weight="600" letter-spacing="0.12em" fill="#475569">LIGHTWEIGHT WAYLAND SHELL</text>
   <g transform="translate(640, 78) scale(2.0)">
-    <!-- Left Vertical Master Pane -->
-    <rect x="18" y="14" width="32" height="80" rx="10" fill="#00A896" />
+    <!-- Left Vertical Master Pane (dark-mode optically trimmed) -->
+    <rect x="18.9" y="14.7" width="30.2" height="78.6" rx="9.5" fill="#00A896" />
     <!-- Upper-Right Curved Pane -->
-    <path d="M 58,22 Q 58,14 66,14 L 80,14 A 30,30 0 0,1 110,44 L 110,45 Q 110,50 105,50 L 66,50 Q 58,50 58,42 Z" fill="#2DD4BF" />
+    <path d="M 58.7,22.5 Q 58.7,14.7 66.5,14.7 L 80.0,14.7 A 29.1,29.1 0 0,1 109.1,43.8 L 109.1,44.6 Q 109.1,49.3 104.4,49.3 L 66.5,49.3 Q 58.7,49.3 58.7,41.5 Z" fill="#2DD4BF" />
     <!-- Lower-Right Curved Pane -->
-    <path d="M 58,66 Q 58,58 66,58 L 105,58 Q 110,58 110,63 L 110,64 A 30,30 0 0,1 80,94 L 66,94 Q 58,94 58,86 Z" fill="#99F6E4" />
+    <path d="M 58.7,66.5 Q 58.7,58.7 66.5,58.7 L 104.4,58.7 Q 109.1,58.7 109.1,63.4 L 109.1,64.2 A 29.1,29.1 0 0,1 80.0,93.3 L 66.5,93.3 Q 58.7,93.3 58.7,85.5 Z" fill="#5EEAD4" />
     <!-- Signature Detached Floating Panel Pill -->
-    <rect x="26" y="103" width="76" height="12" rx="6" fill="#00A896" />
+    <rect x="26.8" y="103.6" width="74.4" height="10.8" rx="5.4" fill="#00A896" />
   </g>
-  <text x="768" y="406" text-anchor="middle" font-family="'Bes Sans Serif', 'Plus Jakarta Sans', 'Inter', 'Liberation Sans', sans-serif" font-size="44" font-weight="700" letter-spacing="-0.02em" fill="#F4F6F9">Dragon Desktop</text>
-  <text x="768" y="438" text-anchor="middle" font-family="'Bes Sans Serif', 'Plus Jakarta Sans', 'Inter', 'Liberation Sans', sans-serif" font-size="15" font-weight="600" letter-spacing="0.12em" fill="#94A3B8">LIGHTWEIGHT WAYLAND SHELL</text>
+  <text x="768" y="406" text-anchor="middle" font-family="'Bes Sans Serif', 'Plus Jakarta Sans', 'Inter', 'Liberation Sans', sans-serif" font-size="42" font-weight="700" letter-spacing="0.00em" fill="#E2E8F0">Dragon Desktop</text>
+  <text x="768" y="438" text-anchor="middle" font-family="'Bes Sans Serif', 'Plus Jakarta Sans', 'Inter', 'Liberation Sans', sans-serif" font-size="14.5" font-weight="600" letter-spacing="0.135em" fill="#8A99AE">LIGHTWEIGHT WAYLAND SHELL</text>
 </svg>
