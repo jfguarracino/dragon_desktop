@@ -38,7 +38,7 @@ unsafe fn create_power_launcher_button(icon_sz: i32, label_text: &str) -> *mut c
     set_css_class(btn, "power-launcher-btn", true);
     gtk_widget_set_tooltip_text(
         btn,
-        c"Open Power Options (Cancel, Suspend, Hibernate, Restart, Shut Off)".as_ptr(),
+        c"Open Power Options (Cancel, Suspend, Hibernate, Restart, Shut Down)".as_ptr(),
     );
     let hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_box_pack_start(hbox, build_power_squircle_widget(icon_sz), 0, 0, 0);

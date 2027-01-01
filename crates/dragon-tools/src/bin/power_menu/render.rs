@@ -1,4 +1,4 @@
-//! Theme-adaptive GTK3 CSS (with invariant red Shut Off styling) and Cairo glyphs for `bes-power`.
+//! Theme-adaptive GTK3 CSS (with invariant red Shut Down styling) and Cairo glyphs for `bes-power`.
 
 use std::f64::consts::PI;
 use std::ffi::c_void;
@@ -16,7 +16,7 @@ pub fn hex_to_rgb_f64(hex: &str) -> (f64, f64, f64) {
 }
 
 /// Builds deterministic GTK3 CSS for BesOS Power Options window.
-/// Enforces a solid red `#DC2626` Shut Off button with `#FFFFFF` label independently of theme.
+/// Enforces a solid red `#DC2626` Shut Down button with `#FFFFFF` label independently of theme.
 pub fn build_power_css(theme: &BesTheme) -> String {
     let base_css = generate_besos_gtk_css(theme);
     let is_dark = theme.is_dark();
@@ -122,8 +122,8 @@ pub fn build_power_css(theme: &BesTheme) -> String {
             background-color: {hover_bg};
             border-color: {accent};
         }}
-        /* Shut Off button is ALWAYS red independently of theme */
-        button.shut-off-btn, button.shut-off-btn:backdrop {{
+        /* Shut Down button is ALWAYS red independently of theme */
+        button.shut-down-btn, button.shut-down-btn:backdrop {{
             background-color: #DC2626;
             background-image: none;
             box-shadow: none;
@@ -133,14 +133,14 @@ pub fn build_power_css(theme: &BesTheme) -> String {
             border-radius: 999px;
             padding: 10px 18px;
         }}
-        button.shut-off-btn label, button.shut-off-btn:backdrop label {{
+        button.shut-down-btn label, button.shut-down-btn:backdrop label {{
             color: #FFFFFF;
         }}
-        button.shut-off-btn:hover, button.shut-off-btn:backdrop:hover, button.shut-off-btn:focus {{
+        button.shut-down-btn:hover, button.shut-down-btn:backdrop:hover, button.shut-down-btn:focus {{
             background-color: #EF4444;
             border-color: #FFFFFF;
         }}
-        button.shut-off-btn:active {{
+        button.shut-down-btn:active {{
             background-color: #B91C1C;
             border-color: #FFFFFF;
         }}
@@ -213,7 +213,7 @@ pub unsafe fn draw_action_glyph_cairo(
             cairo_line_to(cr, ax + 2.5, ay + 3.5);
             cairo_stroke(cr);
         }
-        // Shut Off: white IEC power glyph
+        // Shut Down: white IEC power glyph
         _ => {
             draw_power_glyph_cairo(cr, cx, cy, sz * 0.30, 2.2, (1.0, 1.0, 1.0));
         }

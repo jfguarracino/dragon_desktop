@@ -102,7 +102,7 @@ unsafe extern "C" fn on_power_window_destroy(w: *mut c_void, data: *mut c_void) 
 unsafe fn build_action_button(idx: usize, action: PowerAction) -> *mut c_void {
     let btn = gtk_button_new();
     let cls = match action {
-        PowerAction::ShutOff => "shut-off-btn",
+        PowerAction::ShutDown => "shut-down-btn",
         PowerAction::Cancel => "power-cancel-btn",
         _ => "power-option-btn",
     };
@@ -123,7 +123,7 @@ unsafe fn build_action_button(idx: usize, action: PowerAction) -> *mut c_void {
 
     let text_col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
     let lbl_title = gtk_label_new(ptr::null());
-    let title_markup = if action == PowerAction::ShutOff {
+    let title_markup = if action == PowerAction::ShutDown {
         format!(
             "<span font_weight='bold' size='11500' foreground='#FFFFFF'>{}</span>",
             action.label()
@@ -135,13 +135,13 @@ unsafe fn build_action_button(idx: usize, action: PowerAction) -> *mut c_void {
     gtk_label_set_xalign(lbl_title, 0.0);
 
     let lbl_desc = gtk_label_new(ptr::null());
-    let desc_markup = if action == PowerAction::ShutOff {
+    let desc_markup = if action == PowerAction::ShutDown {
         format!("<span size='small' foreground='#FEE2E2'>{}</span>", action.subtitle())
     } else {
         format!("<span size='small'>{}</span>", action.subtitle())
     };
     gtk_label_set_markup(lbl_desc, cstr(&desc_markup).as_ptr());
-    if action != PowerAction::ShutOff {
+    if action != PowerAction::ShutDown {
         set_css_class(lbl_desc, "power-muted", true);
     }
     gtk_label_set_xalign(lbl_desc, 0.0);

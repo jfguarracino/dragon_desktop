@@ -12,7 +12,7 @@ pub enum PowerAction {
     Suspend,
     Hibernate,
     Restart,
-    ShutOff,
+    ShutDown,
 }
 
 impl PowerAction {
@@ -22,7 +22,7 @@ impl PowerAction {
             PowerAction::Suspend,
             PowerAction::Hibernate,
             PowerAction::Restart,
-            PowerAction::ShutOff,
+            PowerAction::ShutDown,
         ]
     }
 
@@ -32,7 +32,7 @@ impl PowerAction {
             "suspend" => Some(PowerAction::Suspend),
             "hibernate" => Some(PowerAction::Hibernate),
             "restart" => Some(PowerAction::Restart),
-            "shut-off" => Some(PowerAction::ShutOff),
+            "shut-down" | "shut-off" => Some(PowerAction::ShutDown),
             _ => None,
         }
     }
@@ -43,7 +43,7 @@ impl PowerAction {
             PowerAction::Suspend => "Suspend",
             PowerAction::Hibernate => "Hibernate",
             PowerAction::Restart => "Restart",
-            PowerAction::ShutOff => "Shut Off",
+            PowerAction::ShutDown => "Shut Down",
         }
     }
 
@@ -53,7 +53,7 @@ impl PowerAction {
             PowerAction::Suspend => "Low-power sleep (keep session in RAM)",
             PowerAction::Hibernate => "Save session to disk and power off",
             PowerAction::Restart => "Close apps and reboot BesOS",
-            PowerAction::ShutOff => "Power off computer completely",
+            PowerAction::ShutDown => "Power off computer completely",
         }
     }
 }
@@ -107,8 +107,8 @@ pub fn planned_command_summary(action: PowerAction, systemd: bool) -> Vec<&'stat
         (PowerAction::Hibernate, false) => vec!["sync", "echo disk > /sys/power/state"],
         (PowerAction::Restart, true) => vec!["systemctl reboot"],
         (PowerAction::Restart, false) => vec!["sync", "/bin/busybox reboot -f"],
-        (PowerAction::ShutOff, true) => vec!["systemctl poweroff"],
-        (PowerAction::ShutOff, false) => vec!["sync", "/bin/busybox poweroff -f"],
+        (PowerAction::ShutDown, true) => vec!["systemctl poweroff"],
+        (PowerAction::ShutDown, false) => vec!["sync", "/bin/busybox poweroff -f"],
     }
 }
 
@@ -281,7 +281,7 @@ pub fn execute_power_action(action: PowerAction, dry_run: bool) -> Result<String
                 "No reboot command available",
             )
         }
-        PowerAction::ShutOff => {
+        PowerAction::ShutDown => {
             run_sync();
             run_systemctl_or_fallback(
                 systemd,
@@ -289,7 +289,7 @@ pub fn execute_power_action(action: PowerAction, dry_run: bool) -> Result<String
                 Some("poweroff"),
                 &["/sbin/poweroff", "/usr/sbin/poweroff", "/bin/poweroff"],
                 None,
-                "Shutting off",
+                "Shutting down",
                 "No poweroff command available",
             )
         }

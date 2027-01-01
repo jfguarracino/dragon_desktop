@@ -1,7 +1,7 @@
 //! BesOS System Power Options Dialog (`bes-power`).
 //!
 //! Renders a BesOS-themed modal window offering:
-//! Cancel, Suspend, Hibernate, Restart, and Shut Off (red independently of theme).
+//! Cancel, Suspend, Hibernate, Restart, and Shut Down (red independently of theme).
 
 #[path = "power_menu/actions.rs"]
 mod actions;
@@ -20,7 +20,7 @@ use ui::launch_power_dialog;
     name = "bes-power",
     author = "BesOS Project",
     version = "1.0.0",
-    about = "BesOS Power Options Window: Cancel, Suspend, Hibernate, Restart, Shut Off"
+    about = "BesOS Power Options Window: Cancel, Suspend, Hibernate, Restart, Shut Down"
 )]
 struct Cli {
     /// Toggle an open Power Options window closed cleanly
@@ -31,8 +31,8 @@ struct Cli {
     #[arg(long)]
     dry_run: bool,
 
-    /// Execute a single action directly from CLI (cancel, suspend, hibernate, restart, shut-off)
-    #[arg(long, value_parser = ["cancel", "suspend", "hibernate", "restart", "shut-off"])]
+    /// Execute a single action directly from CLI (cancel, suspend, hibernate, restart, shut-down)
+    #[arg(long, value_parser = ["cancel", "suspend", "hibernate", "restart", "shut-down", "shut-off"])]
     action: Option<String>,
 }
 
@@ -70,22 +70,24 @@ mod tests {
         let labels: Vec<&str> = PowerAction::all().iter().map(|a| a.label()).collect();
         assert_eq!(
             labels,
-            vec!["Cancel", "Suspend", "Hibernate", "Restart", "Shut Off"]
+            vec!["Cancel", "Suspend", "Hibernate", "Restart", "Shut Down"]
         );
+        assert_eq!(PowerAction::from_slug("shut-down"), Some(PowerAction::ShutDown));
+        assert_eq!(PowerAction::from_slug("shut-off"), Some(PowerAction::ShutDown));
     }
 
     #[test]
-    fn test_shut_off_button_is_red_independently_of_theme() {
+    fn test_shut_down_button_is_red_independently_of_theme() {
         for theme in BesTheme::built_in_presets() {
             let css = build_power_css(&theme);
             assert!(
-                css.contains("button.shut-off-btn") && css.contains("#DC2626"),
-                "Shut Off CSS must enforce red #DC2626 for theme {}",
+                css.contains("button.shut-down-btn") && css.contains("#DC2626"),
+                "Shut Down CSS must enforce red #DC2626 for theme {}",
                 theme.id
             );
             assert!(
                 css.contains("#FFFFFF"),
-                "Shut Off CSS must keep high-contrast white label on {}",
+                "Shut Down CSS must keep high-contrast white label on {}",
                 theme.id
             );
             if !theme.is_dark() {
@@ -120,7 +122,7 @@ mod tests {
         assert!(planned_command_summary(PowerAction::Restart, false)
             .iter()
             .any(|s| s.contains("busybox reboot -f")));
-        assert!(planned_command_summary(PowerAction::ShutOff, false)
+        assert!(planned_command_summary(PowerAction::ShutDown, false)
             .iter()
             .any(|s| s.contains("busybox poweroff -f")));
     }
